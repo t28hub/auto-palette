@@ -33,7 +33,8 @@ impl Saliency {
 /// Region contrast, which scores a segment by its color differences from the other segments.
 ///
 /// From ["Global Contrast Based Salient Region Detection"](https://doi.org/10.1109/TPAMI.2014.2345401)
-/// (Cheng et al., TPAMI 2015), eq. 7, without the border prior.
+/// (Cheng et al., TPAMI 2015), eq. 7, without the border prior, since `center_bias` already lowers
+/// segments at the edges.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct RegionContrast {
     /// How fast the contrast to farther segments fades, σ_s² in the paper.
