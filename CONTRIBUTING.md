@@ -74,6 +74,13 @@ Please follow these steps:
 - Prefix features that are not covered by semver with `unstable-`.
 - If the public API takes or returns a dependency's types, add the dependency's version to the feature name: `<crate>-<major>_<minor>` for 0.x (e.g. `image-0_25`) and `<crate>-<major>` for 1.0 and later. For a new version, add a feature such as `image-0_26` backed by a renamed dependency.
 
+## Releases
+
+1. Move the Unreleased entries in `CHANGELOG.md` to a dated section.
+2. Sync the workspace and internal dependency versions in `Cargo.toml` with the dependency examples in `README.md` and `crates/auto-palette/README.md`.
+3. Format, lint, and run the default tests, then push a `vX.Y.Z` tag to trigger [publishing](.github/workflows/release.yml).
+4. Verify the publication on crates.io, create a GitHub release with the changelog highlights, and open a new Unreleased section.
+
 ## License
 
 By contributing, you agree that your contributions are licensed under the repository [LICENSE](LICENSE).
