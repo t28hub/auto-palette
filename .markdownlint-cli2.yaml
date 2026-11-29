@@ -11,3 +11,11 @@ config:
     allowed_elements:
       - a
       - img
+
+# Claude Code imports the shared instructions from this single-line file.
+overrides:
+  - filter:
+      - 'CLAUDE.md'
+    combine: merge
+    config:
+      first-line-heading: false
