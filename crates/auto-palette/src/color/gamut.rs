@@ -1,6 +1,6 @@
 use crate::{
-    color::{Hue, WhitePoint, D65},
     FloatNumber,
+    color::{D65, Hue, WhitePoint},
 };
 
 /// The gamut representation for the color space.
@@ -61,11 +61,7 @@ impl Gamut {
         (Self::MIN_LIGHTNESS..=Self::MAX_LIGHTNESS).fold(T::zero(), |max, step| {
             let lightness = T::from_u8(step);
             let chroma = self.max_chroma_at_lightness(hue, lightness);
-            if chroma > max {
-                chroma
-            } else {
-                max
-            }
+            if chroma > max { chroma } else { max }
         })
     }
 

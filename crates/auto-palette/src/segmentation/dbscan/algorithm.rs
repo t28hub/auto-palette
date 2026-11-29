@@ -4,16 +4,16 @@ use rustc_hash::FxHashMap;
 
 use crate::{
     math::{
-        neighbors::{kdtree::KdTreeSearch, Neighbor, NeighborSearch},
         DistanceMetric,
         FloatNumber,
+        neighbors::{Neighbor, NeighborSearch, kdtree::KdTreeSearch},
     },
     segmentation::{
+        Segmentation,
         dbscan::config::DbscanConfig,
         error::SegmentationError,
         input::SegmentationInput,
         result::{Builder as SegmentBuilder, SegmentationResult},
-        Segmentation,
     },
 };
 

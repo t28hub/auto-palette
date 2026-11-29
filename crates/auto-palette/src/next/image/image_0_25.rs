@@ -3,7 +3,7 @@
 use image::{DynamicImage, GrayAlphaImage, GrayImage, ImageBuffer, Pixel, RgbImage, RgbaImage};
 
 use super::{ImageRef, PixelFormat};
-use crate::next::{error::ErrorDetail, Error};
+use crate::next::{Error, error::ErrorDetail};
 
 impl<'a> ImageRef<'a> {
     /// Creates a view of the pixels of an 8-bit `image` buffer.

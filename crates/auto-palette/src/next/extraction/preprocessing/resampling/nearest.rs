@@ -1,9 +1,9 @@
 use super::Resampler;
 use crate::next::{
+    ImageRef,
     color::{AlphaColor, LinearRgb},
     extraction::nearest::nearest,
     image::{ImageBuf, Size},
-    ImageRef,
 };
 
 /// Takes the source pixel nearest to the center of each scaled pixel, also known as
@@ -34,7 +34,7 @@ impl Resampler for NearestNeighbor {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::next::{color::Srgb8, PixelFormat};
+    use crate::next::{PixelFormat, color::Srgb8};
 
     /// An opaque gray pixel with the given 8-bit level.
     fn gray(level: u8) -> AlphaColor<LinearRgb> {

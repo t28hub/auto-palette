@@ -10,8 +10,8 @@ use crate::{color::Color, math::FloatNumber};
 /// use std::str::FromStr;
 ///
 /// use auto_palette::{
-///     color::{Color, RGB},
 ///     Swatch,
+///     color::{Color, RGB},
 /// };
 ///
 /// let color: Color<f32> = Color::from_str("#ff0040").unwrap();

@@ -32,7 +32,7 @@ pub struct JsPosition {
 
 #[cfg(test)]
 mod tests {
-    use serde_test::{assert_de_tokens, assert_ser_tokens, Token};
+    use serde_test::{Token, assert_de_tokens, assert_ser_tokens};
     use wasm_bindgen_test::{wasm_bindgen_test, wasm_bindgen_test_configure};
 
     use super::*;

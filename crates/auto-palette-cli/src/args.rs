@@ -1,7 +1,7 @@
 use std::{io::Error, path::PathBuf};
 
-use auto_palette::{color::Color, Algorithm, FloatNumber, Swatch, Theme};
-use clap::{crate_authors, crate_description, crate_version, Parser, ValueEnum, ValueHint};
+use auto_palette::{Algorithm, FloatNumber, Swatch, Theme, color::Color};
+use clap::{Parser, ValueEnum, ValueHint, crate_authors, crate_description, crate_version};
 
 use crate::{
     context::Context,

@@ -1,6 +1,6 @@
 use auto_palette::Swatch;
 use serde_wasm_bindgen::{from_value, to_value};
-use wasm_bindgen::{prelude::wasm_bindgen, JsError, JsValue};
+use wasm_bindgen::{JsError, JsValue, prelude::wasm_bindgen};
 
 use crate::{color::JsColor, position::JsPosition};
 

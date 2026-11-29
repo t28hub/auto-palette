@@ -2,9 +2,9 @@ use std::fmt;
 
 use super::{PixelFormat, Size};
 use crate::next::{
+    Error,
     color::{AlphaColor, Srgb8},
     error::ErrorDetail,
-    Error,
 };
 
 /// A borrowed view of 8-bit image data.
@@ -235,7 +235,7 @@ impl<'a> ImageRef<'a> {
     /// An iterator over the rows, each an iterator over the colors of its pixels.
     pub(crate) fn pixel_rows(
         &self,
-    ) -> impl Iterator<Item = impl Iterator<Item = AlphaColor<Srgb8, u8>> + 'a> + 'a {
+    ) -> impl Iterator<Item = impl Iterator<Item = AlphaColor<Srgb8, u8>> + use<'a>> + use<'a> {
         let image = *self;
         (0..self.size.height).map(move |y| {
             image

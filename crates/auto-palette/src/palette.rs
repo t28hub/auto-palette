@@ -3,23 +3,23 @@ use std::cmp::Reverse;
 use rustc_hash::FxHashMap;
 
 use crate::{
+    Swatch,
     algorithm::Algorithm,
     color::{Color, Lab},
     error::{Error, ExtractionError, ExtractionErrorKind, SelectionError},
     image::{
-        filter::{AlphaFilter, CompositeFilter, Filter},
         ImageData,
+        filter::{AlphaFilter, CompositeFilter, Filter},
     },
     math::{
+        DistanceMetric,
+        FloatNumber,
         clustering::{ClusteringAlgorithm, DBSCAN},
         denormalize,
         sampling::{DiversitySampling, SamplingAlgorithm, SamplingError, WeightedFarthestSampling},
-        DistanceMetric,
-        FloatNumber,
     },
-    segmentation::{segment::SegmentMetadata, SegmentationMethod},
+    segmentation::{SegmentationMethod, segment::SegmentMetadata},
     theme::Theme,
-    Swatch,
 };
 
 /// The color palette representation extracted from the image data.
@@ -31,7 +31,7 @@ use crate::{
 /// ```
 /// #[cfg(feature = "image")]
 /// {
-///     use auto_palette::{color::Color, ImageData, Palette, Swatch, Theme};
+///     use auto_palette::{ImageData, Palette, Swatch, Theme, color::Color};
 ///
 ///     let image_data = ImageData::load("../../gfx/flags/za.png").unwrap();
 ///     let palette: Palette<f64> = Palette::extract(&image_data).unwrap();
@@ -482,7 +482,7 @@ mod tests {
     use rstest::rstest;
 
     use super::*;
-    use crate::{assert_color_eq, Rgba};
+    use crate::{Rgba, assert_color_eq};
 
     #[must_use]
     fn sample_swatches<T>() -> Vec<Swatch<T>>

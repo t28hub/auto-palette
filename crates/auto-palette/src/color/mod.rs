@@ -30,8 +30,8 @@ pub use gamut::Gamut;
 pub use hsl::HSL;
 pub use hsv::HSV;
 pub use hue::Hue;
-pub(crate) use lab::xyz_to_lab;
 pub use lab::Lab;
+pub(crate) use lab::xyz_to_lab;
 pub use lchab::LCHab;
 pub use lchuv::LCHuv;
 pub use luv::Luv;
@@ -40,8 +40,8 @@ pub use oklab::Oklab;
 pub use oklch::Oklch;
 pub use rgb::RGB;
 pub use white_point::*;
-pub(crate) use xyz::rgb_to_xyz;
 pub use xyz::XYZ;
+pub(crate) use xyz::rgb_to_xyz;
 
 use crate::{color::error::ColorError, math::FloatNumber};
 

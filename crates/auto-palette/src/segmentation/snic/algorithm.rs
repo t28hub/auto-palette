@@ -5,15 +5,15 @@ use std::{
 };
 
 use crate::{
-    math::{matrix::MatrixView, DistanceMetric, FloatNumber},
+    math::{DistanceMetric, FloatNumber, matrix::MatrixView},
     segmentation::{
+        Segmentation,
         error::SegmentationError,
         helper::gradient,
         input::SegmentationInput,
         result::SegmentationResult,
         seed::SeedGenerator,
         snic::config::SnicConfig,
-        Segmentation,
     },
 };
 
@@ -250,7 +250,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{segmentation::seed::SeedGenerator, ImageData};
+    use crate::{ImageData, segmentation::seed::SeedGenerator};
 
     #[test]
     fn test_try_from() {

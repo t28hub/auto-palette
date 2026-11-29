@@ -1,9 +1,10 @@
 use rustc_hash::FxHashMap;
 
 use crate::{
-    image::{Pixel, LABXY_CHANNELS},
-    math::{matrix::MatrixView, DistanceMetric, FloatNumber},
+    image::{LABXY_CHANNELS, Pixel},
+    math::{DistanceMetric, FloatNumber, matrix::MatrixView},
     segmentation::{
+        Segmentation,
         error::SegmentationError,
         helper::gradient,
         input::SegmentationInput,
@@ -11,7 +12,6 @@ use crate::{
         seed::SeedGenerator,
         segment::SegmentMetadata,
         slic::config::SlicConfig,
-        Segmentation,
     },
 };
 
@@ -237,7 +237,7 @@ mod tests {
     use rstest::rstest;
 
     use super::*;
-    use crate::{segmentation::seed::SeedGenerator, ImageData};
+    use crate::{ImageData, segmentation::seed::SeedGenerator};
 
     #[test]
     fn test_try_from() {

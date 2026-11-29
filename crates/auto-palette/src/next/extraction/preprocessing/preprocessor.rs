@@ -2,9 +2,9 @@ use std::num::NonZeroU32;
 
 use super::resampling::{Resampler, ResamplingAlgorithm};
 use crate::next::{
+    ImageRef,
     color::{AlphaColor, Color},
     image::ImageBuf,
-    ImageRef,
 };
 
 /// Prepares an image for extraction.
@@ -62,7 +62,7 @@ mod tests {
     use rstest::rstest;
 
     use super::*;
-    use crate::next::{image::Size, PixelFormat};
+    use crate::next::{PixelFormat, image::Size};
 
     #[test]
     fn test_preprocess_keeps_alpha() {

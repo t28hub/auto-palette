@@ -1,12 +1,12 @@
 use std::{cmp::Ordering, collections::HashSet, marker::PhantomData};
 
 use crate::{
+    FloatNumber,
     math::{
-        sampling::{algorithm::SamplingAlgorithm, error::SamplingError},
         DistanceMetric,
         Point,
+        sampling::{algorithm::SamplingAlgorithm, error::SamplingError},
     },
-    FloatNumber,
 };
 
 /// Farthest point sampling algorithm.

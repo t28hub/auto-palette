@@ -1,8 +1,8 @@
 use super::Resampler;
 use crate::next::{
+    ImageRef,
     color::{AlphaColor, LinearRgb},
     image::{ImageBuf, Size},
-    ImageRef,
 };
 
 /// Averages the pixels that fall in each scaled pixel, also known as

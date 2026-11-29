@@ -41,7 +41,7 @@ mod tests {
 
     use super::*;
     use crate::next::{
-        extraction::clustering::{linkage::Linkage, Initialization, Lloyd},
+        extraction::clustering::{Initialization, Lloyd, linkage::Linkage},
         math::Vector,
     };
 

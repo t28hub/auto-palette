@@ -1,7 +1,7 @@
 use rustc_hash::FxHashSet;
 
 use crate::{
-    image::{Pixel, LABXY_CHANNELS},
+    image::{LABXY_CHANNELS, Pixel},
     math::FloatNumber,
 };
 

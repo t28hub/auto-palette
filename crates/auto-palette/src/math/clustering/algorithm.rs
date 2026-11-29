@@ -1,4 +1,4 @@
-use crate::math::{point::Point, FloatNumber};
+use crate::math::{FloatNumber, point::Point};
 
 /// A generic trait for clustering algorithm.
 ///

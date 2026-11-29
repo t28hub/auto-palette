@@ -44,7 +44,9 @@ pub enum SamplingError {
     /// # Fields
     /// * `points_len` - The number of points in the dataset
     /// * `weights_len` - The number of weights provided
-    #[error("length mismatch: points array has {points_len} elements but weights array has {weights_len}")]
+    #[error(
+        "length mismatch: points array has {points_len} elements but weights array has {weights_len}"
+    )]
     LengthMismatch {
         /// The number of points in the dataset.
         points_len: usize,

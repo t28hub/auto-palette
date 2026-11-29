@@ -1,8 +1,8 @@
 use std::collections::HashSet;
 
 use crate::{
-    math::{sampling::error::SamplingError, Point},
     FloatNumber,
+    math::{Point, sampling::error::SamplingError},
 };
 
 /// Trait defining the interface for point sampling algorithms.

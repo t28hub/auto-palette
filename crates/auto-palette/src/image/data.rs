@@ -6,12 +6,12 @@ use std::path::Path;
 use image::{DynamicImage, RgbImage, RgbaImage};
 
 use crate::{
-    color::{rgb_to_xyz, xyz_to_lab, Lab, D65},
-    error::ImageError,
-    image::{Pixel, Rgba, RGBA_CHANNELS},
-    math::normalize,
     Filter,
     FloatNumber,
+    color::{D65, Lab, rgb_to_xyz, xyz_to_lab},
+    error::ImageError,
+    image::{Pixel, RGBA_CHANNELS, Rgba},
+    math::normalize,
 };
 
 /// The image data representing the pixel data of an image.
@@ -272,7 +272,7 @@ impl From<&RgbaImage> for ImageData<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{assert_approx_eq, Rgba};
+    use crate::{Rgba, assert_approx_eq};
 
     #[test]
     fn test_new() {

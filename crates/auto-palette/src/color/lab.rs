@@ -5,8 +5,8 @@ use num_traits::clamp;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    color::{white_point::WhitePoint, LCHab, D65, XYZ},
-    math::{denormalize, normalize, FloatNumber},
+    color::{D65, LCHab, XYZ, white_point::WhitePoint},
+    math::{FloatNumber, denormalize, normalize},
 };
 
 /// The CIE L*a*b* color representation.
@@ -25,7 +25,7 @@ use crate::{
 ///
 /// # Examples
 /// ```
-/// use auto_palette::color::{LCHab, Lab, D65, XYZ};
+/// use auto_palette::color::{D65, LCHab, Lab, XYZ};
 ///
 /// let xyz = XYZ::new(0.3576, 0.7152, 0.1192);
 /// let lab = Lab::<_>::from(&xyz);
@@ -316,7 +316,7 @@ where
 mod tests {
     use rstest::rstest;
     #[cfg(feature = "wasm")]
-    use serde_test::{assert_de_tokens, assert_ser_tokens, Token};
+    use serde_test::{Token, assert_de_tokens, assert_ser_tokens};
 
     use super::*;
     use crate::{assert_approx_eq, color::white_point::D65};

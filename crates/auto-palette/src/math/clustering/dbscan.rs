@@ -3,11 +3,11 @@ use std::{collections::VecDeque, fmt::Display};
 use thiserror::Error;
 
 use crate::math::{
-    clustering::ClusteringAlgorithm,
-    neighbors::{kdtree::KdTreeSearch, Neighbor, NeighborSearch},
     DistanceMetric,
     FloatNumber,
     Point,
+    clustering::ClusteringAlgorithm,
+    neighbors::{Neighbor, NeighborSearch, kdtree::KdTreeSearch},
 };
 
 /// Error type for the DBSCAN algorithm.

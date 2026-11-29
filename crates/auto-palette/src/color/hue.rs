@@ -137,7 +137,7 @@ mod tests {
 
     use rstest::rstest;
     #[cfg(feature = "wasm")]
-    use serde_test::{assert_de_tokens, assert_ser_tokens, Token};
+    use serde_test::{Token, assert_de_tokens, assert_ser_tokens};
 
     use super::*;
 

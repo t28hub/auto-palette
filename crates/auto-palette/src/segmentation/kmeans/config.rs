@@ -1,4 +1,4 @@
-use crate::{math::DistanceMetric, segmentation::seed::SeedGenerator, FloatNumber};
+use crate::{FloatNumber, math::DistanceMetric, segmentation::seed::SeedGenerator};
 
 /// Configuration for the K-means segmentation algorithm.
 ///

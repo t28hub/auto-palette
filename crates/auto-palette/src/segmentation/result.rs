@@ -531,14 +531,18 @@ mod tests {
         assert_eq!(actual.width(), 480);
         assert_eq!(actual.height(), 320);
         assert_eq!(actual.len(), 2);
-        assert!(actual
-            .segments()
-            .iter()
-            .any(|s| s.label() == label1 && s.len() == 2));
-        assert!(actual
-            .segments()
-            .iter()
-            .any(|s| s.label() == label2 && s.len() == 2));
+        assert!(
+            actual
+                .segments()
+                .iter()
+                .any(|s| s.label() == label1 && s.len() == 2)
+        );
+        assert!(
+            actual
+                .segments()
+                .iter()
+                .any(|s| s.label() == label2 && s.len() == 2)
+        );
     }
 
     #[test]

@@ -6,7 +6,7 @@ use crate::next::{
         clustering::{self, Initialization, Lloyd},
         point::Point,
         position::Position,
-        segmentation::{segments::SegmentId, Segmenter},
+        segmentation::{Segmenter, segments::SegmentId},
     },
     image::ImageBuf,
 };
@@ -86,7 +86,7 @@ mod tests {
     use rstest::rstest;
 
     use super::*;
-    use crate::next::extraction::test_helpers::{gradient, image, BLACK, WHITE};
+    use crate::next::extraction::test_helpers::{BLACK, WHITE, gradient, image};
 
     /// Creates k-means that aims for `segments` segments, with initial centers from `initialization`.
     fn kmeans(segments: u32, initialization: Initialization) -> KMeans {

@@ -1,4 +1,4 @@
-use crate::math::{neighbors::neighbor::Neighbor, point::Point, FloatNumber};
+use crate::math::{FloatNumber, neighbors::neighbor::Neighbor, point::Point};
 
 /// Trait for neighbor search algorithms.
 ///

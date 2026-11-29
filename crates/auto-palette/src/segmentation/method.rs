@@ -1,10 +1,10 @@
 use crate::{
+    Filter,
+    ImageData,
     error::{Error, ExtractionError, ExtractionErrorKind},
     image::Pixel,
     math::FloatNumber,
     segmentation::{
-        error::SegmentationError,
-        input::SegmentationInput,
         DbscanConfig,
         DbscanSegmentation,
         FastDbscanConfig,
@@ -17,9 +17,9 @@ use crate::{
         SlicSegmentation,
         SnicConfig,
         SnicSegmentation,
+        error::SegmentationError,
+        input::SegmentationInput,
     },
-    Filter,
-    ImageData,
 };
 
 /// The segmentation method to use for splitting an image into regions.
@@ -209,7 +209,7 @@ mod tests {
     use rstest::rstest;
 
     use super::*;
-    use crate::{error::ExtractionErrorKind, Rgba};
+    use crate::{Rgba, error::ExtractionErrorKind};
 
     #[rstest]
     #[case::dbscan(SegmentationMethod::Dbscan(DbscanConfig::default()))]

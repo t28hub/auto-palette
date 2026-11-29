@@ -273,7 +273,7 @@ mod tests {
     use super::*;
     use crate::{
         assert_approx_eq,
-        next::extraction::test_helpers::{self, gray, BLACK},
+        next::extraction::test_helpers::{self, BLACK, gray},
     };
 
     /// A 2x1 image of an opaque dark pixel and a half-transparent light pixel.

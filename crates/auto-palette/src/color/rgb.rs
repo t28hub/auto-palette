@@ -4,7 +4,7 @@ use std::{fmt, fmt::Display};
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    color::{hsl::HSL, xyz::XYZ, HSV},
+    color::{HSV, hsl::HSL, xyz::XYZ},
     math::FloatNumber,
 };
 
@@ -222,7 +222,7 @@ where
 mod tests {
     use rstest::rstest;
     #[cfg(feature = "wasm")]
-    use serde_test::{assert_de_tokens, assert_ser_tokens, Token};
+    use serde_test::{Token, assert_de_tokens, assert_ser_tokens};
 
     use super::*;
 

@@ -1,6 +1,6 @@
 use std::marker::PhantomData;
 
-use crate::{math::DistanceMetric, segmentation::seed::SeedGenerator, FloatNumber};
+use crate::{FloatNumber, math::DistanceMetric, segmentation::seed::SeedGenerator};
 
 /// Configuration for the SNIC segmentation algorithm.
 ///

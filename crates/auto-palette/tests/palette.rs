@@ -1,6 +1,6 @@
 use std::{path::Path, str::FromStr};
 
-use auto_palette::{assert_color_eq, color::Color, Algorithm, ImageData, Palette, Rgba, Swatch};
+use auto_palette::{Algorithm, ImageData, Palette, Rgba, Swatch, assert_color_eq, color::Color};
 use rstest::rstest;
 
 #[rstest]

@@ -1,6 +1,6 @@
 use thiserror::Error;
 
-use crate::{math::Point, FloatNumber};
+use crate::{FloatNumber, math::Point};
 
 /// Errors that can occur when creating or using a `MatrixView`.
 #[derive(Debug, PartialEq, Error)]

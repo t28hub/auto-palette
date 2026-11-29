@@ -1,19 +1,19 @@
 use std::collections::VecDeque;
 
 use crate::{
+    FloatNumber,
     image::Pixel,
     math::{
-        neighbors::{kdtree::KdTreeSearch, Neighbor, NeighborSearch},
         DistanceMetric,
+        neighbors::{Neighbor, NeighborSearch, kdtree::KdTreeSearch},
     },
     segmentation::{
+        Segmentation,
         error::SegmentationError,
         fastdbscan::config::FastDbscanConfig,
         input::SegmentationInput,
         result::{Builder as SegmentBuilder, SegmentationResult},
-        Segmentation,
     },
-    FloatNumber,
 };
 
 /// Image segmentation algorithm using DBSCAN++ clustering algorithm.

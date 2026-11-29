@@ -5,7 +5,7 @@ use num_traits::clamp;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    color::{white_point::WhitePoint, LCHuv, D65, XYZ},
+    color::{D65, LCHuv, XYZ, white_point::WhitePoint},
     math::FloatNumber,
 };
 
@@ -25,7 +25,7 @@ use crate::{
 ///
 /// # Examples
 /// ```
-/// use auto_palette::color::{LCHuv, Luv, D65};
+/// use auto_palette::color::{D65, LCHuv, Luv};
 ///
 /// let luv: Luv<_> = Luv::new(53.64, 165.87, 24.17);
 /// assert_eq!(format!("{}", luv), "Luv(53.64, 165.87, 24.17)");
@@ -150,7 +150,7 @@ where
 mod tests {
     use rstest::rstest;
     #[cfg(feature = "wasm")]
-    use serde_test::{assert_de_tokens, assert_ser_tokens, Token};
+    use serde_test::{Token, assert_de_tokens, assert_ser_tokens};
 
     use super::*;
     use crate::{assert_approx_eq, color::RGB};

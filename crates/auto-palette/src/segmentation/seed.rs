@@ -1,6 +1,6 @@
 use rustc_hash::FxHashSet;
 
-use crate::{math::Point, FloatNumber};
+use crate::{FloatNumber, math::Point};
 
 /// SeedGenerator is an enum representing different methods for generating seed points for clustering.
 #[derive(Debug, Copy, Clone, PartialEq, Default)]
@@ -46,7 +46,7 @@ impl SeedGenerator {
 
         if k > pixels.len() {
             return FxHashSet::from_iter(
-                mask.iter().enumerate().filter(|(_, &m)| m).map(|(i, _)| i),
+                mask.iter().enumerate().filter(|&(_, &m)| m).map(|(i, _)| i),
             );
         }
 

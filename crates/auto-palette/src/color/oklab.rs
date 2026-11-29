@@ -3,7 +3,7 @@ use num_traits::clamp;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    color::{oklch::Oklch, XYZ},
+    color::{XYZ, oklch::Oklch},
     math::FloatNumber,
 };
 
@@ -120,7 +120,7 @@ where
 mod tests {
     use rstest::rstest;
     #[cfg(feature = "wasm")]
-    use serde_test::{assert_de_tokens, assert_tokens, Token};
+    use serde_test::{Token, assert_de_tokens, assert_tokens};
 
     use super::*;
     use crate::assert_approx_eq;

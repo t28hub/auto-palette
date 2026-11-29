@@ -1,10 +1,10 @@
 use std::{fmt::Debug, str::FromStr};
 
 use crate::{
+    Swatch,
     color::Gamut,
     error::{Error, UnsupportedError, UnsupportedErrorKind},
-    math::{normalize, FloatNumber},
-    Swatch,
+    math::{FloatNumber, normalize},
 };
 
 /// The theme representation for scoring the swatches.

@@ -93,7 +93,7 @@ mod tests {
     use rstest::rstest;
 
     use super::*;
-    use crate::next::extraction::test_helpers::{point, weightless, BLACK, WHITE};
+    use crate::next::extraction::test_helpers::{BLACK, WHITE, point, weightless};
 
     #[rstest]
     #[case::empty(vec![])]

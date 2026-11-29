@@ -1,16 +1,16 @@
 use super::{
+    Extraction,
     estimation::Estimation,
     grouping::Grouping,
     preprocessing::Preprocessor,
     saliency::Saliency,
     segmentation::{SegmentationAlgorithm, Segmenter, Segments},
-    Extraction,
 };
 use crate::next::{
-    color::{AlphaColor, Color},
-    image::ImageBuf,
     Error,
     ImageRef,
+    color::{AlphaColor, Color},
+    image::ImageBuf,
 };
 
 /// Extracts the prominent colors of an image.
