@@ -1,4 +1,3 @@
-mod adjacency;
 mod algorithm;
 mod kmeans;
 mod segments;
