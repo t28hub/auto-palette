@@ -54,7 +54,8 @@ impl Extractor {
         I: TryInto<ImageRef<'a>>,
         Error: From<I::Error>,
     {
-        self.extract_image(&image.try_into()?)
+        let image = image.try_into()?;
+        Ok(self.extract_image(&image))
     }
 
     /// The non-generic body of [`Self::extract`].
@@ -64,12 +65,12 @@ impl Extractor {
     ///
     /// # Returns
     /// The result of extracting colors from `image`.
-    fn extract_image(&self, image: &ImageRef<'_>) -> Result<Extraction, Error> {
+    fn extract_image(&self, image: &ImageRef<'_>) -> Extraction {
         let image = self.preprocessor.preprocess(image);
         let segments = self.split_into_segments(&image);
         let scores = self.saliency.score(segments.segments());
-        let _candidates = self.grouping.group(segments.segments(), &scores);
-        todo!("select colors from the candidates")
+        let candidates = self.grouping.group(segments.segments(), &scores);
+        Extraction { candidates }
     }
 
     /// Splits a prepared image into segments and summarizes each.
@@ -192,6 +193,32 @@ mod tests {
             actual.unwrap_err().kind(),
             crate::next::ErrorKind::UnsupportedPixelFormat
         );
+    }
+
+    #[test]
+    fn test_extract_groups_colors_into_candidates() {
+        // Arrange
+        let pixels = [0, 0, 0, 255, 255, 255];
+        let image = ImageRef::from_rgb8(&pixels, 2, 1).unwrap();
+
+        // Act
+        let actual = Extractor::new().extract(image).unwrap();
+
+        // Assert
+        assert_eq!(actual.candidates.len(), 2);
+    }
+
+    #[test]
+    fn test_extract_transparent_image() {
+        // Arrange
+        let pixels = [0; 8];
+        let image = ImageRef::from_rgba8(&pixels, 2, 1).unwrap();
+
+        // Act
+        let actual = Extractor::new().extract(image).unwrap();
+
+        // Assert
+        assert!(actual.candidates.is_empty());
     }
 
     #[test]
