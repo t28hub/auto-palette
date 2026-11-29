@@ -44,7 +44,7 @@ impl Grouping {
     ///
     /// # Panics
     /// Panics if the number of `scores` does not match the number of `segments`.
-    pub(crate) fn group(&self, segments: &[Segment], scores: &[f64]) -> Candidates {
+    pub(crate) fn group(&self, segments: &[Segment], scores: &[f64]) -> Vec<Candidate> {
         assert_eq!(
             scores.len(),
             segments.len(),
@@ -53,14 +53,13 @@ impl Grouping {
 
         let points = self.embed(segments);
         let clusters = self.clustering.cluster(&points);
-        let candidates = clusters
+        clusters
             .iter()
             .map(|cluster| {
                 let medoid = cluster.find_medoid(&points);
                 Candidate::of_members(segments, scores, cluster.members(), medoid)
             })
-            .collect();
-        Candidates { candidates }
+            .collect()
     }
 
     /// Embeds the color of each segment where the difference is the Euclidean distance.
@@ -79,20 +78,6 @@ impl Grouping {
             })
             .collect()
     }
-}
-
-/// The candidates of an image.
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "read by the palette selection, which is not implemented yet"
-    )
-)]
-#[derive(Debug)]
-pub(crate) struct Candidates {
-    /// The candidates, in a fixed order.
-    candidates: Vec<Candidate>,
 }
 
 /// A color that may go into the palette, with how much of the image it covers.
@@ -222,7 +207,7 @@ mod tests {
         let actual = Grouping::default().group(&segments, &[0.0; 2]);
 
         // Assert
-        assert_eq!(actual.candidates.len(), expected);
+        assert_eq!(actual.len(), expected);
     }
 
     #[test]
@@ -234,7 +219,7 @@ mod tests {
         let actual = Grouping::default().group(&segments, &[0.0; 2]);
 
         // Assert
-        assert_eq!(actual.candidates[0].weight, 4.0);
+        assert_eq!(actual[0].weight, 4.0);
     }
 
     #[test]
@@ -246,7 +231,7 @@ mod tests {
         let actual = Grouping::default().group(&segments, &[0.2, 0.6]);
 
         // Assert
-        assert_approx_eq!(actual.candidates[0].saliency, 0.5);
+        assert_approx_eq!(actual[0].saliency, 0.5);
     }
 
     #[test]
@@ -262,7 +247,7 @@ mod tests {
         let actual = Grouping::default().group(&segments, &[0.0; 3]);
 
         // Assert
-        assert_eq!(actual.candidates[0].color.to_oklab().l, 0.505);
+        assert_eq!(actual[0].color.to_oklab().l, 0.505);
     }
 
     #[test]
@@ -271,7 +256,7 @@ mod tests {
         let actual = Grouping::default().group(&[], &[]);
 
         // Assert
-        assert!(actual.candidates.is_empty());
+        assert!(actual.is_empty());
     }
 
     #[test]

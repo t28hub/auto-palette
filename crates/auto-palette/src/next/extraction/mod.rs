@@ -13,12 +13,20 @@ mod segmentation;
 mod test_helpers;
 
 pub use extractor::Extractor;
+use grouping::Candidate;
 
 /// The result of extracting colors from an image with an [`Extractor`].
 #[derive(Debug, Clone)]
 pub struct Extraction {
-    // Private so that the representation can change without breaking users.
-    _private: (),
+    /// The colors that may go into a palette, in a fixed order.
+    #[cfg_attr(
+        not(test),
+        expect(
+            dead_code,
+            reason = "read by the palette selection, which is not implemented yet"
+        )
+    )]
+    candidates: Vec<Candidate>,
 }
 
 #[cfg(test)]
