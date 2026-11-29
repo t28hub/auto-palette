@@ -2,7 +2,7 @@ use std::str::FromStr;
 
 use auto_palette::color::Color;
 use serde_wasm_bindgen::to_value;
-use wasm_bindgen::{prelude::wasm_bindgen, JsError, JsValue};
+use wasm_bindgen::{JsError, JsValue, prelude::wasm_bindgen};
 
 /// This section contains the TypeScript definition for the `Color` class.
 #[wasm_bindgen(typescript_custom_section)]
@@ -540,6 +540,9 @@ mod tests {
         color::{
             Ansi16,
             Ansi256,
+            CMYK,
+            HSL,
+            HSV,
             Hue,
             LCHab,
             LCHuv,
@@ -547,9 +550,6 @@ mod tests {
             Luv,
             Oklab,
             Oklch,
-            CMYK,
-            HSL,
-            HSV,
             RGB,
             XYZ,
         },

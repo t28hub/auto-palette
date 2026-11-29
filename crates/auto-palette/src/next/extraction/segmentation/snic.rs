@@ -7,7 +7,7 @@ use crate::next::{
         nearest::nearest,
         point::Point,
         position::Position,
-        segmentation::{segments::SegmentId, Segmenter},
+        segmentation::{Segmenter, segments::SegmentId},
     },
     image::{ImageBuf, Size},
     math::DistanceMetric,
@@ -238,7 +238,7 @@ mod tests {
     use rstest::rstest;
 
     use super::*;
-    use crate::next::extraction::test_helpers::{image, BLACK, WHITE};
+    use crate::next::extraction::test_helpers::{BLACK, WHITE, image};
 
     /// Creates SNIC that aims for `segments` segments.
     fn snic(segments: u32) -> Snic {

@@ -1,7 +1,7 @@
 use std::str::FromStr;
 
 use auto_palette::{Algorithm, Theme};
-use wasm_bindgen::{prelude::wasm_bindgen, JsError, JsValue};
+use wasm_bindgen::{JsError, JsValue, prelude::wasm_bindgen};
 use web_sys::js_sys::JsString;
 
 #[wasm_bindgen(typescript_custom_section)]

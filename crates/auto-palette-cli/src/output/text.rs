@@ -1,6 +1,6 @@
 use std::io::{BufWriter, Error, Write};
 
-use auto_palette::{color::Color, FloatNumber, Swatch};
+use auto_palette::{FloatNumber, Swatch, color::Color};
 
 use crate::{color::ColorMode, context::Context, output::Printer, style::style};
 

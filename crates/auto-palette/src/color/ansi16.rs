@@ -3,7 +3,7 @@ use std::fmt::{Display, Formatter};
 #[cfg(feature = "wasm")]
 use serde::{Deserialize, Serialize};
 
-use crate::color::{error::ColorError, RGB};
+use crate::color::{RGB, error::ColorError};
 
 /// The 4-bit ANSI 16 color representation.
 ///
@@ -260,7 +260,7 @@ fn from_rgb(r: u8, g: u8, b: u8) -> u8 {
 mod tests {
     use rstest::rstest;
     #[cfg(feature = "wasm")]
-    use serde_test::{assert_de_tokens, assert_ser_tokens, Token};
+    use serde_test::{Token, assert_de_tokens, assert_ser_tokens};
 
     use super::*;
 

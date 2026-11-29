@@ -14,9 +14,20 @@ impl Env {
     /// The environment variables.
     #[must_use]
     pub fn init() -> Self {
+        Self::from_lookup(|name| env::var(name).ok())
+    }
+
+    /// Reads the environment variables through a lookup.
+    ///
+    /// # Arguments
+    /// * `lookup` - The value of a variable by name, or `None` if it is not set.
+    ///
+    /// # Returns
+    /// The environment variables.
+    fn from_lookup(lookup: impl Fn(&str) -> Option<String>) -> Self {
         Self {
-            colorterm: env::var("COLORTERM").ok(),
-            no_color: env::var("NO_COLOR").ok(),
+            colorterm: lookup("COLORTERM"),
+            no_color: lookup("NO_COLOR"),
         }
     }
 }
@@ -26,13 +37,16 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_init() {
+    fn test_from_lookup() {
         // Arrange
-        env::set_var("COLORTERM", "truecolor");
-        env::set_var("NO_COLOR", "1");
+        let lookup = |name: &str| match name {
+            "COLORTERM" => Some("truecolor".to_string()),
+            "NO_COLOR" => Some("1".to_string()),
+            _ => None,
+        };
 
         // Act
-        let actual = Env::init();
+        let actual = Env::from_lookup(lookup);
 
         // Assert
         assert_eq!(
@@ -42,7 +56,5 @@ mod tests {
                 no_color: Some("1".to_string()),
             }
         );
-        env::remove_var("COLORTERM");
-        env::remove_var("NO_COLOR");
     }
 }

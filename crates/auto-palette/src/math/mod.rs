@@ -7,5 +7,5 @@ mod point;
 pub mod sampling;
 
 pub use metrics::DistanceMetric;
-pub use number::{denormalize, normalize, FloatNumber};
+pub use number::{FloatNumber, denormalize, normalize};
 pub use point::Point;

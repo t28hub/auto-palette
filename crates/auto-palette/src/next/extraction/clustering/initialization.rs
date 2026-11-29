@@ -198,7 +198,7 @@ mod tests {
         assert_approx_eq,
         next::{
             color::Color,
-            extraction::test_helpers::{gradient, gray, image, BLACK, WHITE},
+            extraction::test_helpers::{BLACK, WHITE, gradient, gray, image},
         },
     };
 

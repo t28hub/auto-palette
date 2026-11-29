@@ -45,7 +45,7 @@ mod tests {
     use super::*;
     use crate::{
         assert_approx_eq,
-        next::extraction::test_helpers::{gray, point, BLACK, WHITE},
+        next::extraction::test_helpers::{BLACK, WHITE, gray, point},
     };
 
     #[test]

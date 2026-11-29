@@ -5,7 +5,7 @@ use num_traits::clamp;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    color::{hue::Hue, RGB},
+    color::{RGB, hue::Hue},
     math::FloatNumber,
 };
 
@@ -115,7 +115,7 @@ where
 mod tests {
     use rstest::rstest;
     #[cfg(feature = "wasm")]
-    use serde_test::{assert_de_tokens, assert_ser_tokens, Token};
+    use serde_test::{Token, assert_de_tokens, assert_ser_tokens};
 
     use super::*;
 

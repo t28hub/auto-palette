@@ -1,6 +1,6 @@
 use crate::{
-    math::{matrix::MatrixView, DistanceMetric},
     FloatNumber,
+    math::{DistanceMetric, matrix::MatrixView},
 };
 
 /// Measures the gradient at a given point.
@@ -80,7 +80,7 @@ mod tests {
     use super::*;
     use crate::{
         assert_approx_eq,
-        math::{matrix::MatrixView, Point},
+        math::{Point, matrix::MatrixView},
     };
 
     #[must_use]

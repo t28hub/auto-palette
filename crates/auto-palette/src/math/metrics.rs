@@ -1,6 +1,6 @@
 use std::iter::zip;
 
-use crate::math::{point::Point, FloatNumber};
+use crate::math::{FloatNumber, point::Point};
 
 /// Distance metrics for measuring the distance between points in N-dimensional space.
 ///

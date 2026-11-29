@@ -1,4 +1,4 @@
-use crate::{math::DistanceMetric, FloatNumber};
+use crate::{FloatNumber, math::DistanceMetric};
 
 /// Configuration for the Fast DBSCAN (DBSCAN++) segmentation algorithm.
 ///

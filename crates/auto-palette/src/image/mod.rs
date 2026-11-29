@@ -3,4 +3,4 @@ pub mod filter;
 mod pixel;
 
 pub use data::ImageData;
-pub use pixel::{Pixel, Rgba, LABXY_CHANNELS, RGBA_CHANNELS};
+pub use pixel::{LABXY_CHANNELS, Pixel, RGBA_CHANNELS, Rgba};

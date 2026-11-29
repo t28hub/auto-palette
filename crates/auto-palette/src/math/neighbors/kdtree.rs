@@ -1,10 +1,10 @@
 use std::{cmp::Ordering, collections::BinaryHeap};
 
 use crate::math::{
-    neighbors::{Neighbor, NeighborSearch},
     DistanceMetric,
     FloatNumber,
     Point,
+    neighbors::{Neighbor, NeighborSearch},
 };
 
 /// Node in a KD-tree.
@@ -238,10 +238,10 @@ where
                     self.traverse(near_index, query, strategy);
                 }
 
-                if strategy.should_continue(delta.abs()) {
-                    if let Some(far_index) = far {
-                        self.traverse(far_index, query, strategy);
-                    }
+                if strategy.should_continue(delta.abs())
+                    && let Some(far_index) = far
+                {
+                    self.traverse(far_index, query, strategy);
                 }
             }
         }
@@ -374,11 +374,11 @@ where
     fn visit_point(&mut self, point_index: usize, distance: T) {
         if self.neighbors.len() < self.k {
             self.neighbors.push(Neighbor::new(point_index, distance));
-        } else if let Some(farthest) = self.neighbors.peek() {
-            if distance < farthest.distance() {
-                self.neighbors.pop();
-                self.neighbors.push(Neighbor::new(point_index, distance));
-            }
+        } else if let Some(farthest) = self.neighbors.peek()
+            && distance < farthest.distance()
+        {
+            self.neighbors.pop();
+            self.neighbors.push(Neighbor::new(point_index, distance));
         }
     }
 

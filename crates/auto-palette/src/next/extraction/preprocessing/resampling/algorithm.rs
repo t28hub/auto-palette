@@ -1,8 +1,8 @@
 use super::{area::AreaAverage, nearest::NearestNeighbor};
 use crate::next::{
+    ImageRef,
     color::{AlphaColor, LinearRgb},
     image::{ImageBuf, Size},
-    ImageRef,
 };
 
 /// An algorithm that scales an image to a given size.

@@ -23,7 +23,7 @@ pub use error::{
     UnsupportedError,
     UnsupportedErrorKind,
 };
-pub use image::{filter::Filter, ImageData, Rgba};
+pub use image::{ImageData, Rgba, filter::Filter};
 pub use math::FloatNumber;
 pub use palette::Palette;
 pub use swatch::Swatch;

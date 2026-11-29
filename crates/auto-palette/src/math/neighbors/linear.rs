@@ -1,10 +1,10 @@
 use std::collections::BinaryHeap;
 
 use crate::math::{
+    FloatNumber,
     metrics::DistanceMetric,
     neighbors::{neighbor::Neighbor, search::NeighborSearch},
     point::Point,
-    FloatNumber,
 };
 
 /// Linear search algorithm for finding nearest neighbors.

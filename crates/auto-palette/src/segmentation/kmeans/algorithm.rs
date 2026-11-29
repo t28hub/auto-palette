@@ -1,18 +1,18 @@
 use crate::{
     image::Pixel,
     math::{
-        neighbors::{kdtree::KdTreeSearch, NeighborSearch},
         DistanceMetric,
         FloatNumber,
+        neighbors::{NeighborSearch, kdtree::KdTreeSearch},
     },
     segmentation::{
+        Segmentation,
         error::SegmentationError,
         input::SegmentationInput,
         kmeans::config::KmeansConfig,
         result::{Builder as SegmentBuilder, SegmentationResult},
         seed::SeedGenerator,
         segment::SegmentMetadata,
-        Segmentation,
     },
 };
 
@@ -144,7 +144,7 @@ mod tests {
     use rstest::rstest;
 
     use super::*;
-    use crate::{segmentation::seed::SeedGenerator, ImageData};
+    use crate::{ImageData, segmentation::seed::SeedGenerator};
 
     #[test]
     fn test_try_from() {

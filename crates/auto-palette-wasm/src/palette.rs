@@ -1,6 +1,6 @@
 use auto_palette::{Algorithm, ImageData, Palette, Rgba, Swatch, Theme};
 use serde_wasm_bindgen::from_value;
-use wasm_bindgen::{prelude::wasm_bindgen, JsError};
+use wasm_bindgen::{JsError, prelude::wasm_bindgen};
 use web_sys::ImageData as ImageSource;
 
 use crate::{

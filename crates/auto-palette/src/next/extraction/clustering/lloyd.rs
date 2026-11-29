@@ -130,7 +130,7 @@ mod tests {
     use crate::next::{
         extraction::{
             clustering::{naive::Naive, random::SplitMix64},
-            test_helpers::{gray, point, BLACK, WHITE},
+            test_helpers::{BLACK, WHITE, gray, point},
         },
         math::Vector,
     };
