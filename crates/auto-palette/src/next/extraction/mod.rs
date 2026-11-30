@@ -13,7 +13,8 @@ mod segmentation;
 mod test_helpers;
 
 pub use extractor::Extractor;
-use grouping::Candidate;
+
+use crate::next::candidate::Candidate;
 
 /// The result of extracting colors from an image with an [`Extractor`].
 #[derive(Debug, Clone)]
@@ -23,7 +24,7 @@ pub struct Extraction {
         not(test),
         expect(
             dead_code,
-            reason = "read by the palette selection, which is not implemented yet"
+            reason = "read by Extraction::palette, which is not implemented yet"
         )
     )]
     candidates: Vec<Candidate>,
