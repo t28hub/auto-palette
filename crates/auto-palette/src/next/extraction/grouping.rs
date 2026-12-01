@@ -3,7 +3,7 @@ use super::{
     point::Point,
     segmentation::Segment,
 };
-use crate::next::color::{Color, DeltaE};
+use crate::next::{candidate::Candidate, color::DeltaE};
 
 /// A method that groups segments of similar colors into candidates.
 #[derive(Debug, Clone, Copy)]
@@ -40,7 +40,8 @@ impl Grouping {
     /// * `scores` - How much each segment stands out, in the same order.
     ///
     /// # Returns
-    /// One candidate for each group of segments, in a fixed order.
+    /// One candidate for each group of segments, in a fixed order, with the color of the medoid, the
+    /// sum of the weights, and the scores averaged by the weights.
     ///
     /// # Panics
     /// Panics if the number of `scores` does not match the number of `segments`.
@@ -56,8 +57,17 @@ impl Grouping {
         clusters
             .iter()
             .map(|cluster| {
+                let members = cluster.members();
                 let medoid = cluster.find_medoid(&points);
-                Candidate::of_members(segments, scores, cluster.members(), medoid)
+                let weight: f64 = members
+                    .iter()
+                    .map(|&member| segments[member].weight())
+                    .sum();
+                let weighted_saliency: f64 = members
+                    .iter()
+                    .map(|&member| segments[member].weight() * scores[member])
+                    .sum();
+                Candidate::new(segments[medoid].color(), weight, weighted_saliency / weight)
             })
             .collect()
     }
@@ -80,52 +90,6 @@ impl Grouping {
     }
 }
 
-/// A color that may go into the palette, with how much of the image it covers.
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "read by the palette selection, which is not implemented yet"
-    )
-)]
-#[derive(Debug, Clone, Copy)]
-pub(crate) struct Candidate {
-    /// The color of the segment that differs least from the others, weighted by their weights.
-    color: Color,
-    /// The sum of the weights of the segments.
-    weight: f64,
-    /// How much the segments stand out, averaged by their weights.
-    saliency: f64,
-}
-
-impl Candidate {
-    /// Summarizes the segments of one group.
-    ///
-    /// # Arguments
-    /// * `segments` - The segments of an image.
-    /// * `scores` - How much each segment stands out, in the same order.
-    /// * `members` - The indices of the segments in the group.
-    /// * `medoid` - The index of the segment that differs least from the others.
-    ///
-    /// # Returns
-    /// The candidate of the segments.
-    fn of_members(segments: &[Segment], scores: &[f64], members: &[usize], medoid: usize) -> Self {
-        let weight: f64 = members
-            .iter()
-            .map(|&member| segments[member].weight())
-            .sum();
-        let weighted_saliency: f64 = members
-            .iter()
-            .map(|&member| segments[member].weight() * scores[member])
-            .sum();
-        Self {
-            color: segments[medoid].color(),
-            weight,
-            saliency: weighted_saliency / weight,
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use rstest::rstest;
@@ -133,10 +97,13 @@ mod tests {
     use super::*;
     use crate::{
         assert_approx_eq,
-        next::extraction::{
-            clustering::SplitMix64,
-            position::Position,
-            test_helpers::{cluster_naively, color, gray},
+        next::{
+            color::Color,
+            extraction::{
+                clustering::SplitMix64,
+                position::Position,
+                test_helpers::{cluster_naively, color, gray},
+            },
         },
     };
 
@@ -219,7 +186,7 @@ mod tests {
         let actual = Grouping::default().group(&segments, &[0.0; 2]);
 
         // Assert
-        assert_eq!(actual[0].weight, 4.0);
+        assert_eq!(actual[0].weight(), 4.0);
     }
 
     #[test]
@@ -231,7 +198,7 @@ mod tests {
         let actual = Grouping::default().group(&segments, &[0.2, 0.6]);
 
         // Assert
-        assert_approx_eq!(actual[0].saliency, 0.5);
+        assert_approx_eq!(actual[0].saliency(), 0.5);
     }
 
     #[test]
@@ -247,7 +214,7 @@ mod tests {
         let actual = Grouping::default().group(&segments, &[0.0; 3]);
 
         // Assert
-        assert_eq!(actual[0].color.to_oklab().l, 0.505);
+        assert_eq!(actual[0].color().to_oklab().l, 0.505);
     }
 
     #[test]
