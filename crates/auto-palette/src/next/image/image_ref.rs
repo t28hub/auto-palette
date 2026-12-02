@@ -3,7 +3,7 @@ use std::fmt;
 use super::{PixelFormat, Size};
 use crate::next::{
     Error,
-    color::{AlphaColor, Srgb8},
+    color::{AlphaColor, Rgb},
     error::ErrorDetail,
 };
 
@@ -235,13 +235,13 @@ impl<'a> ImageRef<'a> {
     /// An iterator over the rows, each an iterator over the colors of its pixels.
     pub(crate) fn pixel_rows(
         &self,
-    ) -> impl Iterator<Item = impl Iterator<Item = AlphaColor<Srgb8, u8>> + use<'a>> + use<'a> {
+    ) -> impl Iterator<Item = impl Iterator<Item = AlphaColor<Rgb, u8>> + use<'a>> + use<'a> {
         let image = *self;
         (0..self.size.height).map(move |y| {
             image
                 .row(y)
                 .chunks_exact(image.format.bytes_per_pixel())
-                .map(move |pixel| image.format.to_srgba8(pixel))
+                .map(move |pixel| image.format.to_rgba(pixel))
         })
     }
 
@@ -257,7 +257,7 @@ impl<'a> ImageRef<'a> {
     /// # Panics
     /// Panics if the position is outside the image.
     #[inline]
-    pub(crate) fn pixel(&self, x: u32, y: u32) -> AlphaColor<Srgb8, u8> {
+    pub(crate) fn pixel(&self, x: u32, y: u32) -> AlphaColor<Rgb, u8> {
         assert!(
             x < self.size.width && y < self.size.height,
             "the position is outside the image"
@@ -266,7 +266,7 @@ impl<'a> ImageRef<'a> {
         // Not through `row(y)`: one offset and one slice are faster when called for every pixel.
         let start = y as usize * self.bytes_per_row + x as usize * bytes_per_pixel;
         let pixel = &self.data[start..][..bytes_per_pixel];
-        self.format.to_srgba8(pixel)
+        self.format.to_rgba(pixel)
     }
 
     /// Returns one row of the image without any padding.
@@ -471,8 +471,8 @@ mod tests {
         assert_eq!(
             actual,
             [
-                [AlphaColor::opaque(Srgb8::new(1, 1, 1))],
-                [AlphaColor::opaque(Srgb8::new(2, 2, 2))],
+                [AlphaColor::opaque(Rgb::new(1, 1, 1))],
+                [AlphaColor::opaque(Rgb::new(2, 2, 2))],
             ]
         );
     }
@@ -490,7 +490,7 @@ mod tests {
         let actual = image.pixel(1, 1);
 
         // Assert
-        assert_eq!(actual, AlphaColor::new_u8(Srgb8::new(13, 14, 15), 16));
+        assert_eq!(actual, AlphaColor::new_u8(Rgb::new(13, 14, 15), 16));
     }
 
     #[test]

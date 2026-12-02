@@ -1,4 +1,4 @@
-use super::Color;
+use super::{Color, Oklab};
 use crate::next::math::Vector;
 
 /// A formula for the difference between two colors.
@@ -7,13 +7,6 @@ use crate::next::math::Vector;
 #[derive(Debug, Clone, Copy)]
 pub(crate) enum DeltaE {
     /// ΔEOK, the Euclidean distance in OKLab.
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "selected by the builder, which is not implemented yet"
-        )
-    )]
     Ok,
     /// ΔEOKr2, ΔEOK with the lightness through Ottosson's toe and a and b doubled.
     Okr2,
@@ -30,16 +23,27 @@ impl DeltaE {
     /// The difference between `reference` and `sample`, 0.0 for the same color.
     #[inline]
     pub(crate) fn measure(self, reference: Color, sample: Color) -> f64 {
+        self.measure_oklab(reference.to_oklab(), sample.to_oklab())
+    }
+
+    /// Measures the difference between two colors in OKLab, even with values that are not finite.
+    ///
+    /// # Arguments
+    /// * `reference` - The color to measure from.
+    /// * `sample` - The color to measure.
+    ///
+    /// # Returns
+    /// The difference between `reference` and `sample`, 0.0 for the same color.
+    #[inline]
+    pub(crate) fn measure_oklab(self, reference: Oklab, sample: Oklab) -> f64 {
         match self {
             Self::Ok => {
-                let (reference, sample) = (reference.to_oklab(), sample.to_oklab());
                 let delta_l = reference.l - sample.l;
                 let delta_a = reference.a - sample.a;
                 let delta_b = reference.b - sample.b;
                 (delta_l * delta_l + delta_a * delta_a + delta_b * delta_b).sqrt()
             }
             Self::Okr2 => {
-                let (reference, sample) = (reference.to_oklab(), sample.to_oklab());
                 let delta_l = apply_toe(reference.l) - apply_toe(sample.l);
                 let delta_a = 2.0 * (reference.a - sample.a);
                 let delta_b = 2.0 * (reference.b - sample.b);
@@ -87,10 +91,7 @@ mod tests {
     use rstest::rstest;
 
     use super::*;
-    use crate::{
-        assert_approx_eq,
-        next::{color::Oklab, math::DistanceMetric},
-    };
+    use crate::{assert_approx_eq, next::math::DistanceMetric};
 
     /// Creates a color from its OKLab values.
     fn color(l: f64, a: f64, b: f64) -> Color {

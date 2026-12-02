@@ -1,14 +1,15 @@
-use super::LinearRgb;
+use super::{Color, LinearRgb, Oklch};
 
-/// A color in OKLab.
-#[derive(Debug, Clone, Copy)]
-pub(crate) struct Oklab {
-    /// The perceived lightness, from 0.0 (black) to 1.0 (white).
-    pub(crate) l: f64,
-    /// The green (negative) to red (positive) axis.
-    pub(crate) a: f64,
-    /// The blue (negative) to yellow (positive) axis.
-    pub(crate) b: f64,
+/// A color in OKLab, a color space where equal distances look like equal differences.
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[non_exhaustive]
+pub struct Oklab {
+    /// The perceived lightness, 0.0 for black and 1.0 for white.
+    pub l: f64,
+    /// The green (negative) to red (positive) axis, from about -0.4 to 0.4 for sRGB colors.
+    pub a: f64,
+    /// The blue (negative) to yellow (positive) axis, from about -0.4 to 0.4 for sRGB colors.
+    pub b: f64,
 }
 
 impl Oklab {
@@ -43,6 +44,23 @@ impl From<LinearRgb> for Oklab {
     }
 }
 
+/// Converts chroma and hue back to the a and b axes.
+impl From<Oklch> for Oklab {
+    #[inline]
+    fn from(Oklch { l, c, h }: Oklch) -> Self {
+        let (sin, cos) = h.to_radians().sin_cos();
+        Self::new(l, c * cos, c * sin)
+    }
+}
+
+/// Same as [`Color::to_oklab`].
+impl From<Color> for Oklab {
+    #[inline]
+    fn from(color: Color) -> Self {
+        color.to_oklab()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use rstest::rstest;
@@ -67,5 +85,31 @@ mod tests {
         assert_approx_eq!(actual.l, expected.l, 1e-5);
         assert_approx_eq!(actual.a, expected.a, 1e-5);
         assert_approx_eq!(actual.b, expected.b, 1e-5);
+    }
+
+    #[test]
+    fn test_from_oklch() {
+        // Arrange
+        let oklch = Oklch::new(0.627_955, 0.257_683, 29.233_834);
+
+        // Act
+        let actual = Oklab::from(oklch);
+
+        // Assert
+        assert_approx_eq!(actual.l, 0.627_955, 1e-6);
+        assert_approx_eq!(actual.a, 0.224_863, 1e-6);
+        assert_approx_eq!(actual.b, 0.125_846, 1e-6);
+    }
+
+    #[test]
+    fn test_from_color() {
+        // Arrange
+        let color = Color::from_oklab(Oklab::new(0.6, 0.2, 0.1));
+
+        // Act
+        let actual = Oklab::from(color);
+
+        // Assert
+        assert_eq!(actual, color.to_oklab());
     }
 }
