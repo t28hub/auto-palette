@@ -3,7 +3,7 @@ use crate::next::color::Color;
 /// Segments of similar colors in a prepared image, summarized as one color.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Group {
-    /// The color of the group.
+    /// The color of the medoid segment, which stands for every segment of the group.
     color: Color,
     /// The column and row of the anchor of the segment that gives the color, a pixel of that color
     /// near its center.
@@ -18,7 +18,7 @@ impl Group {
     /// Creates a group.
     ///
     /// # Arguments
-    /// * `color` - The color of the group.
+    /// * `color` - The color of the medoid segment, which stands for every segment of the group.
     /// * `anchor` - The column and row of the anchor of the segment that gives the color.
     /// * `weight` - The sum of the opacities of the pixels of the segments.
     /// * `saliency` - How much the group stands out, from 0.0 to 1.0.
@@ -38,7 +38,7 @@ impl Group {
     /// Returns the color.
     ///
     /// # Returns
-    /// The color of the group.
+    /// The color of the medoid segment, which stands for every segment of the group.
     #[inline]
     pub(crate) const fn color(self) -> Color {
         self.color
