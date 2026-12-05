@@ -169,7 +169,12 @@ mod tests {
 
     /// Creates a candidate of a color in OKLab.
     fn candidate(l: f64, a: f64, b: f64, weight: f64, saliency: f64) -> Candidate {
-        Candidate::new(Color::from_oklab(Oklab::new(l, a, b)), weight, saliency)
+        Candidate::new(
+            Color::from_oklab(Oklab::new(l, a, b)),
+            (0, 0),
+            weight,
+            saliency,
+        )
     }
 
     /// Creates a large gray between a blue and a red of the same weight.

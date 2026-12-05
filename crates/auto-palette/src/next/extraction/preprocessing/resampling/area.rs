@@ -2,6 +2,7 @@ use super::Resampler;
 use crate::next::{
     ImageRef,
     color::{AlphaColor, LinearRgb},
+    extraction::cell::find_cell,
     image::{ImageBuf, Size},
 };
 
@@ -52,9 +53,12 @@ impl Resampler for AreaAverage {
 /// # Returns
 /// The scaled index of each source index.
 fn targets(source: u32, target: u32) -> Vec<usize> {
-    (0..u64::from(source))
-        .map(|index| (index * u64::from(target) / u64::from(source)) as usize)
-        .collect()
+    let mut targets = Vec::with_capacity(source as usize);
+    for index in 0..target {
+        let cell = find_cell(index, target, source);
+        targets.extend(cell.map(|_| index as usize));
+    }
+    targets
 }
 
 /// Counts the source pixels that fall in each scaled index.

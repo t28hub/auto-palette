@@ -2,11 +2,11 @@ use super::Resampler;
 use crate::next::{
     ImageRef,
     color::{AlphaColor, LinearRgb},
-    extraction::nearest::nearest,
+    extraction::cell::find_center,
     image::{ImageBuf, Size},
 };
 
-/// Takes the source pixel nearest to the center of each scaled pixel, also known as
+/// Takes the source pixel at the center of the cell of each scaled pixel, also known as
 /// [nearest-neighbor interpolation](https://en.wikipedia.org/wiki/Nearest-neighbor_interpolation).
 ///
 /// It decodes only the pixels it keeps, so it is faster than area averaging on large images, but
@@ -17,12 +17,12 @@ impl Resampler for NearestNeighbor {
     fn resample(&self, image: &ImageRef<'_>, size: Size) -> ImageBuf<AlphaColor<LinearRgb>> {
         let source = image.size();
         let columns: Vec<u32> = (0..size.width)
-            .map(|x| nearest(x, size.width, source.width))
+            .map(|x| find_center(x, size.width, source.width))
             .collect();
 
         let mut pixels = Vec::with_capacity(size.pixel_count());
         for y in 0..size.height {
-            let source_y = nearest(y, size.height, source.height);
+            let source_y = find_center(y, size.height, source.height);
             for &source_x in &columns {
                 pixels.push(AlphaColor::from(image.pixel(source_x, source_y)));
             }
@@ -71,6 +71,19 @@ mod tests {
 
         // Assert
         assert_eq!(actual.pixels(), [gray(11), gray(31), gray(13), gray(33)]);
+    }
+
+    #[test]
+    fn test_resample_takes_pixel_in_its_cell() {
+        // Arrange: 5 into 4 puts the source pixels (0, 1), 2, 3, and 4 in each scaled pixel.
+        let pixels = [10, 20, 30, 40, 50];
+        let image = ImageRef::new(&pixels, 5, 1, PixelFormat::Luma8).unwrap();
+
+        // Act
+        let actual = NearestNeighbor.resample(&image, Size::new(4, 1));
+
+        // Assert
+        assert_eq!(actual.pixels(), [gray(20), gray(30), gray(40), gray(50)]);
     }
 
     #[test]

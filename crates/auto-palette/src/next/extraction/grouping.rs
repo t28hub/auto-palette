@@ -1,11 +1,12 @@
 use super::{
     clustering::{Agglomerative, ClusteringAlgorithm, Linkage},
+    group::Group,
     point::Point,
     segmentation::Segment,
 };
-use crate::next::{candidate::Candidate, color::DeltaE};
+use crate::next::color::DeltaE;
 
-/// A method that groups segments of similar colors into candidates.
+/// A method that groups segments of similar colors.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Grouping {
     /// The formula for the difference between colors.
@@ -33,19 +34,19 @@ impl Grouping {
     /// ΔEOKr2 0.021.
     const THRESHOLD: f64 = 0.02;
 
-    /// Groups segments of similar colors into candidates.
+    /// Groups segments of similar colors.
     ///
     /// # Arguments
     /// * `segments` - The segments of an image.
     /// * `scores` - How much each segment stands out, in the same order.
     ///
     /// # Returns
-    /// One candidate for each group of segments, in a fixed order, with the color of the medoid, the
-    /// sum of the weights, and the scores averaged by the weights.
+    /// The groups of segments, in a fixed order, with the color and anchor of the
+    /// medoid, the sum of the weights, and the scores averaged by the weights.
     ///
     /// # Panics
     /// Panics if the number of `scores` does not match the number of `segments`.
-    pub(crate) fn group(&self, segments: &[Segment], scores: &[f64]) -> Vec<Candidate> {
+    pub(crate) fn group(&self, segments: &[Segment], scores: &[f64]) -> Vec<Group> {
         assert_eq!(
             scores.len(),
             segments.len(),
@@ -67,7 +68,13 @@ impl Grouping {
                     .iter()
                     .map(|&member| segments[member].weight() * scores[member])
                     .sum();
-                Candidate::new(segments[medoid].color(), weight, weighted_saliency / weight)
+                let representative = segments[medoid];
+                Group::new(
+                    representative.color(),
+                    representative.anchor(),
+                    weight,
+                    weighted_saliency / weight,
+                )
             })
             .collect()
     }
