@@ -1,4 +1,4 @@
-use crate::next::color::{AlphaColor, Srgb8};
+use crate::next::color::{AlphaColor, Rgb};
 
 /// The pixel layout of 8-bit image data.
 ///
@@ -42,12 +42,12 @@ impl PixelFormat {
     /// # Returns
     /// The color of the pixel. Formats without alpha are opaque.
     #[inline]
-    pub(crate) fn to_srgba8(self, pixel: &[u8]) -> AlphaColor<Srgb8, u8> {
+    pub(crate) fn to_rgba(self, pixel: &[u8]) -> AlphaColor<Rgb, u8> {
         match self {
-            Self::Luma8 => AlphaColor::opaque(Srgb8::new(pixel[0], pixel[0], pixel[0])),
-            Self::LumaA8 => AlphaColor::new_u8(Srgb8::new(pixel[0], pixel[0], pixel[0]), pixel[1]),
-            Self::Rgb8 => AlphaColor::opaque(Srgb8::new(pixel[0], pixel[1], pixel[2])),
-            Self::Rgba8 => AlphaColor::new_u8(Srgb8::new(pixel[0], pixel[1], pixel[2]), pixel[3]),
+            Self::Luma8 => AlphaColor::opaque(Rgb::new(pixel[0], pixel[0], pixel[0])),
+            Self::LumaA8 => AlphaColor::new_u8(Rgb::new(pixel[0], pixel[0], pixel[0]), pixel[1]),
+            Self::Rgb8 => AlphaColor::opaque(Rgb::new(pixel[0], pixel[1], pixel[2])),
+            Self::Rgba8 => AlphaColor::new_u8(Rgb::new(pixel[0], pixel[1], pixel[2]), pixel[3]),
         }
     }
 }
@@ -72,17 +72,17 @@ mod tests {
     }
 
     #[rstest]
-    #[case::luma8(PixelFormat::Luma8, &[64], AlphaColor::opaque(Srgb8::new(64, 64, 64)))]
-    #[case::luma_a8(PixelFormat::LumaA8, &[64, 128], AlphaColor::new_u8(Srgb8::new(64, 64, 64), 128))]
-    #[case::rgb8(PixelFormat::Rgb8, &[1, 2, 3], AlphaColor::opaque(Srgb8::new(1, 2, 3)))]
-    #[case::rgba8(PixelFormat::Rgba8, &[1, 2, 3, 4], AlphaColor::new_u8(Srgb8::new(1, 2, 3), 4))]
-    fn test_to_srgba8(
+    #[case::luma8(PixelFormat::Luma8, &[64], AlphaColor::opaque(Rgb::new(64, 64, 64)))]
+    #[case::luma_a8(PixelFormat::LumaA8, &[64, 128], AlphaColor::new_u8(Rgb::new(64, 64, 64), 128))]
+    #[case::rgb8(PixelFormat::Rgb8, &[1, 2, 3], AlphaColor::opaque(Rgb::new(1, 2, 3)))]
+    #[case::rgba8(PixelFormat::Rgba8, &[1, 2, 3, 4], AlphaColor::new_u8(Rgb::new(1, 2, 3), 4))]
+    fn test_to_rgba(
         #[case] format: PixelFormat,
         #[case] pixel: &[u8],
-        #[case] expected: AlphaColor<Srgb8, u8>,
+        #[case] expected: AlphaColor<Rgb, u8>,
     ) {
         // Act
-        let actual = format.to_srgba8(pixel);
+        let actual = format.to_rgba(pixel);
 
         // Assert
         assert_eq!(actual, expected);

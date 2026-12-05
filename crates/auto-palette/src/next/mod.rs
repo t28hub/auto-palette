@@ -10,6 +10,7 @@ mod image;
 mod math;
 mod palette;
 
+pub use color::{Color, Oklab, Oklch, Rgb};
 pub use error::{Error, ErrorKind};
 pub use extraction::{Extraction, Extractor};
 pub use image::{ImageRef, PixelFormat};

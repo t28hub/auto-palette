@@ -1,20 +1,39 @@
+//! Colors and the spaces they convert between.
+//!
+//! Each space converts only to its neighbors with `From`, and a farther space is reached by
+//! chaining them, so a new space adds a few conversions, not one for every other space. Only the
+//! directions in use are implemented. [`Color`] holds OKLab and reads the other spaces through
+//! these conversions.
+//!
+//! ```text
+//! Rgb → LinearRgb ⇄ Oklab ⇄ Oklch
+//! Rgb ← Srgb ⇄ LinearRgb
+//! ```
+
 mod alpha_color;
 mod delta_e;
+mod gamut;
 mod linear_rgb;
 mod oklab;
-mod srgb8;
+mod oklch;
+mod rgb;
+mod srgb;
 
 pub(crate) use self::{
     alpha_color::AlphaColor,
     delta_e::DeltaE,
+    gamut::GamutMapping,
     linear_rgb::LinearRgb,
-    oklab::Oklab,
-    srgb8::Srgb8,
+    srgb::Srgb,
 };
+pub use self::{oklab::Oklab, oklch::Oklch, rgb::Rgb};
 
-/// A color, independent of any color space.
+/// A color, read as RGB, OKLab, or OKLCh.
 #[derive(Debug, Clone, Copy)]
-pub(crate) struct Color(Oklab);
+pub struct Color(
+    /// The color in OKLab, always with finite values.
+    Oklab,
+);
 
 impl Color {
     /// Black.
@@ -23,25 +42,29 @@ impl Color {
     /// Creates a color from OKLab.
     ///
     /// # Arguments
-    /// * `oklab` - The color in OKLab.
+    /// * `oklab` - The color in OKLab, with finite values.
     ///
     /// # Returns
     /// The color with the given OKLab values.
     #[inline]
     pub(crate) const fn from_oklab(oklab: Oklab) -> Self {
+        debug_assert!(
+            oklab.l.is_finite() && oklab.a.is_finite() && oklab.b.is_finite(),
+            "a color needs finite OKLab values"
+        );
         Self(oklab)
     }
 
     /// Creates a color from linear sRGB.
     ///
     /// # Arguments
-    /// * `rgb` - The color in linear sRGB.
+    /// * `rgb` - The color in linear sRGB, with finite values.
     ///
     /// # Returns
     /// The color converted from `rgb`.
     #[inline]
     pub(crate) fn from_linear_rgb(rgb: LinearRgb) -> Self {
-        Self(Oklab::from(rgb))
+        Self::from_oklab(Oklab::from(rgb))
     }
 
     /// Converts the color to OKLab.
@@ -49,13 +72,49 @@ impl Color {
     /// # Returns
     /// The color in OKLab.
     #[inline]
-    pub(crate) const fn to_oklab(self) -> Oklab {
+    #[must_use]
+    pub const fn to_oklab(self) -> Oklab {
         self.0
+    }
+
+    /// Converts the color to OKLCh.
+    ///
+    /// # Returns
+    /// The color in OKLCh.
+    #[inline]
+    #[must_use]
+    pub fn to_oklch(self) -> Oklch {
+        Oklch::from(self.0)
+    }
+
+    /// Converts the color to 8-bit sRGB.
+    ///
+    /// A color too vivid for sRGB becomes less vivid while its lightness and hue look the same,
+    /// by the gamut mapping of [CSS Color 4](https://www.w3.org/TR/css-color-4/#binsearch).
+    ///
+    /// # Returns
+    /// The color in sRGB.
+    #[must_use]
+    pub fn to_rgb(self) -> Rgb {
+        let srgb = GamutMapping::default().map(self.to_oklch());
+        Rgb::from(srgb)
+    }
+
+    /// Formats the color as a hexadecimal string.
+    ///
+    /// # Returns
+    /// The values of [`Color::to_rgb`] as `#rrggbb` in lowercase.
+    #[must_use]
+    pub fn to_hex_string(self) -> String {
+        let Rgb { r, g, b } = self.to_rgb();
+        format!("#{r:02x}{g:02x}{b:02x}")
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use rstest::rstest;
+
     use super::*;
 
     #[test]
@@ -68,6 +127,28 @@ mod tests {
 
         // Assert
         assert_eq!([actual.0.l, actual.0.a, actual.0.b], [0.5, 0.1, -0.1]);
+    }
+
+    #[test]
+    #[cfg(debug_assertions)]
+    #[should_panic(expected = "a color needs finite OKLab values")]
+    fn test_from_oklab_panics_on_value_not_finite() {
+        // Arrange
+        let oklab = Oklab::new(0.5, f64::NAN, 0.0);
+
+        // Act
+        let _ = Color::from_oklab(oklab);
+    }
+
+    #[test]
+    #[cfg(debug_assertions)]
+    #[should_panic(expected = "a color needs finite OKLab values")]
+    fn test_from_linear_rgb_panics_on_value_not_finite() {
+        // Arrange
+        let rgb = LinearRgb::new(f64::INFINITY, 0.0, 0.0);
+
+        // Act
+        let _ = Color::from_linear_rgb(rgb);
     }
 
     #[test]
@@ -96,5 +177,55 @@ mod tests {
 
         // Assert
         assert_eq!([actual.l, actual.a, actual.b], [0.5, 0.1, -0.1]);
+    }
+
+    #[rstest]
+    #[case::black(Rgb::new(0, 0, 0))]
+    #[case::white(Rgb::new(255, 255, 255))]
+    #[case::red(Rgb::new(255, 0, 0))]
+    #[case::dark(Rgb::new(12, 34, 56))]
+    #[case::light(Rgb::new(200, 150, 100))]
+    fn test_from_rgb_to_rgb_round_trip(#[case] rgb: Rgb) {
+        // Act
+        let actual = Color::from_linear_rgb(LinearRgb::from(rgb)).to_rgb();
+
+        // Assert
+        assert_eq!(actual, rgb);
+    }
+
+    #[test]
+    fn test_to_oklch() {
+        // Arrange
+        let color = Color::from_oklab(Oklab::new(0.5, 0.0, 0.0));
+
+        // Act
+        let actual = color.to_oklch();
+
+        // Assert
+        assert_eq!(actual, Oklch::new(0.5, 0.0, 0.0));
+    }
+
+    #[test]
+    fn test_to_rgb_maps_color_outside_gamut() {
+        // Arrange
+        let color = Color::from_oklab(Oklab::from(Oklch::new(0.7, 0.4, 150.0)));
+
+        // Act
+        let actual = color.to_rgb();
+
+        // Assert: still a green.
+        assert!(actual.g > actual.r && actual.g > actual.b);
+    }
+
+    #[test]
+    fn test_to_hex_string() {
+        // Arrange
+        let color = Color::from_linear_rgb(LinearRgb::from(Rgb::new(255, 0, 171)));
+
+        // Act
+        let actual = color.to_hex_string();
+
+        // Assert
+        assert_eq!(actual, "#ff00ab");
     }
 }

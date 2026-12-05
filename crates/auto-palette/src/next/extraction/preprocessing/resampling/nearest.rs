@@ -34,11 +34,11 @@ impl Resampler for NearestNeighbor {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::next::{PixelFormat, color::Srgb8};
+    use crate::next::{PixelFormat, color::Rgb};
 
     /// An opaque gray pixel with the given 8-bit level.
     fn gray(level: u8) -> AlphaColor<LinearRgb> {
-        AlphaColor::opaque(LinearRgb::from(Srgb8::new(level, level, level)))
+        AlphaColor::opaque(LinearRgb::from(Rgb::new(level, level, level)))
     }
 
     #[test]

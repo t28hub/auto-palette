@@ -1,0 +1,109 @@
+use super::{Color, Oklab};
+
+/// A color in OKLCh, OKLab as lightness, chroma, and hue.
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[non_exhaustive]
+pub struct Oklch {
+    /// The perceived lightness, 0.0 for black and 1.0 for white.
+    pub l: f64,
+    /// The chroma, how vivid the color is: 0.0 for a gray and up to about 0.32 for sRGB colors.
+    pub c: f64,
+    /// The hue in degrees, from 0.0 up to but not including 360.0, and 0.0 for a gray.
+    pub h: f64,
+}
+
+impl Oklch {
+    /// Creates a color in OKLCh from its lightness, chroma, and hue.
+    ///
+    /// # Arguments
+    /// * `l` - The lightness.
+    /// * `c` - The chroma.
+    /// * `h` - The hue in degrees.
+    ///
+    /// # Returns
+    /// An OKLCh color with the given `l`, `c`, and `h` values.
+    #[inline]
+    pub(crate) const fn new(l: f64, c: f64, h: f64) -> Self {
+        Self { l, c, h }
+    }
+}
+
+/// Converts the a and b axes to chroma and hue.
+impl From<Oklab> for Oklch {
+    #[inline]
+    fn from(Oklab { l, a, b }: Oklab) -> Self {
+        let c = a.hypot(b);
+        // Rounding can wrap a tiny negative angle to 360.0.
+        let degrees = b.atan2(a).to_degrees().rem_euclid(360.0);
+        let h = if degrees < 360.0 { degrees } else { 0.0 };
+        Self::new(l, c, h)
+    }
+}
+
+/// Same as [`Color::to_oklch`].
+impl From<Color> for Oklch {
+    #[inline]
+    fn from(color: Color) -> Self {
+        color.to_oklch()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use rstest::rstest;
+
+    use super::*;
+    use crate::assert_approx_eq;
+
+    #[rstest]
+    #[case::red(
+        Oklab::new(0.627_955, 0.224_863, 0.125_846),
+        Oklch::new(0.627_955, 0.257_683, 29.233_834)
+    )]
+    #[case::blue(Oklab::new(0.452_014, -0.032_457, -0.311_528), Oklch::new(0.452_014, 0.313_214, 264.052_015))]
+    fn test_from_oklab(#[case] oklab: Oklab, #[case] expected: Oklch) {
+        // Act
+        let actual = Oklch::from(oklab);
+
+        // Assert
+        assert_approx_eq!(actual.l, expected.l, 1e-6);
+        assert_approx_eq!(actual.c, expected.c, 1e-6);
+        assert_approx_eq!(actual.h, expected.h, 1e-6);
+    }
+
+    #[test]
+    fn test_from_oklab_wraps_tiny_negative_angle() {
+        // Arrange
+        let oklab = Oklab::new(0.5, 0.1, -1e-18);
+
+        // Act
+        let actual = Oklch::from(oklab);
+
+        // Assert
+        assert_eq!(actual.h, 0.0);
+    }
+
+    #[test]
+    fn test_from_oklab_gray() {
+        // Arrange
+        let oklab = Oklab::new(0.5, 0.0, 0.0);
+
+        // Act
+        let actual = Oklch::from(oklab);
+
+        // Assert
+        assert_eq!(actual, Oklch::new(0.5, 0.0, 0.0));
+    }
+
+    #[test]
+    fn test_from_color() {
+        // Arrange
+        let color = Color::from_oklab(Oklab::new(0.6, 0.2, 0.1));
+
+        // Act
+        let actual = Oklch::from(color);
+
+        // Assert
+        assert_eq!(actual, color.to_oklch());
+    }
+}
