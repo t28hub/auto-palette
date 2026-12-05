@@ -1,5 +1,4 @@
 use super::{
-    Extraction,
     cell::find_center,
     estimation::Estimation,
     group::Group,
@@ -9,7 +8,6 @@ use super::{
     segmentation::{SegmentationAlgorithm, Segmenter, Segments},
 };
 use crate::next::{
-    Error,
     ImageRef,
     candidate::Candidate,
     color::{AlphaColor, Color},
@@ -18,7 +16,7 @@ use crate::next::{
 
 /// Extracts the prominent colors of an image.
 #[derive(Debug, Clone, Default)]
-pub struct Extractor {
+pub(crate) struct Extractor {
     /// Prepares the image for extraction.
     preprocessor: Preprocessor,
     /// Splits the prepared image into segments.
@@ -32,49 +30,19 @@ pub struct Extractor {
 }
 
 impl Extractor {
-    /// Creates an extractor with the default options.
-    ///
-    /// # Returns
-    /// An extractor with the default options.
-    #[must_use]
-    pub fn new() -> Self {
-        Self::default()
-    }
-
     /// Extracts the prominent colors of an image.
-    ///
-    /// # Arguments
-    /// * `image` - The image to extract colors from, such as an [`ImageRef`] or an `image` crate
-    ///   buffer (feature `image-0_25`).
-    ///
-    /// # Returns
-    /// The result of extracting colors from `image`.
-    ///
-    /// # Errors
-    /// Returns an error if `image` cannot be converted into an [`ImageRef`].
-    pub fn extract<'a, I>(&self, image: I) -> Result<Extraction, Error>
-    where
-        I: TryInto<ImageRef<'a>>,
-        Error: From<I::Error>,
-    {
-        let image = image.try_into()?;
-        Ok(self.extract_image(&image))
-    }
-
-    /// The non-generic body of [`Self::extract`].
     ///
     /// # Arguments
     /// * `image` - The image to extract colors from.
     ///
     /// # Returns
-    /// The result of extracting colors from `image`.
-    fn extract_image(&self, image: &ImageRef<'_>) -> Extraction {
+    /// The candidates of `image` in a fixed order, none if `image` has no opaque pixels.
+    pub(crate) fn extract(&self, image: &ImageRef<'_>) -> Vec<Candidate> {
         let prepared = self.preprocessor.preprocess(image);
         let segments = self.split_into_segments(&prepared);
         let scores = self.saliency.score(segments.segments());
         let groups = self.grouping.group(segments.segments(), &scores);
-        let candidates = place_in_original(&groups, image.size(), prepared.size());
-        Extraction { candidates }
+        place_in_original(&groups, image.size(), prepared.size())
     }
 
     /// Splits a prepared image into segments and summarizes each.
@@ -130,7 +98,7 @@ mod tests {
         let image = ImageBuf::new(Size::new(1, 1), vec![AlphaColor::opaque(Color::BLACK)]);
 
         // Act
-        let actual = Extractor::new().split_into_segments(&image);
+        let actual = Extractor::default().split_into_segments(&image);
 
         // Assert
         assert_eq!(actual.segments().len(), 1);
@@ -145,7 +113,7 @@ mod tests {
         );
 
         // Act
-        let actual = Extractor::new().split_into_segments(&image);
+        let actual = Extractor::default().split_into_segments(&image);
 
         // Assert
         assert_eq!(actual.segments().len(), 2);
@@ -163,7 +131,7 @@ mod tests {
         );
 
         // Act
-        let actual = Extractor::new().split_into_segments(&image);
+        let actual = Extractor::default().split_into_segments(&image);
 
         // Assert
         assert_eq!(actual.segments().len(), 1);
@@ -178,7 +146,7 @@ mod tests {
         );
 
         // Act
-        let actual = Extractor::new().split_into_segments(&image);
+        let actual = Extractor::default().split_into_segments(&image);
 
         // Assert
         assert!(actual.segments().is_empty());
@@ -190,38 +158,10 @@ mod tests {
         let image = ImageBuf::new(Size::new(0, 0), Vec::new());
 
         // Act
-        let actual = Extractor::new().split_into_segments(&image);
+        let actual = Extractor::default().split_into_segments(&image);
 
         // Assert
         assert!(actual.segments().is_empty());
-    }
-
-    #[test]
-    fn test_extract_accepts_image_inputs() {
-        // Assert: these compile.
-        let _ = Extractor::extract::<ImageRef<'_>>;
-        #[cfg(feature = "image-0_25")]
-        {
-            let _ = Extractor::extract::<&image::RgbaImage>;
-            let _ = Extractor::extract::<&image::DynamicImage>;
-        }
-    }
-
-    #[cfg(feature = "image-0_25")]
-    #[test]
-    fn test_extract_unsupported_pixel_format() {
-        // Arrange
-        let extractor = Extractor::new();
-        let image = image::DynamicImage::new_luma16(1, 1);
-
-        // Act
-        let actual = extractor.extract(&image);
-
-        // Assert
-        assert_eq!(
-            actual.unwrap_err().kind(),
-            crate::next::ErrorKind::UnsupportedPixelFormat
-        );
     }
 
     #[test]
@@ -231,23 +171,10 @@ mod tests {
         let image = ImageRef::from_rgb8(&pixels, 2, 1).unwrap();
 
         // Act
-        let actual = Extractor::new().extract(image).unwrap();
+        let actual = Extractor::default().extract(&image);
 
         // Assert
-        assert_eq!(actual.candidates.len(), 2);
-    }
-
-    #[test]
-    fn test_extract_transparent_image() {
-        // Arrange
-        let pixels = [0; 8];
-        let image = ImageRef::from_rgba8(&pixels, 2, 1).unwrap();
-
-        // Act
-        let actual = Extractor::new().extract(image).unwrap();
-
-        // Assert
-        assert!(actual.candidates.is_empty());
+        assert_eq!(actual.len(), 2);
     }
 
     #[test]
@@ -261,18 +188,24 @@ mod tests {
         let image = ImageRef::from_rgba8(&pixels, width as u32, height as u32).unwrap();
 
         // Act
-        let actual = Extractor::new().extract(image).unwrap();
+        let actual = Extractor::default().extract(&image);
 
         // Assert
-        let (x, _) = actual.candidates[0].position();
+        let (x, _) = actual[0].position();
         assert_eq!(x, 2);
     }
 
     #[test]
-    fn test_extractor_is_send_sync() {
-        // Assert: users can share an extractor across threads.
-        fn assert_bounds<T: Send + Sync>() {}
-        assert_bounds::<Extractor>();
+    fn test_extract_transparent_image() {
+        // Arrange
+        let pixels = [0; 8];
+        let image = ImageRef::from_rgba8(&pixels, 2, 1).unwrap();
+
+        // Act
+        let actual = Extractor::default().extract(&image);
+
+        // Assert
+        assert!(actual.is_empty());
     }
 
     /// Creates groups of black at the left and white at the right of a 4x2 prepared image.

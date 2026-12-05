@@ -3,7 +3,7 @@ use crate::next::color::Color;
 /// A color extracted from an image, with where it is and how much of the image it covers.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Candidate {
-    /// The color of the candidate.
+    /// The color that stands for an area of similar colors in the image.
     color: Color,
     /// A pixel near the center of the area of the color, as (x, y) from the top left.
     position: (u32, u32),
@@ -17,7 +17,7 @@ impl Candidate {
     /// Creates a candidate.
     ///
     /// # Arguments
-    /// * `color` - The color of the candidate.
+    /// * `color` - The color that stands for an area of similar colors in the image.
     /// * `position` - A pixel near the center of the area of the color.
     /// * `weight` - The number of pixels that the candidate covers, weighted by their opacity.
     /// * `saliency` - How much the candidate stands out, from 0.0 to 1.0.
@@ -42,7 +42,7 @@ impl Candidate {
     /// Returns the color.
     ///
     /// # Returns
-    /// The color of the candidate.
+    /// The color that stands for an area of similar colors in the image.
     #[inline]
     pub(crate) const fn color(self) -> Color {
         self.color
@@ -53,10 +53,6 @@ impl Candidate {
     /// # Returns
     /// A pixel near the center of the area of the color, as (x, y) from the top left.
     #[inline]
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "read by the palette swatches, which come next")
-    )]
     pub(crate) const fn position(self) -> (u32, u32) {
         self.position
     }
