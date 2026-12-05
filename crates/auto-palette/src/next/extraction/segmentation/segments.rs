@@ -1,7 +1,8 @@
 use crate::next::{
-    color::{AlphaColor, Color},
+    color::{AlphaColor, Color, DeltaE},
     extraction::{centroid::Centroid, estimation::Estimation, point::Point, position::Position},
     image::{ImageBuf, Size},
+    math::DistanceMetric,
 };
 
 /// The number of a segment.
@@ -38,6 +39,8 @@ pub(crate) struct Segment {
     color: Color,
     /// The mean position of the pixels, weighted by their opacity.
     center: Position,
+    /// The column and row of the pixel nearest the center among those that look like the color.
+    anchor: (u32, u32),
     /// The sum of the opacities of the pixels.
     weight: f64,
     /// The mean distance of the pixels from the image center, weighted by their opacity.
@@ -46,7 +49,7 @@ pub(crate) struct Segment {
 
 #[cfg(test)]
 impl Segment {
-    /// Creates a segment from its statistics.
+    /// Creates a segment from its statistics, with the anchor at the top left pixel.
     ///
     /// # Arguments
     /// * `color` - The color.
@@ -65,6 +68,7 @@ impl Segment {
         Self {
             color,
             center,
+            anchor: (0, 0),
             weight,
             radial_distance,
         }
@@ -99,9 +103,11 @@ impl Segment {
         let color = estimation
             .estimate(&colors)
             .expect("a segment with weight has pixels");
+        let center = mean.position();
         Some(Self {
             color,
-            center: mean.position(),
+            center,
+            anchor: find_anchor(image.size(), pixels, &colors, color, center),
             weight: mean.weight(),
             radial_distance: weighted_sum / mean.weight(),
         })
@@ -125,6 +131,15 @@ impl Segment {
     #[inline]
     pub(crate) const fn center(self) -> Position {
         self.center
+    }
+
+    /// Returns the pixel nearest the center among those that look like the color.
+    ///
+    /// # Returns
+    /// The column and row of the anchor, on a pixel of the color even if the center is not.
+    #[inline]
+    pub(crate) const fn anchor(self) -> (u32, u32) {
+        self.anchor
     }
 
     /// Returns the sum of the opacities of the pixels.
@@ -177,7 +192,7 @@ impl Segments {
             image.pixels().len(),
             "the number of labels does not match the number of pixels"
         );
-        let segments = PixelGroups::of_labels(labels)
+        let segments = SegmentPixels::of_labels(labels)
             .iter()
             .filter_map(|pixels| Segment::of_pixels(image, pixels, estimation))
             .collect();
@@ -195,14 +210,14 @@ impl Segments {
 
 /// The pixels of each segment, in compressed sparse rows.
 #[derive(Debug)]
-struct PixelGroups {
+struct SegmentPixels {
     /// Where the pixels of each segment start in `pixels`, with the end appended.
     offsets: Vec<usize>,
     /// The indices of the pixels in a segment, segment by segment and row by row within each.
     pixels: Vec<usize>,
 }
 
-impl PixelGroups {
+impl SegmentPixels {
     /// Groups the pixels by segment.
     ///
     /// # Arguments
@@ -250,6 +265,56 @@ impl PixelGroups {
     }
 }
 
+/// Finds the pixel of a segment nearest its center among those that look like its color.
+///
+/// # Arguments
+/// * `size` - The size of the image that was segmented.
+/// * `pixels` - The indices of the pixels of the segment, at least one opaque.
+/// * `colors` - The pixels of the segment, in the same order.
+/// * `color` - The color of the segment.
+/// * `center` - The center of the segment.
+///
+/// # Returns
+/// The column and row of the pixel, the earlier on a tie.
+fn find_anchor(
+    size: Size,
+    pixels: &[usize],
+    colors: &[AlphaColor<Color>],
+    color: Color,
+    center: Position,
+) -> (u32, u32) {
+    /// How much more a pixel may differ than the closest one, one just noticeable ΔEOK.
+    const TOLERANCE: f64 = 0.02;
+
+    let differences: Vec<f64> = colors
+        .iter()
+        .map(|pixel| {
+            if pixel.is_transparent() {
+                return f64::INFINITY;
+            }
+            DeltaE::Ok.measure(color, pixel.color())
+        })
+        .collect();
+    let closest = differences.iter().copied().fold(f64::INFINITY, f64::min);
+
+    let mut anchor = None;
+    let mut smallest = f64::INFINITY;
+    for (&index, &difference) in pixels.iter().zip(&differences) {
+        if difference > closest + TOLERANCE {
+            continue;
+        }
+        let position = Position::of_pixel(index, size);
+        let distance = position.distance(center, DistanceMetric::SquaredEuclidean);
+        if distance < smallest {
+            smallest = distance;
+            anchor = Some(index);
+        }
+    }
+    let index = anchor.expect("a segment with weight has an opaque pixel");
+    let width = size.width as usize;
+    ((index % width) as u32, (index / width) as u32)
+}
+
 /// Measures how far a pixel lies from the image center.
 ///
 /// # Arguments
@@ -273,7 +338,7 @@ mod tests {
     use super::*;
     use crate::{
         assert_approx_eq,
-        next::extraction::test_helpers::{self, BLACK, gray},
+        next::extraction::test_helpers::{self, BLACK, WHITE, gray},
     };
 
     /// A 2x1 image of an opaque dark pixel and a half-transparent light pixel.
@@ -380,6 +445,35 @@ mod tests {
     }
 
     #[test]
+    fn test_of_labels_anchors_segment_on_pixel_of_its_color() {
+        // Arrange: the white pixel above the center is as near as the black pixel below it.
+        let image = test_helpers::image(&[
+            [Some(BLACK), Some(WHITE), Some(BLACK)],
+            [Some(BLACK), Some(BLACK), Some(BLACK)],
+        ]);
+
+        // Act
+        let actual =
+            Segments::of_labels(&image, &[Some(SegmentId::new(0)); 6], Estimation::default());
+
+        // Assert
+        assert_eq!(actual.segments[0].anchor(), (1, 1));
+    }
+
+    #[test]
+    fn test_of_labels_anchors_segment_on_its_opaque_pixel() {
+        // Arrange: the center of the two opaque pixels is the transparent pixel between them.
+        let image = test_helpers::image(&[[Some(BLACK), None, Some(BLACK)]]);
+
+        // Act
+        let actual =
+            Segments::of_labels(&image, &[Some(SegmentId::new(0)); 3], Estimation::default());
+
+        // Assert
+        assert_eq!(actual.segments[0].anchor(), (0, 0));
+    }
+
+    #[test]
     fn test_of_labels_averages_radial_distance_over_pixels() {
         // Arrange
         let image = test_helpers::image(&[[Some(BLACK); 4]]);
@@ -455,7 +549,7 @@ mod tests {
     }
 
     #[test]
-    fn test_pixel_groups_of_labels() {
+    fn test_segment_pixels_of_labels() {
         // Arrange
         let labels = [
             Some(SegmentId::new(1)),
@@ -465,7 +559,7 @@ mod tests {
         ];
 
         // Act
-        let actual = PixelGroups::of_labels(&labels);
+        let actual = SegmentPixels::of_labels(&labels);
 
         // Assert
         assert_eq!(actual.iter().collect::<Vec<_>>(), [&[1][..], &[0, 3]]);
