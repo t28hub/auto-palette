@@ -54,7 +54,7 @@
     "test:bench": "vitest bench --run"
   },
   "devDependencies": {
-    "@napi-rs/canvas": "1.1.1",
+    "@napi-rs/canvas": "1.2.1",
     "@tsconfig/strictest": "2.0.9",
     "@types/node": "catalog:",
     "@vitest/browser-playwright": "catalog:",
