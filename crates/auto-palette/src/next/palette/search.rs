@@ -18,10 +18,10 @@ impl Search {
     ///
     /// # Arguments
     /// * `objective` - The cost to lower.
-    /// * `count` - The number of candidates to pick, at most the number of choices.
+    /// * `count` - The number of colors to pick, at most the number of choices.
     ///
     /// # Returns
-    /// The positions of the picked candidates among the choices.
+    /// The positions of the picked colors among the choices.
     pub(super) fn minimize(&self, objective: &Objective, count: usize) -> Vec<usize> {
         match self {
             Self::HillClimbing(hill_climbing) => hill_climbing.minimize(objective, count),
@@ -41,10 +41,10 @@ impl HillClimbing {
     ///
     /// # Arguments
     /// * `objective` - The cost to lower.
-    /// * `count` - The number of candidates to pick, at most the number of choices.
+    /// * `count` - The number of colors to pick, at most the number of choices.
     ///
     /// # Returns
-    /// The positions of the picked candidates among the choices.
+    /// The positions of the picked colors among the choices.
     fn minimize(&self, objective: &Objective, count: usize) -> Vec<usize> {
         let picked = self.pick_greedily(objective, count);
         self.swap_while_improving(objective, picked)
@@ -54,10 +54,10 @@ impl HillClimbing {
     ///
     /// # Arguments
     /// * `objective` - The cost to lower.
-    /// * `count` - The number of candidates to pick, at most the number of choices.
+    /// * `count` - The number of colors to pick, at most the number of choices.
     ///
     /// # Returns
-    /// The positions of the picked candidates among the choices, in the order picked.
+    /// The positions of the picked colors among the choices, in the order picked.
     fn pick_greedily(&self, objective: &Objective, count: usize) -> Vec<usize> {
         let mut picked = Vec::with_capacity(count);
         for _ in 0..count {
@@ -81,11 +81,11 @@ impl HillClimbing {
         picked
     }
 
-    /// Swaps one picked candidate for another choice while a swap lowers the cost.
+    /// Swaps one picked color for another choice while a swap lowers the cost.
     ///
     /// # Arguments
     /// * `objective` - The cost to lower.
-    /// * `picked` - The positions of the picked candidates among the choices.
+    /// * `picked` - The positions of the picked colors among the choices.
     ///
     /// # Returns
     /// The positions after the last swap that lowered the cost.
@@ -96,11 +96,11 @@ impl HillClimbing {
         picked
     }
 
-    /// Finds the swap of one picked candidate for another choice that lowers the cost the most.
+    /// Finds the swap of one picked color for another choice that lowers the cost the most.
     ///
     /// # Arguments
     /// * `objective` - The cost to lower.
-    /// * `picked` - The positions of the picked candidates among the choices.
+    /// * `picked` - The positions of the picked colors among the choices.
     ///
     /// # Returns
     /// The positions after the swap, the first one on a tie, or `None` if no swap lowers the cost.
@@ -139,14 +139,14 @@ mod tests {
     /// Creates the cost of three points on a line, the middle one nearest to the others.
     fn three_on_a_line() -> Objective<'static> {
         let points = points_at(&[0.0, 1.0, 2.0]);
-        Objective::of_candidates(&[1.0; 3], &points, &[0, 1, 2], 0.0)
+        Objective::of_colors(&[1.0; 3], &points, &[0, 1, 2], 0.0)
     }
 
     #[test]
-    fn test_minimize_picks_distinct_candidates() {
+    fn test_minimize_picks_distinct_colors() {
         // Arrange
         let points = points_at(&[0.0, 1.0, 2.0, 3.0]);
-        let objective = Objective::of_candidates(&[1.0; 4], &points, &[0, 1, 2, 3], 0.1);
+        let objective = Objective::of_colors(&[1.0; 4], &points, &[0, 1, 2, 3], 0.1);
 
         // Act
         let mut actual = Search::default().minimize(&objective, 3);
@@ -173,7 +173,7 @@ mod tests {
     fn test_swap_while_improving_repeats_swaps() {
         // Arrange: from both ends, two swaps reach the points nearest to the others.
         let points = points_at(&[0.0, 1.0, 2.0, 3.0, 4.0, 5.0]);
-        let objective = Objective::of_candidates(&[1.0; 6], &points, &[0, 1, 2, 3, 4, 5], 0.0);
+        let objective = Objective::of_colors(&[1.0; 6], &points, &[0, 1, 2, 3, 4, 5], 0.0);
 
         // Act
         let actual = HillClimbing.swap_while_improving(&objective, vec![0, 5]);
@@ -210,7 +210,7 @@ mod tests {
     fn test_find_best_swap_takes_first_on_tie() {
         // Arrange: swapping to either middle point lowers the cost the same.
         let points = points_at(&[0.0, 1.0, 2.0, 3.0]);
-        let objective = Objective::of_candidates(&[1.0; 4], &points, &[0, 1, 2, 3], 0.0);
+        let objective = Objective::of_colors(&[1.0; 4], &points, &[0, 1, 2, 3], 0.0);
 
         // Act
         let actual = HillClimbing.find_best_swap(&objective, &[0]);
