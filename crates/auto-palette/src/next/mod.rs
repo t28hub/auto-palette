@@ -13,4 +13,4 @@ mod palette;
 pub use color::{Color, Oklab, Oklch, Rgb};
 pub use error::{Error, ErrorKind};
 pub use image::{ImageRef, PixelFormat};
-pub use palette::{Palette, Swatch};
+pub use palette::{Palette, PaletteBuilder, Swatch};

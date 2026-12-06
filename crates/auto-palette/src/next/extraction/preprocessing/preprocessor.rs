@@ -21,6 +21,18 @@ impl Preprocessor {
     // Evaluated at compile time, so a zero fails the build instead of panicking.
     const DEFAULT_MAX_PIXELS: NonZeroU32 = NonZeroU32::new(256 * 256).unwrap();
 
+    /// Sets the largest number of pixels to keep.
+    ///
+    /// # Arguments
+    /// * `max_pixels` - The largest number of pixels to keep.
+    ///
+    /// # Returns
+    /// The preprocessor with `max_pixels`.
+    pub(crate) fn max_pixels(mut self, max_pixels: NonZeroU32) -> Self {
+        self.max_pixels = max_pixels;
+        self
+    }
+
     /// Prepares an [`ImageRef`] for extraction.
     ///
     /// 1. Scales the image down to at most `max_pixels` pixels with `resampling`.
@@ -87,10 +99,7 @@ mod tests {
         // Arrange
         let pixels = vec![0; 60 * 40];
         let image = ImageRef::new(&pixels, 60, 40, PixelFormat::Luma8).unwrap();
-        let preprocessor = Preprocessor {
-            max_pixels: NonZeroU32::new(6).unwrap(),
-            ..Preprocessor::default()
-        };
+        let preprocessor = Preprocessor::default().max_pixels(NonZeroU32::new(6).unwrap());
 
         // Act
         let actual = preprocessor.preprocess(&image);

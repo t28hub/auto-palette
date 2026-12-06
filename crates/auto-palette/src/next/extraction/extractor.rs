@@ -1,3 +1,5 @@
+use std::num::NonZeroU32;
+
 use super::{
     cell::Cells,
     estimation::Estimation,
@@ -31,6 +33,18 @@ pub(crate) struct Extractor {
 }
 
 impl Extractor {
+    /// Sets the largest number of pixels to extract colors from.
+    ///
+    /// # Arguments
+    /// * `max_pixels` - The largest number of pixels. Larger images are scaled down.
+    ///
+    /// # Returns
+    /// The extractor with `max_pixels`.
+    pub(crate) fn max_pixels(mut self, max_pixels: NonZeroU32) -> Self {
+        self.preprocessor = self.preprocessor.max_pixels(max_pixels);
+        self
+    }
+
     /// Extracts the prominent colors of an image.
     ///
     /// # Arguments
