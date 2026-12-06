@@ -31,7 +31,7 @@ impl<const N: usize> Centroid<N> {
         self.weight += other.weight;
     }
 
-    /// Returns the weighted mean as a point.
+    /// Computes the weighted mean as a point.
     ///
     /// # Returns
     /// The mean of the points with their total weight, or `None` if the group has no weight.

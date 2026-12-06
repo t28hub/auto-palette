@@ -143,7 +143,8 @@ fn shrink<const N: usize>(distances: &mut [f64], points: &[Point<N>], center: Po
     }
 }
 
-/// Returns the weighted squared distance of a point to its nearest center, with a new center added.
+/// Measures the weighted squared distance of a point to its nearest center, with a new center
+/// added.
 ///
 /// # Arguments
 /// * `distance` - The weighted squared distance of the point to its nearest center so far.
@@ -159,7 +160,7 @@ fn nearest_distance<const N: usize>(distance: f64, point: Point<N>, center: Poin
     distance.min(weighted)
 }
 
-/// Returns the running totals of weights.
+/// Computes the running totals of weights.
 ///
 /// # Arguments
 /// * `weights` - The weights, zero or more each.

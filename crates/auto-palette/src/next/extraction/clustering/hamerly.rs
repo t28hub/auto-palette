@@ -113,7 +113,7 @@ impl Bounds {
     }
 }
 
-/// Returns the distance from each center to its nearest other center.
+/// Measures the distance from each center to its nearest other center.
 ///
 /// # Arguments
 /// * `centers` - The centers.
@@ -136,7 +136,7 @@ fn separations<const N: usize>(centers: &[Point<N>]) -> Vec<f64> {
         .collect()
 }
 
-/// Returns the largest move among the other centers for each center.
+/// Finds the largest move among the other centers for each center.
 ///
 /// # Arguments
 /// * `moves` - How far each center moved.

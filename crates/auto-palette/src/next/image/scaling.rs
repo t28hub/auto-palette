@@ -60,7 +60,7 @@ impl Scaling {
         self.scaled
     }
 
-    /// Returns the original columns in the cell of a scaled column.
+    /// Computes the original columns in the cell of a scaled column.
     ///
     /// # Arguments
     /// * `x` - The x-coordinate in the scaled image.
@@ -71,7 +71,7 @@ impl Scaling {
         cell_of(x, self.scaled.width, self.original.width)
     }
 
-    /// Returns the original rows in the cell of a scaled row.
+    /// Computes the original rows in the cell of a scaled row.
     ///
     /// # Arguments
     /// * `y` - The y-coordinate in the scaled image.
@@ -82,7 +82,7 @@ impl Scaling {
         cell_of(y, self.scaled.height, self.original.height)
     }
 
-    /// Returns the number of original pixels that one scaled pixel stands for.
+    /// Counts the original pixels that one scaled pixel stands for.
     ///
     /// # Arguments
     /// * `x` - The x-coordinate in the scaled image.
@@ -96,7 +96,7 @@ impl Scaling {
         columns.len() as u64 * rows.len() as u64
     }
 
-    /// Returns the original pixel at the center of the cell of one scaled pixel.
+    /// Computes the original pixel at the center of the cell of one scaled pixel.
     ///
     /// # Arguments
     /// * `x` - The x-coordinate in the scaled image.
@@ -111,7 +111,7 @@ impl Scaling {
     }
 }
 
-/// Returns the cell of one scaled index along one side.
+/// Computes the cell of one scaled index along one side.
 ///
 /// # Arguments
 /// * `index` - The scaled index.
@@ -128,7 +128,7 @@ fn cell_of(index: u32, scaled: u32, original: u32) -> Range<u32> {
     start_of(index)..start_of(index + 1)
 }
 
-/// Returns the middle index of a cell along one side.
+/// Computes the middle index of a cell along one side.
 ///
 /// # Arguments
 /// * `cell` - The original indices of the cell, at least one.

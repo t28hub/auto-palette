@@ -63,7 +63,7 @@ impl<const N: usize> Node<N> {
         &self.vectors
     }
 
-    /// Returns the weighted mean of the points.
+    /// Computes the weighted mean of the points.
     ///
     /// # Returns
     /// The mean vector, weighted by the weights of the points.
