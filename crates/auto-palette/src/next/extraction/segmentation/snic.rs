@@ -4,7 +4,6 @@ use crate::next::{
     color::{AlphaColor, Color},
     extraction::{
         centroid::Centroid,
-        nearest::nearest,
         point::Point,
         position::Position,
         segmentation::{SegmentId, Segmenter},
@@ -100,10 +99,25 @@ impl Segmenter for Snic {
 fn grid_centers(size: Size, grid: Size) -> impl Iterator<Item = usize> {
     let width = size.width as usize;
     (0..grid.height).flat_map(move |row| {
-        let y = nearest(row, grid.height, size.height) as usize;
-        (0..grid.width)
-            .map(move |column| y * width + nearest(column, grid.width, size.width) as usize)
+        let y = cell_center(row, grid.height, size.height) as usize;
+        (0..grid.width).map(move |column| {
+            let x = cell_center(column, grid.width, size.width) as usize;
+            y * width + x
+        })
     })
+}
+
+/// Computes the pixel that contains the center of a grid cell along one side.
+///
+/// # Arguments
+/// * `index` - The index of the cell.
+/// * `cells` - The number of cells along the side.
+/// * `pixels` - The number of pixels along the same side.
+///
+/// # Returns
+/// The index of the pixel that contains the center of the cell.
+fn cell_center(index: u32, cells: u32, pixels: u32) -> u32 {
+    ((2 * u64::from(index) + 1) * u64::from(pixels) / (2 * u64::from(cells))) as u32
 }
 
 /// Grows a segment from each seed, adding the closest waiting pixel until none is waiting.
@@ -354,6 +368,23 @@ mod tests {
     fn test_grid_centers(#[case] size: Size, #[case] grid: Size, #[case] expected: Vec<usize>) {
         // Act
         let actual: Vec<usize> = grid_centers(size, grid).collect();
+
+        // Assert
+        assert_eq!(actual, expected);
+    }
+
+    #[rstest]
+    #[case::three_into_one(0, 1, 3, 1)]
+    #[case::four_into_two_first(0, 2, 4, 1)]
+    #[case::four_into_two_second(1, 2, 4, 3)]
+    fn test_cell_center(
+        #[case] index: u32,
+        #[case] cells: u32,
+        #[case] pixels: u32,
+        #[case] expected: u32,
+    ) {
+        // Act
+        let actual = cell_center(index, cells, pixels);
 
         // Assert
         assert_eq!(actual, expected);
