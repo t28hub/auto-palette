@@ -2,11 +2,10 @@ use super::Resampler;
 use crate::next::{
     ImageRef,
     color::{AlphaColor, LinearRgb},
-    extraction::cell::find_center,
-    image::{ImageBuf, Size},
+    image::{ImageBuf, Scaling},
 };
 
-/// Takes the source pixel at the center of the cell of each scaled pixel, also known as
+/// Takes the original pixel at the center of the cell of each scaled pixel, also known as
 /// [nearest-neighbor interpolation](https://en.wikipedia.org/wiki/Nearest-neighbor_interpolation).
 ///
 /// It decodes only the pixels it keeps, so it is faster than area averaging on large images, but
@@ -14,17 +13,13 @@ use crate::next::{
 pub(super) struct NearestNeighbor;
 
 impl Resampler for NearestNeighbor {
-    fn resample(&self, image: &ImageRef<'_>, size: Size) -> ImageBuf<AlphaColor<LinearRgb>> {
-        let source = image.size();
-        let columns: Vec<u32> = (0..size.width)
-            .map(|x| find_center(x, size.width, source.width))
-            .collect();
-
+    fn resample(&self, image: &ImageRef<'_>, scaling: Scaling) -> ImageBuf<AlphaColor<LinearRgb>> {
+        let size = scaling.scaled_size();
         let mut pixels = Vec::with_capacity(size.pixel_count());
         for y in 0..size.height {
-            let source_y = find_center(y, size.height, source.height);
-            for &source_x in &columns {
-                pixels.push(AlphaColor::from(image.pixel(source_x, source_y)));
+            for x in 0..size.width {
+                let (original_x, original_y) = scaling.locate_center(x, y);
+                pixels.push(AlphaColor::from(image.pixel(original_x, original_y)));
             }
         }
         ImageBuf::new(size, pixels)
@@ -34,7 +29,7 @@ impl Resampler for NearestNeighbor {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::next::{PixelFormat, color::Rgb};
+    use crate::next::{PixelFormat, color::Rgb, image::Size};
 
     /// An opaque gray pixel with the given 8-bit level.
     fn gray(level: u8) -> AlphaColor<LinearRgb> {
@@ -46,9 +41,10 @@ mod tests {
         // Arrange
         let pixels = [10, 20, 30];
         let image = ImageRef::new(&pixels, 3, 1, PixelFormat::Luma8).unwrap();
+        let scaling = Scaling::new(image.size(), Size::new(3, 1));
 
         // Act
-        let actual = NearestNeighbor.resample(&image, Size::new(3, 1));
+        let actual = NearestNeighbor.resample(&image, scaling);
 
         // Assert
         assert_eq!(actual.size(), Size::new(3, 1));
@@ -65,9 +61,10 @@ mod tests {
             0, 13, 0, 33, //
         ];
         let image = ImageRef::new(&pixels, 4, 4, PixelFormat::Luma8).unwrap();
+        let scaling = Scaling::new(image.size(), Size::new(2, 2));
 
         // Act
-        let actual = NearestNeighbor.resample(&image, Size::new(2, 2));
+        let actual = NearestNeighbor.resample(&image, scaling);
 
         // Assert
         assert_eq!(actual.pixels(), [gray(11), gray(31), gray(13), gray(33)]);
@@ -75,12 +72,13 @@ mod tests {
 
     #[test]
     fn test_resample_takes_pixel_in_its_cell() {
-        // Arrange: 5 into 4 puts the source pixels (0, 1), 2, 3, and 4 in each scaled pixel.
+        // Arrange: 5 into 4 puts the original pixels (0, 1), 2, 3, and 4 in each scaled pixel.
         let pixels = [10, 20, 30, 40, 50];
         let image = ImageRef::new(&pixels, 5, 1, PixelFormat::Luma8).unwrap();
+        let scaling = Scaling::new(image.size(), Size::new(4, 1));
 
         // Act
-        let actual = NearestNeighbor.resample(&image, Size::new(4, 1));
+        let actual = NearestNeighbor.resample(&image, scaling);
 
         // Assert
         assert_eq!(actual.pixels(), [gray(20), gray(30), gray(40), gray(50)]);
@@ -91,9 +89,10 @@ mod tests {
         // Arrange: no averaging, so a transparent pixel keeps its own color.
         let pixels = [255, 255, 255, 0];
         let image = ImageRef::from_rgba8(&pixels, 1, 1).unwrap();
+        let scaling = Scaling::new(image.size(), Size::new(1, 1));
 
         // Act
-        let actual = NearestNeighbor.resample(&image, Size::new(1, 1));
+        let actual = NearestNeighbor.resample(&image, scaling);
 
         // Assert
         assert_eq!(

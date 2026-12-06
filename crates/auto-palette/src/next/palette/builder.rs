@@ -1,7 +1,13 @@
 use std::num::NonZeroU32;
 
 use super::Palette;
-use crate::next::{Error, ImageRef, extraction::Extractor};
+use crate::next::{
+    Error,
+    ImageRef,
+    candidate::Candidate,
+    extraction::{Extractor, Preprocessor},
+    image::Scaling,
+};
 
 /// The options for extracting a [`Palette`].
 ///
@@ -25,13 +31,21 @@ use crate::next::{Error, ImageRef, extraction::Extractor};
 /// assert_eq!(palette.len(), 2);
 /// # Ok::<(), auto_palette::next::Error>(())
 /// ```
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 pub struct PaletteBuilder {
-    /// Extracts the colors with the options.
+    /// The largest number of pixels to extract colors from. Larger images are scaled down.
+    max_pixels: NonZeroU32,
+    /// Scales the image down and converts its colors.
+    preprocessor: Preprocessor,
+    /// Extracts the colors of the prepared image.
     extractor: Extractor,
 }
 
 impl PaletteBuilder {
+    /// The default for `max_pixels`: 256 × 256 pixels.
+    // Evaluated at compile time, so a zero fails the build instead of panicking.
+    const DEFAULT_MAX_PIXELS: NonZeroU32 = NonZeroU32::new(256 * 256).unwrap();
+
     /// Sets the largest number of pixels to extract colors from.
     ///
     /// Larger images are scaled down to fit, keeping their aspect ratio. Fewer pixels extract
@@ -44,7 +58,7 @@ impl PaletteBuilder {
     /// The builder with `max_pixels`.
     #[must_use]
     pub fn max_pixels(mut self, max_pixels: NonZeroU32) -> Self {
-        self.extractor = self.extractor.max_pixels(max_pixels);
+        self.max_pixels = max_pixels;
         self
     }
 
@@ -64,8 +78,25 @@ impl PaletteBuilder {
         Error: From<I::Error>,
     {
         let image = image.try_into()?;
-        let candidates = self.extractor.extract(&image);
+        let scaling = Scaling::fit(image.size(), self.max_pixels);
+        let image = self.preprocessor.preprocess(&image, scaling);
+        let groups = self.extractor.extract(&image, scaling);
+
+        let candidates = groups
+            .into_iter()
+            .map(|group| Candidate::of_group(group, scaling))
+            .collect();
         Ok(Palette::of_candidates(candidates))
+    }
+}
+
+impl Default for PaletteBuilder {
+    fn default() -> Self {
+        Self {
+            max_pixels: Self::DEFAULT_MAX_PIXELS,
+            preprocessor: Preprocessor::default(),
+            extractor: Extractor::default(),
+        }
     }
 }
 

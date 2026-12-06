@@ -1,5 +1,4 @@
 use super::{
-    cell::Cells,
     centroid::Centroid,
     estimation::Estimation,
     point::Point,
@@ -8,7 +7,7 @@ use super::{
 };
 use crate::next::{
     color::{AlphaColor, Color, DeltaE},
-    image::{ImageBuf, Size},
+    image::{ImageBuf, Scaling, Size},
     math::DistanceMetric,
 };
 
@@ -60,7 +59,7 @@ impl Segment {
     ///
     /// # Arguments
     /// * `image` - The image that was segmented.
-    /// * `cells` - The cells of original pixels that the pixels of `image` stand for.
+    /// * `scaling` - How the original image was scaled down into `image`.
     /// * `pixels` - The indices of the pixels of the segment.
     /// * `estimation` - The method that chooses the color from the pixels.
     ///
@@ -68,7 +67,7 @@ impl Segment {
     /// The segment, or `None` if its pixels have no weight.
     fn of_pixels(
         image: &ImageBuf<AlphaColor<Color>>,
-        cells: Cells,
+        scaling: Scaling,
         pixels: &[usize],
         estimation: Estimation,
     ) -> Option<Self> {
@@ -77,8 +76,9 @@ impl Segment {
         let mut weighted_distance = 0.0;
         let mut colors = Vec::with_capacity(pixels.len());
         for &index in pixels {
-            let original_pixels = cells.count_pixels(index);
-            let point = Point::at(image, index).scale_weight(original_pixels);
+            let (column, row) = image.size().locate(index);
+            let original_pixels = scaling.count_pixels(column, row);
+            let point = Point::at(image, index).scale_weight(original_pixels as f64);
             centroid.add(point);
             weighted_distance += point.weight() * measure_radial_distance(index, image.size());
             colors.push(image.pixels()[index]);
@@ -155,7 +155,7 @@ impl Segment {
 ///
 /// # Arguments
 /// * `image` - The image that was segmented.
-/// * `cells` - The cells of original pixels that the pixels of `image` stand for.
+/// * `scaling` - How the original image was scaled down into `image`.
 /// * `labels` - The segment of each pixel of `image`, row by row, or `None` for a pixel in no
 ///   segment. The numbers need not be contiguous.
 /// * `estimation` - The method that chooses the color of each segment from its pixels.
@@ -167,7 +167,7 @@ impl Segment {
 /// Panics if the number of `labels` does not match the number of pixels.
 pub(crate) fn summarize_segments(
     image: &ImageBuf<AlphaColor<Color>>,
-    cells: Cells,
+    scaling: Scaling,
     labels: &[Option<SegmentId>],
     estimation: Estimation,
 ) -> Vec<Segment> {
@@ -180,7 +180,7 @@ pub(crate) fn summarize_segments(
     let segment_pixels = SegmentPixels::of_labels(labels);
     segment_pixels
         .iter()
-        .filter_map(|pixels| Segment::of_pixels(image, cells, pixels, estimation))
+        .filter_map(|pixels| Segment::of_pixels(image, scaling, pixels, estimation))
         .collect()
 }
 
@@ -343,8 +343,8 @@ mod tests {
         image: &ImageBuf<AlphaColor<Color>>,
         labels: &[Option<SegmentId>],
     ) -> Vec<Segment> {
-        let cells = Cells::new(image.size(), image.size());
-        summarize_segments(image, cells, labels, Estimation::default())
+        let scaling = Scaling::new(image.size(), image.size());
+        summarize_segments(image, scaling, labels, Estimation::default())
     }
 
     #[test]
@@ -396,11 +396,11 @@ mod tests {
     fn test_summarize_segments_counts_original_pixels_as_weight() {
         // Arrange: 3x1 into 2x1 puts the original pixels 0 and 1 in the first pixel.
         let image = image();
-        let cells = Cells::new(Size::new(3, 1), image.size());
+        let scaling = Scaling::new(Size::new(3, 1), image.size());
         let labels = [Some(SegmentId::new(0)), Some(SegmentId::new(1))];
 
         // Act
-        let actual = summarize_segments(&image, cells, &labels, Estimation::default());
+        let actual = summarize_segments(&image, scaling, &labels, Estimation::default());
 
         // Assert: 2 opaque pixels and 1 half-transparent pixel.
         assert_approx_eq!(actual[0].weight(), 2.0);
