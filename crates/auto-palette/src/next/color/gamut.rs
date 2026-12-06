@@ -58,7 +58,7 @@ fn map_like_css(origin: Oklch) -> Srgb {
 
     let mut current = origin;
     let mut clipped = srgb.clamp();
-    if measure_difference(clipped, oklab) < JND {
+    if difference_between(clipped, oklab) < JND {
         return clipped;
     }
     let mut min = 0.0;
@@ -75,7 +75,7 @@ fn map_like_css(origin: Oklch) -> Srgb {
             continue;
         }
         clipped = srgb.clamp();
-        let difference = measure_difference(clipped, oklab);
+        let difference = difference_between(clipped, oklab);
         if difference < JND {
             if JND - difference < EPSILON {
                 return clipped;
@@ -109,7 +109,7 @@ fn convert_to_srgb(oklab: Oklab) -> Srgb {
 ///
 /// # Returns
 /// The ΔEOK between the two colors.
-fn measure_difference(clipped: Srgb, unclipped: Oklab) -> f64 {
+fn difference_between(clipped: Srgb, unclipped: Oklab) -> f64 {
     let reference = Oklab::from(LinearRgb::from(clipped));
     DeltaE::Ok.difference_oklab(reference, unclipped)
 }
