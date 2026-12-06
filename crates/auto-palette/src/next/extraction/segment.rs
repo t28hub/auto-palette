@@ -1,42 +1,16 @@
+use super::{
+    cell::Cells,
+    centroid::Centroid,
+    estimation::Estimation,
+    point::Point,
+    position::Position,
+    segmentation::SegmentId,
+};
 use crate::next::{
     color::{AlphaColor, Color, DeltaE},
-    extraction::{
-        cell::Cells,
-        centroid::Centroid,
-        estimation::Estimation,
-        point::Point,
-        position::Position,
-    },
     image::{ImageBuf, Size},
     math::DistanceMetric,
 };
-
-/// The number of a segment.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct SegmentId(u32);
-
-impl SegmentId {
-    /// Creates a segment number.
-    ///
-    /// # Arguments
-    /// * `index` - The number.
-    ///
-    /// # Returns
-    /// The segment number.
-    #[inline]
-    pub(crate) const fn new(index: u32) -> Self {
-        Self(index)
-    }
-
-    /// Returns the number as an index.
-    ///
-    /// # Returns
-    /// The number, counted from 0.
-    #[inline]
-    pub(crate) const fn index(self) -> usize {
-        self.0 as usize
-    }
-}
 
 /// The color, center, weight, and radial distance of one segment.
 #[derive(Debug, Clone, Copy)]
@@ -98,26 +72,33 @@ impl Segment {
         pixels: &[usize],
         estimation: Estimation,
     ) -> Option<Self> {
+        // Count each pixel by its opacity times the original pixels of its cell.
         let mut centroid = Centroid::default();
-        let mut weighted_sum = 0.0;
+        let mut weighted_distance = 0.0;
         let mut colors = Vec::with_capacity(pixels.len());
         for &index in pixels {
-            let point = Point::at(image, index).scale_weight(cells.count_pixels(index));
+            let original_pixels = cells.count_pixels(index);
+            let point = Point::at(image, index).scale_weight(original_pixels);
             centroid.add(point);
-            weighted_sum += point.weight() * measure_radial_distance(index, image.size());
+            weighted_distance += point.weight() * measure_radial_distance(index, image.size());
             colors.push(image.pixels()[index]);
         }
+
+        // Only transparent pixels leave no weight, and no mean to take.
         let mean = centroid.point()?;
+        let weight = mean.weight();
+
         let color = estimation
             .estimate(&colors)
             .expect("a segment with weight has pixels");
         let center = mean.position();
+        let anchor = find_anchor(image.size(), pixels, &colors, color, center);
         Some(Self {
             color,
             center,
-            anchor: find_anchor(image.size(), pixels, &colors, color, center),
-            weight: mean.weight(),
-            radial_distance: weighted_sum / mean.weight(),
+            anchor,
+            weight,
+            radial_distance: weighted_distance / weight,
         })
     }
 }
@@ -170,53 +151,37 @@ impl Segment {
     }
 }
 
-/// The segments of an image.
-#[derive(Debug, Default)]
-pub(crate) struct Segments {
-    /// The segments, in the order of their numbers.
-    segments: Vec<Segment>,
-}
+/// Summarizes the color, center, weight, and radial distance of each segment.
+///
+/// # Arguments
+/// * `image` - The image that was segmented.
+/// * `cells` - The cells of original pixels that the pixels of `image` stand for.
+/// * `labels` - The segment of each pixel of `image`, row by row, or `None` for a pixel in no
+///   segment. The numbers need not be contiguous.
+/// * `estimation` - The method that chooses the color of each segment from its pixels.
+///
+/// # Returns
+/// The segments of `image` that have weight, in the order of their numbers.
+///
+/// # Panics
+/// Panics if the number of `labels` does not match the number of pixels.
+pub(crate) fn summarize_segments(
+    image: &ImageBuf<AlphaColor<Color>>,
+    cells: Cells,
+    labels: &[Option<SegmentId>],
+    estimation: Estimation,
+) -> Vec<Segment> {
+    assert_eq!(
+        labels.len(),
+        image.pixels().len(),
+        "the number of labels does not match the number of pixels"
+    );
 
-impl Segments {
-    /// Collects the color, center, weight, and radial distance of each segment.
-    ///
-    /// # Arguments
-    /// * `image` - The image that was segmented.
-    /// * `cells` - The cells of original pixels that the pixels of `image` stand for.
-    /// * `labels` - The segment of each pixel of `image`, row by row, or `None` for a pixel in no
-    ///   segment. The numbers need not be contiguous.
-    /// * `estimation` - The method that chooses the color of each segment from its pixels.
-    ///
-    /// # Returns
-    /// The segments of `image` that have weight.
-    ///
-    /// # Panics
-    /// Panics if the number of `labels` does not match the number of pixels.
-    pub(crate) fn of_labels(
-        image: &ImageBuf<AlphaColor<Color>>,
-        cells: Cells,
-        labels: &[Option<SegmentId>],
-        estimation: Estimation,
-    ) -> Self {
-        assert_eq!(
-            labels.len(),
-            image.pixels().len(),
-            "the number of labels does not match the number of pixels"
-        );
-        let segments = SegmentPixels::of_labels(labels)
-            .iter()
-            .filter_map(|pixels| Segment::of_pixels(image, cells, pixels, estimation))
-            .collect();
-        Self { segments }
-    }
-
-    /// Returns the segments.
-    ///
-    /// # Returns
-    /// The segments, in the order of their numbers.
-    pub(crate) fn segments(&self) -> &[Segment] {
-        &self.segments
-    }
+    let segment_pixels = SegmentPixels::of_labels(labels);
+    segment_pixels
+        .iter()
+        .filter_map(|pixels| Segment::of_pixels(image, cells, pixels, estimation))
+        .collect()
 }
 
 /// The pixels of each segment, in compressed sparse rows.
@@ -297,6 +262,7 @@ fn find_anchor(
     /// How much more a pixel may differ than the closest one, one just noticeable ΔEOK.
     const TOLERANCE: f64 = 0.02;
 
+    // Transparent pixels never look like the color.
     let differences: Vec<f64> = colors
         .iter()
         .map(|pixel| {
@@ -308,6 +274,7 @@ fn find_anchor(
         .collect();
     let closest = differences.iter().copied().fold(f64::INFINITY, f64::min);
 
+    // Among the pixels that look like the color, take the one nearest the center.
     let mut anchor = None;
     let mut smallest = f64::INFINITY;
     for (&index, &difference) in pixels.iter().zip(&differences) {
@@ -321,6 +288,7 @@ fn find_anchor(
             anchor = Some(index);
         }
     }
+
     let index = anchor.expect("a segment with weight has an opaque pixel");
     let width = size.width as usize;
     ((index % width) as u32, (index / width) as u32)
@@ -363,7 +331,7 @@ mod tests {
         )
     }
 
-    /// Collects the segments of an image that was not scaled down, with the default estimation.
+    /// Summarizes the segments of an image that was not scaled down, with the default estimation.
     ///
     /// # Arguments
     /// * `image` - The image, the same size as the original.
@@ -371,90 +339,84 @@ mod tests {
     ///
     /// # Returns
     /// The segments of `image` that have weight.
-    fn of_unscaled(image: &ImageBuf<AlphaColor<Color>>, labels: &[Option<SegmentId>]) -> Segments {
+    fn summarize_unscaled(
+        image: &ImageBuf<AlphaColor<Color>>,
+        labels: &[Option<SegmentId>],
+    ) -> Vec<Segment> {
         let cells = Cells::new(image.size(), image.size());
-        Segments::of_labels(image, cells, labels, Estimation::default())
+        summarize_segments(image, cells, labels, Estimation::default())
     }
 
     #[test]
-    fn test_index() {
+    fn test_summarize_segments_counts_segments() {
         // Act
-        let actual = SegmentId::new(3).index();
-
-        // Assert
-        assert_eq!(actual, 3);
-    }
-
-    #[test]
-    fn test_of_labels_counts_segments() {
-        // Act
-        let actual = of_unscaled(
+        let actual = summarize_unscaled(
             &image(),
             &[Some(SegmentId::new(0)), Some(SegmentId::new(1))],
         );
 
         // Assert
-        assert_eq!(actual.segments.len(), 2);
+        assert_eq!(actual.len(), 2);
     }
 
     #[test]
-    fn test_of_labels_drops_unused_numbers() {
+    fn test_summarize_segments_drops_unused_numbers() {
         // Act
-        let actual = of_unscaled(
+        let actual = summarize_unscaled(
             &image(),
             &[Some(SegmentId::new(3)), Some(SegmentId::new(1))],
         );
 
         // Assert
-        assert_eq!(actual.segments.len(), 2);
+        assert_eq!(actual.len(), 2);
     }
 
     #[test]
-    fn test_of_labels_orders_segments_by_number() {
+    fn test_summarize_segments_orders_segments_by_number() {
         // Act
-        let actual = of_unscaled(
+        let actual = summarize_unscaled(
             &image(),
             &[Some(SegmentId::new(3)), Some(SegmentId::new(1))],
         );
 
         // Assert: number 1 is the half-transparent pixel.
-        assert_approx_eq!(actual.segments[0].weight(), 0.5);
+        assert_approx_eq!(actual[0].weight(), 0.5);
     }
 
     #[test]
-    fn test_of_labels_sums_opacity_as_weight() {
+    fn test_summarize_segments_sums_opacity_as_weight() {
         // Act: both pixels in one segment.
-        let actual = of_unscaled(&image(), &[Some(SegmentId::new(0)); 2]);
+        let actual = summarize_unscaled(&image(), &[Some(SegmentId::new(0)); 2]);
 
         // Assert
-        assert_approx_eq!(actual.segments[0].weight(), 1.5);
+        assert_approx_eq!(actual[0].weight(), 1.5);
     }
 
     #[test]
-    fn test_of_labels_counts_original_pixels_as_weight() {
+    fn test_summarize_segments_counts_original_pixels_as_weight() {
         // Arrange: 3x1 into 2x1 puts the original pixels 0 and 1 in the first pixel.
         let image = image();
         let cells = Cells::new(Size::new(3, 1), image.size());
         let labels = [Some(SegmentId::new(0)), Some(SegmentId::new(1))];
 
         // Act
-        let actual = Segments::of_labels(&image, cells, &labels, Estimation::default());
+        let actual = summarize_segments(&image, cells, &labels, Estimation::default());
 
         // Assert: 2 opaque pixels and 1 half-transparent pixel.
-        assert_approx_eq!(actual.segments[0].weight(), 2.0);
-        assert_approx_eq!(actual.segments[1].weight(), 0.5);
+        assert_approx_eq!(actual[0].weight(), 2.0);
+        assert_approx_eq!(actual[1].weight(), 0.5);
     }
 
     #[test]
-    fn test_of_labels_estimates_color_from_pixels() {
+    fn test_summarize_segments_estimates_color_from_pixels() {
         // Arrange
         let image = image();
 
         // Act: both pixels in one segment.
-        let actual = of_unscaled(&image, &[Some(SegmentId::new(0)); 2]);
+        let actual = summarize_unscaled(&image, &[Some(SegmentId::new(0)); 2]);
 
         // Assert
-        let color = actual.segments[0].color().to_oklab();
+        let color = actual[0].color().to_oklab();
         let estimate = Estimation::default().estimate(image.pixels()).unwrap();
         let expected = estimate.to_oklab();
         assert_eq!(
@@ -464,16 +426,16 @@ mod tests {
     }
 
     #[test]
-    fn test_of_labels_weights_center_by_opacity() {
+    fn test_summarize_segments_weights_center_by_opacity() {
         // Act: both pixels in one segment.
-        let actual = of_unscaled(&image(), &[Some(SegmentId::new(0)); 2]);
+        let actual = summarize_unscaled(&image(), &[Some(SegmentId::new(0)); 2]);
 
         // Assert: (0.25 * 1.0 + 0.75 * 0.5) / 1.5
-        assert_approx_eq!(actual.segments[0].center().x, 0.625 / 1.5);
+        assert_approx_eq!(actual[0].center().x, 0.625 / 1.5);
     }
 
     #[test]
-    fn test_of_labels_anchors_segment_on_pixel_of_its_color() {
+    fn test_summarize_segments_anchors_segment_on_pixel_of_its_color() {
         // Arrange: the white pixel above the center is as near as the black pixel below it.
         let image = test_helpers::image(&[
             [Some(BLACK), Some(WHITE), Some(BLACK)],
@@ -481,39 +443,39 @@ mod tests {
         ]);
 
         // Act
-        let actual = of_unscaled(&image, &[Some(SegmentId::new(0)); 6]);
+        let actual = summarize_unscaled(&image, &[Some(SegmentId::new(0)); 6]);
 
         // Assert
-        assert_eq!(actual.segments[0].anchor(), (1, 1));
+        assert_eq!(actual[0].anchor(), (1, 1));
     }
 
     #[test]
-    fn test_of_labels_anchors_segment_on_its_opaque_pixel() {
+    fn test_summarize_segments_anchors_segment_on_its_opaque_pixel() {
         // Arrange: the center of the two opaque pixels is the transparent pixel between them.
         let image = test_helpers::image(&[[Some(BLACK), None, Some(BLACK)]]);
 
         // Act
-        let actual = of_unscaled(&image, &[Some(SegmentId::new(0)); 3]);
+        let actual = summarize_unscaled(&image, &[Some(SegmentId::new(0)); 3]);
 
         // Assert
-        assert_eq!(actual.segments[0].anchor(), (0, 0));
+        assert_eq!(actual[0].anchor(), (0, 0));
     }
 
     #[test]
-    fn test_of_labels_averages_radial_distance_over_pixels() {
+    fn test_summarize_segments_averages_radial_distance_over_pixels() {
         // Arrange
         let image = test_helpers::image(&[[Some(BLACK); 4]]);
         let labels = [Some(SegmentId::new(0)), None, None, Some(SegmentId::new(0))];
 
         // Act
-        let actual = of_unscaled(&image, &labels);
+        let actual = summarize_unscaled(&image, &labels);
 
         // Assert
-        assert_approx_eq!(actual.segments[0].radial_distance(), 0.375);
+        assert_approx_eq!(actual[0].radial_distance(), 0.375);
     }
 
     #[test]
-    fn test_of_labels_weights_radial_distance_by_opacity() {
+    fn test_summarize_segments_weights_radial_distance_by_opacity() {
         // Arrange
         let image = ImageBuf::new(
             Size::new(3, 1),
@@ -526,48 +488,48 @@ mod tests {
         let labels = [Some(SegmentId::new(0)), Some(SegmentId::new(0)), None];
 
         // Act
-        let actual = of_unscaled(&image, &labels);
+        let actual = summarize_unscaled(&image, &labels);
 
         // Assert: (1/3 * 1.0 + 0 * 0.5) / 1.5
-        assert_approx_eq!(actual.segments[0].radial_distance(), 2.0 / 9.0);
+        assert_approx_eq!(actual[0].radial_distance(), 2.0 / 9.0);
     }
 
     #[test]
-    fn test_of_labels_drops_weightless_segments() {
+    fn test_summarize_segments_drops_weightless_segments() {
         // Arrange
         let image = test_helpers::image(&[[Some(BLACK), None]]);
         let labels = [Some(SegmentId::new(0)), Some(SegmentId::new(1))];
 
         // Act
-        let actual = of_unscaled(&image, &labels);
+        let actual = summarize_unscaled(&image, &labels);
 
         // Assert
-        assert_eq!(actual.segments.len(), 1);
+        assert_eq!(actual.len(), 1);
     }
 
     #[test]
-    fn test_of_labels_skips_unlabeled_pixels() {
+    fn test_summarize_segments_skips_unlabeled_pixels() {
         // Act
-        let actual = of_unscaled(&image(), &[Some(SegmentId::new(0)), None]);
+        let actual = summarize_unscaled(&image(), &[Some(SegmentId::new(0)), None]);
 
         // Assert
-        assert_eq!(actual.segments[0].weight(), 1.0);
+        assert_eq!(actual[0].weight(), 1.0);
     }
 
     #[test]
-    fn test_of_labels_without_labels() {
+    fn test_summarize_segments_without_labels() {
         // Act
-        let actual = of_unscaled(&image(), &[None; 2]);
+        let actual = summarize_unscaled(&image(), &[None; 2]);
 
         // Assert
-        assert!(actual.segments.is_empty());
+        assert!(actual.is_empty());
     }
 
     #[test]
     #[should_panic(expected = "the number of labels does not match the number of pixels")]
-    fn test_of_labels_label_count_mismatch() {
+    fn test_summarize_segments_label_count_mismatch() {
         // Act
-        let _ = of_unscaled(&image(), &[None]);
+        let _ = summarize_unscaled(&image(), &[None]);
     }
 
     #[test]

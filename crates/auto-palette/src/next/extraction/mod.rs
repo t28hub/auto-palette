@@ -1,7 +1,7 @@
 //! Extraction of the prominent colors of an image, in stages.
 //!
 //! 1. [`Preprocessor`](preprocessing::Preprocessor) scales the image down into the prepared image.
-//! 2. Segmentation splits the prepared image into [`Segment`](segmentation::Segment)s of similar
+//! 2. Segmentation splits the prepared image into [`Segment`](segment::Segment)s of similar
 //!    pixels, and [`Saliency`](saliency::Saliency) scores how much each one stands out.
 //! 3. [`Grouping`](grouping::Grouping) puts segments of similar colors into a
 //!    [`Group`](group::Group).
@@ -23,6 +23,7 @@ mod point;
 mod position;
 mod preprocessing;
 mod saliency;
+mod segment;
 mod segmentation;
 #[cfg(test)]
 mod test_helpers;
