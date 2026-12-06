@@ -18,7 +18,7 @@ impl Resampler for NearestNeighbor {
         let mut pixels = Vec::with_capacity(size.pixel_count());
         for y in 0..size.height {
             for x in 0..size.width {
-                let (original_x, original_y) = scaling.locate_center(x, y);
+                let (original_x, original_y) = scaling.center_of(x, y);
                 pixels.push(AlphaColor::from(image.pixel(original_x, original_y)));
             }
         }

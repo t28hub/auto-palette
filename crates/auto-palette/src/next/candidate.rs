@@ -50,7 +50,7 @@ impl Candidate {
     /// A candidate of the group at the original pixel at the center of the cell of its anchor.
     pub(crate) fn of_group(group: Group, scaling: Scaling) -> Self {
         let (x, y) = group.anchor();
-        let position = scaling.locate_center(x, y);
+        let position = scaling.center_of(x, y);
         Self::new(group.color(), position, group.weight(), group.saliency())
     }
 

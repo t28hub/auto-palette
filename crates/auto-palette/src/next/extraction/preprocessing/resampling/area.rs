@@ -16,8 +16,8 @@ impl Resampler for AreaAverage {
         let size = scaling.scaled_size();
         let width = size.width as usize;
         // The scaled x-coordinate of each original x-coordinate, and likewise for y.
-        let scaled_xs = map_to_scaled(size.width, |scaled_x| scaling.locate_columns(scaled_x));
-        let scaled_ys = map_to_scaled(size.height, |scaled_y| scaling.locate_rows(scaled_y));
+        let scaled_xs = map_to_scaled(size.width, |scaled_x| scaling.columns_of(scaled_x));
+        let scaled_ys = map_to_scaled(size.height, |scaled_y| scaling.rows_of(scaled_y));
         let mut sums = vec![[0.0; 4]; size.pixel_count()];
         for (row, &scaled_y) in image.pixel_rows().zip(&scaled_ys) {
             let sums = &mut sums[scaled_y * width..][..width];
@@ -37,7 +37,7 @@ impl Resampler for AreaAverage {
         let mut pixels = Vec::with_capacity(sums.len());
         for (scaled_y, row_sums) in (0..size.height).zip(sums.chunks_exact(width)) {
             for (scaled_x, &sum) in (0..size.width).zip(row_sums) {
-                let count = scaling.count_pixels(scaled_x, scaled_y);
+                let count = scaling.pixel_count_of(scaled_x, scaled_y);
                 pixels.push(average(sum, count));
             }
         }
@@ -49,16 +49,16 @@ impl Resampler for AreaAverage {
 ///
 /// # Arguments
 /// * `scaled` - The number of scaled pixels along one side, at least one.
-/// * `locate_cell` - Locates the original indices in the cell of a scaled index.
+/// * `cell_of` - Returns the original indices in the cell of a scaled index.
 ///
 /// # Returns
 /// The scaled index of each original index.
-fn map_to_scaled(scaled: u32, locate_cell: impl Fn(u32) -> Range<u32>) -> Vec<usize> {
+fn map_to_scaled(scaled: u32, cell_of: impl Fn(u32) -> Range<u32>) -> Vec<usize> {
     // The last cell ends at the number of original pixels.
-    let original = locate_cell(scaled - 1).end;
+    let original = cell_of(scaled - 1).end;
     let mut scaled_indices = Vec::with_capacity(original as usize);
     for index in 0..scaled {
-        let cell = locate_cell(index);
+        let cell = cell_of(index);
         scaled_indices.extend(cell.map(|_| index as usize));
     }
     scaled_indices
