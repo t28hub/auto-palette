@@ -8,7 +8,7 @@ const MAX_POSITION: f64 = 4_294_967_296.0;
 /// How much wider than the reach a cell is, well above the rounding of positions up to the largest.
 const MARGIN: f64 = 1.0 + 16.0 * MAX_POSITION * f64::EPSILON;
 
-/// Returns the cell of some coordinates.
+/// Computes the cell of some coordinates.
 ///
 /// # Arguments
 /// * `coordinates` - The coordinates in the cell.

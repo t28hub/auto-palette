@@ -28,7 +28,7 @@ impl Position {
         Self { x, y }
     }
 
-    /// Returns the position of the center of a pixel.
+    /// Creates the position of the center of a pixel.
     ///
     /// # Arguments
     /// * `x` - The x-coordinate of the pixel.
@@ -43,7 +43,7 @@ impl Position {
         Self::new((f64::from(x) + 0.5) * pixel, (f64::from(y) + 0.5) * pixel)
     }
 
-    /// Returns the length of one pixel.
+    /// Computes the length of one pixel.
     ///
     /// # Arguments
     /// * `size` - The size of the image, with at least one pixel.
@@ -55,7 +55,7 @@ impl Position {
         1.0 / f64::from(size.width.max(size.height))
     }
 
-    /// Returns the length of one segment when `count` square segments tile an image.
+    /// Computes the length of one segment when `count` square segments tile an image.
     ///
     /// # Arguments
     /// * `size` - The size of the image, with at least one pixel.
@@ -70,7 +70,7 @@ impl Position {
         pixels_per_side * Self::pixel_length(size)
     }
 
-    /// Returns the distance to another position.
+    /// Measures the distance to another position.
     ///
     /// # Arguments
     /// * `other` - The position to measure the distance to.

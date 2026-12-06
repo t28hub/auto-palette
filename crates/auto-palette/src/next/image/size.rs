@@ -38,7 +38,7 @@ impl Size {
         self.width == 0 || self.height == 0
     }
 
-    /// Returns the size that fits in `max_pixels` and keeps the aspect ratio.
+    /// Fits the size in `max_pixels`, keeping the aspect ratio.
     ///
     /// # Arguments
     /// * `max_pixels` - The largest number of pixels allowed.
@@ -67,7 +67,7 @@ impl Size {
         Self::new(width, height)
     }
 
-    /// Returns the coordinates of a pixel.
+    /// Converts the index of a pixel into its coordinates.
     ///
     /// # Arguments
     /// * `index` - The index of the pixel, row by row, below the number of pixels.

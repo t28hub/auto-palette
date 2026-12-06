@@ -37,7 +37,7 @@ impl<const N: usize> Point<N> {
         self.weight == 0.0
     }
 
-    /// Returns the distance to another point.
+    /// Measures the distance to another point.
     ///
     /// # Arguments
     /// * `other` - The point to measure the distance to.
@@ -108,7 +108,7 @@ impl Point<5> {
             .collect()
     }
 
-    /// Returns the point with its position scaled.
+    /// Scales the position of the point.
     ///
     /// # Arguments
     /// * `scale` - The factor for the position.

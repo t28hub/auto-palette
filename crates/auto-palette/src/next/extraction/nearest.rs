@@ -1,4 +1,4 @@
-/// Returns the source index nearest to the center of a scaled index.
+/// Computes the source index nearest to the center of a scaled index.
 ///
 /// # Arguments
 /// * `index` - The scaled index.

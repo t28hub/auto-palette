@@ -7,7 +7,7 @@ use super::DistanceMetric;
 pub(crate) struct Vector<const N: usize>(pub(crate) [f64; N]);
 
 impl<const N: usize> Vector<N> {
-    /// Returns the distance to another vector.
+    /// Measures the distance to another vector.
     ///
     /// # Arguments
     /// * `other` - The vector to measure the distance to.
