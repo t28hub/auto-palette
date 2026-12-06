@@ -16,7 +16,8 @@ impl Swatch {
     ///
     /// # Arguments
     /// * `color` - The color that stands for an area of similar colors in the image.
-    /// * `position` - A pixel near the center of the area of the color.
+    /// * `position` - A pixel near the center of the area of the color, as (x, y) from the top
+    ///   left.
     /// * `ratio` - The share of the opaque part of the image that the color stands for.
     ///
     /// # Returns

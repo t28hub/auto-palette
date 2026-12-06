@@ -63,51 +63,51 @@ impl Scaling {
     /// Locates the original columns in the cell of a scaled column.
     ///
     /// # Arguments
-    /// * `column` - The scaled column.
+    /// * `x` - The x-coordinate in the scaled image.
     ///
     /// # Returns
     /// The original columns, at least one.
-    pub(crate) fn locate_columns(self, column: u32) -> Range<u32> {
-        locate_cell(column, self.scaled.width, self.original.width)
+    pub(crate) fn locate_columns(self, x: u32) -> Range<u32> {
+        locate_cell(x, self.scaled.width, self.original.width)
     }
 
     /// Locates the original rows in the cell of a scaled row.
     ///
     /// # Arguments
-    /// * `row` - The scaled row.
+    /// * `y` - The y-coordinate in the scaled image.
     ///
     /// # Returns
     /// The original rows, at least one.
-    pub(crate) fn locate_rows(self, row: u32) -> Range<u32> {
-        locate_cell(row, self.scaled.height, self.original.height)
+    pub(crate) fn locate_rows(self, y: u32) -> Range<u32> {
+        locate_cell(y, self.scaled.height, self.original.height)
     }
 
     /// Counts the original pixels that one scaled pixel stands for.
     ///
     /// # Arguments
-    /// * `column` - The column of the scaled pixel.
-    /// * `row` - The row of the scaled pixel.
+    /// * `x` - The x-coordinate in the scaled image.
+    /// * `y` - The y-coordinate in the scaled image.
     ///
     /// # Returns
     /// The number of original pixels in the cell, at least one.
-    pub(crate) fn count_pixels(self, column: u32, row: u32) -> u64 {
-        let columns = self.locate_columns(column);
-        let rows = self.locate_rows(row);
+    pub(crate) fn count_pixels(self, x: u32, y: u32) -> u64 {
+        let columns = self.locate_columns(x);
+        let rows = self.locate_rows(y);
         columns.len() as u64 * rows.len() as u64
     }
 
     /// Locates the original pixel at the center of the cell of one scaled pixel.
     ///
     /// # Arguments
-    /// * `column` - The column of the scaled pixel.
-    /// * `row` - The row of the scaled pixel.
+    /// * `x` - The x-coordinate in the scaled image.
+    /// * `y` - The y-coordinate in the scaled image.
     ///
     /// # Returns
-    /// The column and row of the original pixel.
-    pub(crate) fn locate_center(self, column: u32, row: u32) -> (u32, u32) {
-        let x = locate_middle(self.locate_columns(column));
-        let y = locate_middle(self.locate_rows(row));
-        (x, y)
+    /// The original pixel as (x, y) from the top left.
+    pub(crate) fn locate_center(self, x: u32, y: u32) -> (u32, u32) {
+        let original_x = locate_middle(self.locate_columns(x));
+        let original_y = locate_middle(self.locate_rows(y));
+        (original_x, original_y)
     }
 }
 
@@ -209,10 +209,10 @@ mod tests {
     fn test_count_pixels(#[case] original: Size, #[case] pixel: (u32, u32), #[case] expected: u64) {
         // Arrange: 2x2 scaled pixels.
         let scaling = Scaling::new(original, Size::new(2, 2));
-        let (column, row) = pixel;
+        let (x, y) = pixel;
 
         // Act
-        let actual = scaling.count_pixels(column, row);
+        let actual = scaling.count_pixels(x, y);
 
         // Assert
         assert_eq!(actual, expected);

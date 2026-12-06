@@ -18,7 +18,8 @@ impl Candidate {
     ///
     /// # Arguments
     /// * `color` - The color that stands for an area of similar colors in the image.
-    /// * `position` - A pixel near the center of the area of the color.
+    /// * `position` - A pixel near the center of the area of the color, as (x, y) from the top
+    ///   left.
     /// * `weight` - The number of pixels that the candidate covers, weighted by their opacity.
     /// * `saliency` - How much the candidate stands out, from 0.0 to 1.0.
     ///
@@ -48,8 +49,8 @@ impl Candidate {
     /// # Returns
     /// A candidate of the group at the original pixel at the center of the cell of its anchor.
     pub(crate) fn of_group(group: Group, scaling: Scaling) -> Self {
-        let (column, row) = group.anchor();
-        let position = scaling.locate_center(column, row);
+        let (x, y) = group.anchor();
+        let position = scaling.locate_center(x, y);
         Self::new(group.color(), position, group.weight(), group.saliency())
     }
 

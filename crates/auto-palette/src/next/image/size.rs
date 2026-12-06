@@ -67,18 +67,18 @@ impl Size {
         Self::new(width, height)
     }
 
-    /// Locates the column and row of a pixel.
+    /// Returns the coordinates of a pixel.
     ///
     /// # Arguments
     /// * `index` - The index of the pixel, row by row, below the number of pixels.
     ///
     /// # Returns
-    /// The column and row of the pixel.
-    pub(crate) fn locate(self, index: usize) -> (u32, u32) {
+    /// The pixel as (x, y) from the top left.
+    pub(crate) fn coordinates_of(self, index: usize) -> (u32, u32) {
         let width = self.width as usize;
-        let column = (index % width) as u32;
-        let row = (index / width) as u32;
-        (column, row)
+        let x = (index % width) as u32;
+        let y = (index / width) as u32;
+        (x, y)
     }
 }
 
@@ -146,9 +146,9 @@ mod tests {
     #[case::first(0, (0, 0))]
     #[case::end_of_row(2, (2, 0))]
     #[case::next_row(3, (0, 1))]
-    fn test_locate(#[case] index: usize, #[case] expected: (u32, u32)) {
+    fn test_coordinates_of(#[case] index: usize, #[case] expected: (u32, u32)) {
         // Act
-        let actual = Size::new(3, 2).locate(index);
+        let actual = Size::new(3, 2).coordinates_of(index);
 
         // Assert
         assert_eq!(actual, expected);

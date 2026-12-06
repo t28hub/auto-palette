@@ -15,17 +15,18 @@ impl Resampler for AreaAverage {
     fn resample(&self, image: &ImageRef<'_>, scaling: Scaling) -> ImageBuf<AlphaColor<LinearRgb>> {
         let size = scaling.scaled_size();
         let width = size.width as usize;
-        let columns = map_to_scaled(size.width, |column| scaling.locate_columns(column));
-        let rows = map_to_scaled(size.height, |row| scaling.locate_rows(row));
+        // The scaled x-coordinate of each original x-coordinate, and likewise for y.
+        let scaled_xs = map_to_scaled(size.width, |scaled_x| scaling.locate_columns(scaled_x));
+        let scaled_ys = map_to_scaled(size.height, |scaled_y| scaling.locate_rows(scaled_y));
         let mut sums = vec![[0.0; 4]; size.pixel_count()];
-        for (row, &scaled_row) in image.pixel_rows().zip(&rows) {
-            let sums = &mut sums[scaled_row * width..][..width];
-            for (pixel, &scaled_column) in row.zip(&columns) {
+        for (row, &scaled_y) in image.pixel_rows().zip(&scaled_ys) {
+            let sums = &mut sums[scaled_y * width..][..width];
+            for (pixel, &scaled_x) in row.zip(&scaled_xs) {
                 let pixel = AlphaColor::<LinearRgb>::from(pixel);
                 let LinearRgb { r, g, b } = pixel.color();
                 let alpha = pixel.alpha();
                 // Weight the color by alpha so that transparent pixels add no color.
-                let sum = &mut sums[scaled_column];
+                let sum = &mut sums[scaled_x];
                 sum[0] += r * alpha;
                 sum[1] += g * alpha;
                 sum[2] += b * alpha;
@@ -34,9 +35,9 @@ impl Resampler for AreaAverage {
         }
 
         let mut pixels = Vec::with_capacity(sums.len());
-        for (row, row_sums) in (0..size.height).zip(sums.chunks_exact(width)) {
-            for (column, &sum) in (0..size.width).zip(row_sums) {
-                let count = scaling.count_pixels(column, row);
+        for (scaled_y, row_sums) in (0..size.height).zip(sums.chunks_exact(width)) {
+            for (scaled_x, &sum) in (0..size.width).zip(row_sums) {
+                let count = scaling.count_pixels(scaled_x, scaled_y);
                 pixels.push(average(sum, count));
             }
         }

@@ -184,13 +184,13 @@ fn add_pixel(
 /// # Returns
 /// The indices of the neighbors inside the image.
 fn neighbors(index: usize, size: Size) -> impl Iterator<Item = usize> {
-    let (width, height) = (size.width as usize, size.height as usize);
-    let (column, row) = (index % width, index / width);
+    let width = size.width as usize;
+    let (x, y) = size.coordinates_of(index);
     [
-        (column > 0).then(|| index - 1),
-        (column + 1 < width).then(|| index + 1),
-        (row > 0).then(|| index - width),
-        (row + 1 < height).then(|| index + width),
+        (x > 0).then(|| index - 1),
+        (x + 1 < size.width).then(|| index + 1),
+        (y > 0).then(|| index - width),
+        (y + 1 < size.height).then(|| index + width),
     ]
     .into_iter()
     .flatten()
