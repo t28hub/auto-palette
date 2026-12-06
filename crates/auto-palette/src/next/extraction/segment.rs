@@ -272,7 +272,7 @@ fn find_anchor(
             if pixel.is_transparent() {
                 return f64::INFINITY;
             }
-            DeltaE::Ok.measure(color, pixel.color())
+            DeltaE::Ok.difference(color, pixel.color())
         })
         .collect();
     let closest = differences.iter().copied().fold(f64::INFINITY, f64::min);

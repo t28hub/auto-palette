@@ -108,7 +108,7 @@ impl<const N: usize> Location<N> {
         others
             .iter()
             .map(|other| {
-                let distance = DistanceMetric::Euclidean.measure(self.vector, other.vector);
+                let distance = DistanceMetric::Euclidean.distance(self.vector, other.vector);
                 other.weight * distance
             })
             .sum()

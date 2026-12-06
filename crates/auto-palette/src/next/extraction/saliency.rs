@@ -104,7 +104,7 @@ impl RegionContrast {
             .center()
             .distance(other.center(), DistanceMetric::SquaredEuclidean);
         let spatial_weight = (-squared_distance / self.spatial_falloff).exp();
-        let difference = self.delta_e.measure(segment.color(), other.color());
+        let difference = self.delta_e.difference(segment.color(), other.color());
         spatial_weight * other.weight() * difference
     }
 }
@@ -213,7 +213,7 @@ mod tests {
         let actual = RegionContrast::default().measure_contrast(segment, other);
 
         // Assert: the centers are 0.2 apart, so the spatial weight is exp(-0.2² / 0.4).
-        let difference = DeltaE::Okr2.measure(segment.color(), other.color());
+        let difference = DeltaE::Okr2.difference(segment.color(), other.color());
         assert_approx_eq!(actual, (-0.04_f64 / 0.4).exp() * difference);
     }
 

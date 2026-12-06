@@ -22,8 +22,8 @@ impl DeltaE {
     /// # Returns
     /// The difference between `reference` and `sample`, 0.0 for the same color.
     #[inline]
-    pub(crate) fn measure(self, reference: Color, sample: Color) -> f64 {
-        self.measure_oklab(reference.to_oklab(), sample.to_oklab())
+    pub(crate) fn difference(self, reference: Color, sample: Color) -> f64 {
+        self.difference_oklab(reference.to_oklab(), sample.to_oklab())
     }
 
     /// Measures the difference between two colors in OKLab, even with values that are not finite.
@@ -35,7 +35,7 @@ impl DeltaE {
     /// # Returns
     /// The difference between `reference` and `sample`, 0.0 for the same color.
     #[inline]
-    pub(crate) fn measure_oklab(self, reference: Oklab, sample: Oklab) -> f64 {
+    pub(crate) fn difference_oklab(self, reference: Oklab, sample: Oklab) -> f64 {
         match self {
             Self::Ok => {
                 let delta_l = reference.l - sample.l;
@@ -99,39 +99,39 @@ mod tests {
     }
 
     #[test]
-    fn test_measure_ok() {
+    fn test_difference_ok() {
         // Arrange
         let reference = color(0.5, 0.0, 0.0);
         let sample = color(0.5, 0.03, 0.04);
 
         // Act
-        let actual = DeltaE::Ok.measure(reference, sample);
+        let actual = DeltaE::Ok.difference(reference, sample);
 
         // Assert
         assert_approx_eq!(actual, 0.05);
     }
 
     #[test]
-    fn test_measure_okr2_doubles_chroma_difference() {
+    fn test_difference_okr2_doubles_chroma() {
         // Arrange
         let reference = color(0.5, 0.0, 0.0);
         let sample = color(0.5, 0.03, 0.04);
 
         // Act
-        let actual = DeltaE::Okr2.measure(reference, sample);
+        let actual = DeltaE::Okr2.difference(reference, sample);
 
         // Assert
         assert_approx_eq!(actual, 0.1);
     }
 
     #[test]
-    fn test_measure_okr2_shrinks_dark_difference() {
+    fn test_difference_okr2_shrinks_for_dark_colors() {
         // Arrange
         let reference = color(0.05, 0.0, 0.0);
         let sample = color(0.1, 0.0, 0.0);
 
         // Act
-        let actual = DeltaE::Okr2.measure(reference, sample);
+        let actual = DeltaE::Okr2.difference(reference, sample);
 
         // Assert
         assert_approx_eq!(actual, 0.018_553);
@@ -168,7 +168,7 @@ mod tests {
             .distance(delta_e.embed(sample), DistanceMetric::Euclidean);
 
         // Assert
-        assert_eq!(actual, delta_e.measure(reference, sample));
+        assert_eq!(actual, delta_e.difference(reference, sample));
     }
 
     #[rstest]

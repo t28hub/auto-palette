@@ -111,7 +111,7 @@ fn convert_to_srgb(oklab: Oklab) -> Srgb {
 /// The ΔEOK between the two colors.
 fn measure_difference(clipped: Srgb, unclipped: Oklab) -> f64 {
     let reference = Oklab::from(LinearRgb::from(clipped));
-    DeltaE::Ok.measure_oklab(reference, unclipped)
+    DeltaE::Ok.difference_oklab(reference, unclipped)
 }
 
 #[cfg(test)]
@@ -207,7 +207,7 @@ mod tests {
         let chroma = to_oklch(actual).c;
         let mapped = Color::from_linear_rgb(LinearRgb::from(actual));
         let expected = Color::from_oklab(Oklab::from(Oklch::new(origin.l, chroma, origin.h)));
-        assert!(DeltaE::Ok.measure(mapped, expected) < 0.02);
+        assert!(DeltaE::Ok.difference(mapped, expected) < 0.02);
     }
 
     #[test]
