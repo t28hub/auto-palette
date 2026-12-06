@@ -1,4 +1,4 @@
-use super::{assignment::Assignment, nearest::nearest};
+use super::{assignment::Assignment, nearest::find_nearest};
 use crate::next::extraction::{centroid::Centroid, point::Point};
 
 /// An assignment that measures every center for every point.
@@ -22,7 +22,7 @@ impl<const N: usize> Assignment<N> for Naive {
             if point.is_weightless() {
                 continue;
             }
-            let nearest = nearest(*point, centers);
+            let nearest = find_nearest(*point, centers);
             *assigned = nearest.center;
             centroids[*assigned].add(*point);
         }

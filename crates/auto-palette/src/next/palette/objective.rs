@@ -74,7 +74,7 @@ impl<'a> Objective<'a> {
             .importances
             .iter()
             .zip(&self.distances)
-            .map(|(importance, row)| importance * find_nearest(row, picked.iter()))
+            .map(|(importance, row)| importance * find_nearest_distance(row, picked.iter()))
             .sum();
         if picked.len() < 2 {
             return error;
@@ -82,9 +82,10 @@ impl<'a> Objective<'a> {
         let spread: f64 = picked
             .iter()
             .map(|&position| {
-                let row = &self.distances[self.choices[position]];
+                let color = self.choices[position];
+                let row = &self.distances[color];
                 let others = picked.iter().filter(|&&other| other != position);
-                find_nearest(row, others)
+                find_nearest_distance(row, others)
             })
             .sum();
         error - self.diversity * spread / picked.len() as f64
@@ -99,7 +100,7 @@ impl<'a> Objective<'a> {
 ///
 /// # Returns
 /// The smallest distance to those colors, infinite if there are none.
-fn find_nearest<'a>(row: &[f64], positions: impl Iterator<Item = &'a usize>) -> f64 {
+fn find_nearest_distance<'a>(row: &[f64], positions: impl Iterator<Item = &'a usize>) -> f64 {
     let mut nearest = f64::INFINITY;
     for &position in positions {
         nearest = nearest.min(row[position]);
