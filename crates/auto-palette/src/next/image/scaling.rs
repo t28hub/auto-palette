@@ -68,7 +68,7 @@ impl Scaling {
     /// # Returns
     /// The original columns, at least one.
     pub(crate) fn columns_of(self, x: u32) -> Range<u32> {
-        cell_of(x, self.scaled.width, self.original.width)
+        cell(x, self.scaled.width, self.original.width)
     }
 
     /// Computes the original rows in the cell of a scaled row.
@@ -79,7 +79,7 @@ impl Scaling {
     /// # Returns
     /// The original rows, at least one.
     pub(crate) fn rows_of(self, y: u32) -> Range<u32> {
-        cell_of(y, self.scaled.height, self.original.height)
+        cell(y, self.scaled.height, self.original.height)
     }
 
     /// Counts the original pixels that one scaled pixel stands for.
@@ -105,8 +105,8 @@ impl Scaling {
     /// # Returns
     /// The original pixel as (x, y) from the top left.
     pub(crate) fn center_of(self, x: u32, y: u32) -> (u32, u32) {
-        let original_x = middle_of(self.columns_of(x));
-        let original_y = middle_of(self.rows_of(y));
+        let original_x = middle(self.columns_of(x));
+        let original_y = middle(self.rows_of(y));
         (original_x, original_y)
     }
 }
@@ -120,12 +120,12 @@ impl Scaling {
 ///
 /// # Returns
 /// The original indices of the cell, at least one.
-fn cell_of(index: u32, scaled: u32, original: u32) -> Range<u32> {
+fn cell(index: u32, scaled: u32, original: u32) -> Range<u32> {
     let (scaled, original) = (u64::from(scaled), u64::from(original));
     // The first original index that falls in `index` or a later scaled index.
-    let start_of = |index: u64| (index * original).div_ceil(scaled) as u32;
+    let start = |index: u64| (index * original).div_ceil(scaled) as u32;
     let index = u64::from(index);
-    start_of(index)..start_of(index + 1)
+    start(index)..start(index + 1)
 }
 
 /// Computes the middle index of a cell along one side.
@@ -135,7 +135,7 @@ fn cell_of(index: u32, scaled: u32, original: u32) -> Range<u32> {
 ///
 /// # Returns
 /// The middle index, the later one of an even number.
-fn middle_of(cell: Range<u32>) -> u32 {
+fn middle(cell: Range<u32>) -> u32 {
     cell.start + (cell.end - cell.start) / 2
 }
 
@@ -241,23 +241,23 @@ mod tests {
     #[case::five_into_two_first(0, 2, 5, 0..3)]
     #[case::five_into_two_second(1, 2, 5, 3..5)]
     #[case::one_more_original(1, 256, 257, 2..3)]
-    fn test_cell_of(
+    fn test_cell(
         #[case] index: u32,
         #[case] scaled: u32,
         #[case] original: u32,
         #[case] expected: Range<u32>,
     ) {
         // Act
-        let actual = cell_of(index, scaled, original);
+        let actual = cell(index, scaled, original);
 
         // Assert
         assert_eq!(actual, expected);
     }
 
     #[test]
-    fn test_cell_of_covers_every_original_once() {
+    fn test_cell_covers_every_original_once() {
         // Act
-        let actual: Vec<u32> = (0..3).flat_map(|index| cell_of(index, 3, 7)).collect();
+        let actual: Vec<u32> = (0..3).flat_map(|index| cell(index, 3, 7)).collect();
 
         // Assert
         assert_eq!(actual, (0..7).collect::<Vec<u32>>());
@@ -267,9 +267,9 @@ mod tests {
     #[case::one(2..3, 2)]
     #[case::odd(0..3, 1)]
     #[case::even(2..4, 3)]
-    fn test_middle_of(#[case] cell: Range<u32>, #[case] expected: u32) {
+    fn test_middle(#[case] cell: Range<u32>, #[case] expected: u32) {
         // Act
-        let actual = middle_of(cell);
+        let actual = middle(cell);
 
         // Assert
         assert_eq!(actual, expected);

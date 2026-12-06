@@ -83,7 +83,7 @@ impl Segment {
             let weight = pixel.alpha() * scaling.pixel_count_of(x, y) as f64;
             let point = Point::new(pixel.color(), position, weight);
             centroid.add(point);
-            weighted_distance += point.weight() * radial_distance_of(x, y, image.size());
+            weighted_distance += point.weight() * radial_distance(x, y, image.size());
             colors.push(pixel);
         }
 
@@ -304,7 +304,7 @@ fn find_anchor(
 ///
 /// # Returns
 /// The distance, with each axis of the image spanning 0.0 to 1.0.
-fn radial_distance_of(x: u32, y: u32, size: Size) -> f64 {
+fn radial_distance(x: u32, y: u32, size: Size) -> f64 {
     let offset_x = (f64::from(x) + 0.5) / f64::from(size.width) - 0.5;
     let offset_y = (f64::from(y) + 0.5) / f64::from(size.height) - 0.5;
     (offset_x * offset_x + offset_y * offset_y).sqrt()
@@ -552,12 +552,12 @@ mod tests {
     #[rstest]
     #[case::corner((0, 0), 0.450_694)]
     #[case::inner((1, 1), 0.279_508)]
-    fn test_radial_distance_of(#[case] pixel: (u32, u32), #[case] expected: f64) {
+    fn test_radial_distance(#[case] pixel: (u32, u32), #[case] expected: f64) {
         // Arrange
         let (x, y) = pixel;
 
         // Act
-        let actual = radial_distance_of(x, y, Size::new(4, 2));
+        let actual = radial_distance(x, y, Size::new(4, 2));
 
         // Assert
         assert_approx_eq!(actual, expected);
