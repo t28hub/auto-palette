@@ -18,7 +18,8 @@ pub(crate) struct Segment {
     color: Color,
     /// The mean position of the pixels, weighted like `weight`.
     center: Position,
-    /// The column and row of the pixel nearest the center among those that look like the color.
+    /// The pixel nearest the center among those that look like the color, as (x, y) from the top
+    /// left.
     anchor: (u32, u32),
     /// The number of original pixels that the pixels stand for, weighted by their opacity.
     weight: f64,
@@ -76,12 +77,14 @@ impl Segment {
         let mut weighted_distance = 0.0;
         let mut colors = Vec::with_capacity(pixels.len());
         for &index in pixels {
-            let (column, row) = image.size().locate(index);
-            let original_pixels = scaling.count_pixels(column, row);
-            let point = Point::at(image, index).scale_weight(original_pixels as f64);
+            let pixel = image.pixels()[index];
+            let (x, y) = image.size().coordinates_of(index);
+            let position = Position::of_pixel(x, y, image.size());
+            let weight = pixel.alpha() * scaling.count_pixels(x, y) as f64;
+            let point = Point::new(pixel.color(), position, weight);
             centroid.add(point);
-            weighted_distance += point.weight() * measure_radial_distance(index, image.size());
-            colors.push(image.pixels()[index]);
+            weighted_distance += point.weight() * measure_radial_distance(x, y, image.size());
+            colors.push(pixel);
         }
 
         // Only transparent pixels leave no weight, and no mean to take.
@@ -125,7 +128,7 @@ impl Segment {
     /// Returns the pixel nearest the center among those that look like the color.
     ///
     /// # Returns
-    /// The column and row of the anchor, on a pixel of the color even if the center is not.
+    /// The anchor as (x, y) from the top left, on a pixel of the color even if the center is not.
     #[inline]
     pub(crate) const fn anchor(self) -> (u32, u32) {
         self.anchor
@@ -251,7 +254,7 @@ impl SegmentPixels {
 /// * `center` - The center of the segment.
 ///
 /// # Returns
-/// The column and row of the pixel, the earlier on a tie.
+/// The pixel as (x, y) from the top left, the earlier on a tie.
 fn find_anchor(
     size: Size,
     pixels: &[usize],
@@ -281,33 +284,30 @@ fn find_anchor(
         if difference > closest + TOLERANCE {
             continue;
         }
-        let position = Position::of_pixel(index, size);
+        let (x, y) = size.coordinates_of(index);
+        let position = Position::of_pixel(x, y, size);
         let distance = position.distance(center, DistanceMetric::SquaredEuclidean);
         if distance < smallest {
             smallest = distance;
-            anchor = Some(index);
+            anchor = Some((x, y));
         }
     }
-
-    let index = anchor.expect("a segment with weight has an opaque pixel");
-    let width = size.width as usize;
-    ((index % width) as u32, (index / width) as u32)
+    anchor.expect("a segment with weight has an opaque pixel")
 }
 
 /// Measures how far a pixel lies from the image center.
 ///
 /// # Arguments
-/// * `index` - The index of the pixel, row by row.
+/// * `x` - The x-coordinate of the pixel.
+/// * `y` - The y-coordinate of the pixel.
 /// * `size` - The size of the image, with at least one pixel.
 ///
 /// # Returns
 /// The distance, with each axis of the image spanning 0.0 to 1.0.
-fn measure_radial_distance(index: usize, size: Size) -> f64 {
-    let width = size.width as usize;
-    let (column, row) = (index % width, index / width);
-    let x = (column as f64 + 0.5) / f64::from(size.width) - 0.5;
-    let y = (row as f64 + 0.5) / f64::from(size.height) - 0.5;
-    (x * x + y * y).sqrt()
+fn measure_radial_distance(x: u32, y: u32, size: Size) -> f64 {
+    let offset_x = (f64::from(x) + 0.5) / f64::from(size.width) - 0.5;
+    let offset_y = (f64::from(y) + 0.5) / f64::from(size.height) - 0.5;
+    (offset_x * offset_x + offset_y * offset_y).sqrt()
 }
 
 #[cfg(test)]
@@ -550,11 +550,14 @@ mod tests {
     }
 
     #[rstest]
-    #[case::corner(0, 0.450_694)]
-    #[case::inner(5, 0.279_508)]
-    fn test_measure_radial_distance(#[case] index: usize, #[case] expected: f64) {
+    #[case::corner((0, 0), 0.450_694)]
+    #[case::inner((1, 1), 0.279_508)]
+    fn test_measure_radial_distance(#[case] pixel: (u32, u32), #[case] expected: f64) {
+        // Arrange
+        let (x, y) = pixel;
+
         // Act
-        let actual = measure_radial_distance(index, Size::new(4, 2));
+        let actual = measure_radial_distance(x, y, Size::new(4, 2));
 
         // Assert
         assert_approx_eq!(actual, expected);

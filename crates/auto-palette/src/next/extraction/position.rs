@@ -31,17 +31,16 @@ impl Position {
     /// Returns the position of the center of a pixel.
     ///
     /// # Arguments
-    /// * `index` - The index of the pixel, row by row.
+    /// * `x` - The x-coordinate of the pixel.
+    /// * `y` - The y-coordinate of the pixel.
     /// * `size` - The size of the image, with at least one pixel.
     ///
     /// # Returns
     /// The position of the center of the pixel.
     #[inline]
-    pub(crate) fn of_pixel(index: usize, size: Size) -> Self {
-        let width = size.width as usize;
+    pub(crate) fn of_pixel(x: u32, y: u32, size: Size) -> Self {
         let pixel = Self::pixel_length(size);
-        let (column, row) = (index % width, index / width);
-        Self::new((column as f64 + 0.5) * pixel, (row as f64 + 0.5) * pixel)
+        Self::new((f64::from(x) + 0.5) * pixel, (f64::from(y) + 0.5) * pixel)
     }
 
     /// Returns the length of one pixel.
@@ -93,12 +92,15 @@ mod tests {
     use crate::assert_approx_eq;
 
     #[rstest]
-    #[case::first(0, Position::new(0.125, 0.125))]
-    #[case::last_column(3, Position::new(0.875, 0.125))]
-    #[case::second_row(4, Position::new(0.125, 0.375))]
-    fn test_of_pixel(#[case] index: usize, #[case] expected: Position) {
+    #[case::origin((0, 0), Position::new(0.125, 0.125))]
+    #[case::last_x((3, 0), Position::new(0.875, 0.125))]
+    #[case::second_y((0, 1), Position::new(0.125, 0.375))]
+    fn test_of_pixel(#[case] pixel: (u32, u32), #[case] expected: Position) {
+        // Arrange
+        let (x, y) = pixel;
+
         // Act
-        let actual = Position::of_pixel(index, Size::new(4, 2));
+        let actual = Position::of_pixel(x, y, Size::new(4, 2));
 
         // Assert
         assert_eq!(actual, expected);
@@ -110,11 +112,11 @@ mod tests {
         let size = Size::new(4, 2);
 
         // Act
-        let right = Position::of_pixel(1, size);
-        let below = Position::of_pixel(4, size);
+        let right = Position::of_pixel(1, 0, size);
+        let below = Position::of_pixel(0, 1, size);
 
         // Assert
-        let origin = Position::of_pixel(0, size);
+        let origin = Position::of_pixel(0, 0, size);
         assert_eq!(right.x - origin.x, below.y - origin.y);
     }
 

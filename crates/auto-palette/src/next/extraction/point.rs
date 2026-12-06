@@ -86,24 +86,6 @@ impl Point<5> {
         Self::of_vector(vector, weight)
     }
 
-    /// Creates the point of a pixel, with its opacity as the weight.
-    ///
-    /// # Arguments
-    /// * `image` - The image to read the pixel from.
-    /// * `index` - The index of the pixel, row by row.
-    ///
-    /// # Returns
-    /// The color, position, and opacity of the pixel.
-    #[inline]
-    pub(crate) fn at(image: &ImageBuf<AlphaColor<Color>>, index: usize) -> Self {
-        let pixel = image.pixels()[index];
-        Self::new(
-            pixel.color(),
-            Position::of_pixel(index, image.size()),
-            pixel.alpha(),
-        )
-    }
-
     /// Creates the points of every pixel of an image, with positions scaled.
     ///
     /// # Arguments
@@ -111,10 +93,18 @@ impl Point<5> {
     /// * `scale` - The factor for positions, which weighs them against colors.
     ///
     /// # Returns
-    /// The point of each pixel, row by row.
+    /// The color, scaled position, and opacity as the weight of each pixel, row by row.
     pub(crate) fn of_pixels(image: &ImageBuf<AlphaColor<Color>>, scale: f64) -> Vec<Self> {
-        (0..image.pixels().len())
-            .map(|index| Self::at(image, index).scale_position(scale))
+        let size = image.size();
+        let pixels = image.pixels();
+        (0..pixels.len())
+            .map(|index| {
+                let pixel = pixels[index];
+                let (x, y) = size.coordinates_of(index);
+                let position = Position::of_pixel(x, y, size);
+                let point = Self::new(pixel.color(), position, pixel.alpha());
+                point.scale_position(scale)
+            })
             .collect()
     }
 
@@ -129,18 +119,6 @@ impl Point<5> {
     fn scale_position(self, scale: f64) -> Self {
         let [l, a, b, x, y] = self.vector.0;
         Self::of_vector(Vector([l, a, b, x * scale, y * scale]), self.weight)
-    }
-
-    /// Returns the point with its weight scaled.
-    ///
-    /// # Arguments
-    /// * `scale` - The factor for the weight.
-    ///
-    /// # Returns
-    /// The point with the same color and position, and the weight times `scale`.
-    #[inline]
-    pub(crate) fn scale_weight(self, scale: f64) -> Self {
-        Self::of_vector(self.vector, self.weight * scale)
     }
 
     /// Returns the position, which segmenters scale with [`Self::of_pixels`].
@@ -163,18 +141,18 @@ mod tests {
     };
 
     #[test]
-    fn test_at() {
+    fn test_of_pixels_reads_color_position_and_opacity() {
         // Arrange
         let image = image(&[[Some(BLACK), Some(WHITE)]]);
 
         // Act
-        let actual = Point::at(&image, 1);
+        let actual = Point::of_pixels(&image, 1.0);
 
-        // Assert
-        let [lightness, ..] = actual.vector().0;
+        // Assert: the white pixel.
+        let [lightness, ..] = actual[1].vector().0;
         assert_approx_eq!(lightness, 1.0);
-        assert_eq!(actual.position(), Position::new(0.75, 0.25));
-        assert_eq!(actual.weight(), 1.0);
+        assert_eq!(actual[1].position(), Position::new(0.75, 0.25));
+        assert_eq!(actual[1].weight(), 1.0);
     }
 
     #[test]
@@ -200,9 +178,9 @@ mod tests {
     }
 
     #[test]
-    fn test_is_weightless_transparent_pixel() {
+    fn test_is_weightless_without_weight() {
         // Arrange
-        let point = Point::at(&image(&[[None]]), 0);
+        let point = Point::new(BLACK, Position::new(0.5, 0.5), 0.0);
 
         // Act
         let actual = point.is_weightless();
@@ -212,9 +190,9 @@ mod tests {
     }
 
     #[test]
-    fn test_is_weightless_opaque_pixel() {
+    fn test_is_weightless_with_weight() {
         // Arrange
-        let point = Point::at(&image(&[[Some(BLACK)]]), 0);
+        let point = Point::new(BLACK, Position::new(0.5, 0.5), 1.0);
 
         // Act
         let actual = point.is_weightless();
@@ -233,19 +211,6 @@ mod tests {
 
         // Assert
         assert_eq!(actual.vector(), Vector([0.5, 0.1, -0.1, 0.6, 0.8]));
-    }
-
-    #[test]
-    fn test_scale_weight() {
-        // Arrange
-        let point = Point::new(color(0.5, 0.1, -0.1), Position::new(0.3, 0.4), 0.5);
-
-        // Act
-        let actual = point.scale_weight(4.0);
-
-        // Assert
-        assert_eq!(actual.vector(), point.vector());
-        assert_eq!(actual.weight(), 2.0);
     }
 
     #[test]

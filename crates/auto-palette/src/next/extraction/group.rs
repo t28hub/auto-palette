@@ -5,8 +5,8 @@ use crate::next::color::Color;
 pub(crate) struct Group {
     /// The color of the medoid segment, which stands for every segment of the group.
     color: Color,
-    /// The column and row of the anchor of the segment that gives the color, a pixel of that color
-    /// near its center.
+    /// The anchor of the segment that gives the color, as (x, y) from the top left: a pixel of that
+    /// color near its center.
     anchor: (u32, u32),
     /// The number of original pixels that the segments stand for, weighted by their opacity.
     weight: f64,
@@ -19,7 +19,7 @@ impl Group {
     ///
     /// # Arguments
     /// * `color` - The color of the medoid segment, which stands for every segment of the group.
-    /// * `anchor` - The column and row of the anchor of the segment that gives the color.
+    /// * `anchor` - The anchor of the segment that gives the color, as (x, y) from the top left.
     /// * `weight` - The number of original pixels that the segments stand for, weighted by their
     ///   opacity.
     /// * `saliency` - How much the group stands out, from 0.0 to 1.0.
@@ -48,7 +48,7 @@ impl Group {
     /// Returns the anchor.
     ///
     /// # Returns
-    /// The column and row of the anchor of the segment that gives the color.
+    /// The anchor of the segment that gives the color, as (x, y) from the top left.
     #[inline]
     pub(crate) const fn anchor(self) -> (u32, u32) {
         self.anchor
