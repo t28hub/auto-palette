@@ -80,7 +80,7 @@ impl Segment {
             let pixel = image.pixels()[index];
             let (x, y) = image.size().coordinates_of(index);
             let position = Position::of_pixel(x, y, image.size());
-            let weight = pixel.alpha() * scaling.count_pixels(x, y) as f64;
+            let weight = pixel.alpha() * scaling.pixel_count_of(x, y) as f64;
             let point = Point::new(pixel.color(), position, weight);
             centroid.add(point);
             weighted_distance += point.weight() * measure_radial_distance(x, y, image.size());

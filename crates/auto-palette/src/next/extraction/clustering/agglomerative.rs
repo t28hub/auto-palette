@@ -266,8 +266,8 @@ mod tests {
     #[rstest]
     #[case::complete(Linkage::Complete)]
     #[case::centroid(Linkage::Centroid)]
-    fn test_cluster_groups_points_across_cube_edges(#[case] linkage: Linkage) {
-        // Arrange: 0.099 and 0.101 fall in different cubes of the grids of both passes.
+    fn test_cluster_groups_points_across_cell_edges(#[case] linkage: Linkage) {
+        // Arrange: 0.099 and 0.101 fall in different cells of the grids of both passes.
         let points = [point(0.099), point(0.101)];
 
         // Act
