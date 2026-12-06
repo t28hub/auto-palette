@@ -1,5 +1,73 @@
 use std::ops::Range;
 
+use crate::next::image::Size;
+
+/// The cells of original pixels that the pixels of a prepared image stand for.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Cells {
+    /// The size of the original image.
+    original: Size,
+    /// The size of the prepared image, at most `original` along each side.
+    prepared: Size,
+}
+
+impl Cells {
+    /// Creates the cells of a prepared image.
+    ///
+    /// # Arguments
+    /// * `original` - The size of the original image.
+    /// * `prepared` - The size of the prepared image, at most `original` along each side.
+    ///
+    /// # Returns
+    /// The cells of each pixel of the prepared image.
+    #[inline]
+    pub(crate) const fn new(original: Size, prepared: Size) -> Self {
+        Self { original, prepared }
+    }
+
+    /// Counts the original pixels that one prepared pixel stands for.
+    ///
+    /// # Arguments
+    /// * `index` - The index of the prepared pixel, row by row.
+    ///
+    /// # Returns
+    /// The number of original pixels in the cell, at least one.
+    pub(crate) fn count_pixels(self, index: usize) -> f64 {
+        let (column, row) = self.locate(index);
+        let columns = find_cell(column, self.prepared.width, self.original.width);
+        let rows = find_cell(row, self.prepared.height, self.original.height);
+        columns.len() as f64 * rows.len() as f64
+    }
+
+    /// Finds the original pixel at the center of the cell of one prepared pixel.
+    ///
+    /// # Arguments
+    /// * `column` - The column of the prepared pixel.
+    /// * `row` - The row of the prepared pixel.
+    ///
+    /// # Returns
+    /// The column and row of the original pixel.
+    pub(crate) fn find_center(self, column: u32, row: u32) -> (u32, u32) {
+        let x = find_center(column, self.prepared.width, self.original.width);
+        let y = find_center(row, self.prepared.height, self.original.height);
+        (x, y)
+    }
+
+    /// Finds the column and row of a prepared pixel.
+    ///
+    /// # Arguments
+    /// * `index` - The index of the prepared pixel, row by row.
+    ///
+    /// # Returns
+    /// The column and row of the pixel.
+    fn locate(self, index: usize) -> (u32, u32) {
+        let width = self.prepared.width as usize;
+        let column = (index % width) as u32;
+        let row = (index / width) as u32;
+        (column, row)
+    }
+}
+
 /// Finds the source pixels that fall in one scaled pixel along one side.
 ///
 /// # Arguments
@@ -35,6 +103,34 @@ mod tests {
     use rstest::rstest;
 
     use super::*;
+
+    #[rstest]
+    #[case::same_size(Size::new(2, 2), 3, 1.0)]
+    #[case::two_columns(Size::new(3, 2), 0, 2.0)]
+    #[case::one_column(Size::new(3, 2), 1, 1.0)]
+    #[case::two_columns_and_rows(Size::new(3, 3), 0, 4.0)]
+    fn test_count_pixels(#[case] original: Size, #[case] index: usize, #[case] expected: f64) {
+        // Arrange: 2x2 prepared pixels.
+        let cells = Cells::new(original, Size::new(2, 2));
+
+        // Act
+        let actual = cells.count_pixels(index);
+
+        // Assert
+        assert_eq!(actual, expected);
+    }
+
+    #[test]
+    fn test_cells_find_center() {
+        // Arrange: the prepared pixel (1, 0) covers the original columns 2..4 and rows 0..2.
+        let cells = Cells::new(Size::new(4, 4), Size::new(2, 2));
+
+        // Act
+        let actual = cells.find_center(1, 0);
+
+        // Assert
+        assert_eq!(actual, (3, 1));
+    }
 
     #[rstest]
     #[case::same_size(1, 4, 4, 1..2)]

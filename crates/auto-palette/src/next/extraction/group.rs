@@ -8,7 +8,7 @@ pub(crate) struct Group {
     /// The column and row of the anchor of the segment that gives the color, a pixel of that color
     /// near its center.
     anchor: (u32, u32),
-    /// The sum of the opacities of the pixels of the segments.
+    /// The number of original pixels that the segments stand for, weighted by their opacity.
     weight: f64,
     /// How much the group stands out, from 0.0 to 1.0.
     saliency: f64,
@@ -20,7 +20,8 @@ impl Group {
     /// # Arguments
     /// * `color` - The color of the medoid segment, which stands for every segment of the group.
     /// * `anchor` - The column and row of the anchor of the segment that gives the color.
-    /// * `weight` - The sum of the opacities of the pixels of the segments.
+    /// * `weight` - The number of original pixels that the segments stand for, weighted by their
+    ///   opacity.
     /// * `saliency` - How much the group stands out, from 0.0 to 1.0.
     ///
     /// # Returns
@@ -56,7 +57,7 @@ impl Group {
     /// Returns the weight.
     ///
     /// # Returns
-    /// The sum of the opacities of the pixels of the segments.
+    /// The number of original pixels that the segments stand for, weighted by their opacity.
     #[inline]
     pub(crate) const fn weight(self) -> f64 {
         self.weight

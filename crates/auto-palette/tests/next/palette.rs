@@ -164,6 +164,28 @@ fn test_extract_position_scaled_by_fraction() {
 }
 
 #[test]
+fn test_extract_ratio_scaled_by_fraction() {
+    // Arrange: a transparent 257x256 image but for opaque black columns 0 and 1 and an opaque white
+    // column 256, scaled by a fraction so that only the black columns share a scaled column.
+    let mut image = RgbaImage::new(257, 256);
+    for y in 0..256 {
+        image.put_pixel(0, y, image::Rgba([0, 0, 0, 255]));
+        image.put_pixel(1, y, image::Rgba([0, 0, 0, 255]));
+        image.put_pixel(256, y, image::Rgba([255, 255, 255, 255]));
+    }
+
+    // Act
+    let actual = Palette::extract(&image).unwrap();
+
+    // Assert
+    let swatches = actual.swatches();
+    assert_eq!(swatches.len(), 2);
+    assert_eq!(swatches[0].color().to_hex_string(), "#000000");
+    assert_approx_eq!(swatches[0].ratio(), 2.0 / 3.0, 1e-9);
+    assert_approx_eq!(swatches[1].ratio(), 1.0 / 3.0, 1e-9);
+}
+
+#[test]
 fn test_select_swatches_ratios_sum_to_one() {
     // Arrange
     let palette = Palette::extract(&load("parrots_rgba8.png")).unwrap();

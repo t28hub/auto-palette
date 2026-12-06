@@ -131,6 +131,18 @@ impl Point<5> {
         Self::of_vector(Vector([l, a, b, x * scale, y * scale]), self.weight)
     }
 
+    /// Returns the point with its weight scaled.
+    ///
+    /// # Arguments
+    /// * `scale` - The factor for the weight.
+    ///
+    /// # Returns
+    /// The point with the same color and position, and the weight times `scale`.
+    #[inline]
+    pub(crate) fn scale_weight(self, scale: f64) -> Self {
+        Self::of_vector(self.vector, self.weight * scale)
+    }
+
     /// Returns the position, which segmenters scale with [`Self::of_pixels`].
     ///
     /// # Returns
@@ -221,6 +233,19 @@ mod tests {
 
         // Assert
         assert_eq!(actual.vector(), Vector([0.5, 0.1, -0.1, 0.6, 0.8]));
+    }
+
+    #[test]
+    fn test_scale_weight() {
+        // Arrange
+        let point = Point::new(color(0.5, 0.1, -0.1), Position::new(0.3, 0.4), 0.5);
+
+        // Act
+        let actual = point.scale_weight(4.0);
+
+        // Assert
+        assert_eq!(actual.vector(), point.vector());
+        assert_eq!(actual.weight(), 2.0);
     }
 
     #[test]
