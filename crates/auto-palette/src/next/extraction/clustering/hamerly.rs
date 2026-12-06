@@ -1,4 +1,4 @@
-use super::{assignment::Assignment, nearest::nearest};
+use super::{assignment::Assignment, nearest::find_nearest};
 use crate::next::{
     extraction::{centroid::Centroid, point::Point},
     math::DistanceMetric,
@@ -20,7 +20,7 @@ impl Hamerly {
     /// * `moves` - How far each center moved.
     /// * `assigned` - The center of each point.
     fn loosen(&mut self, moves: &[f64], assigned: &[usize]) {
-        let others = largest_other_moves(moves);
+        let others = find_largest_other_moves(moves);
         for (bounds, &center) in self.bounds.iter_mut().zip(assigned) {
             bounds.loosen(moves[center], others[center]);
         }
@@ -95,7 +95,7 @@ impl Bounds {
         separation: f64,
         center: &mut usize,
     ) {
-        // Strict, unlike the paper, so that a tie goes to the first center as in `nearest`.
+        // Strict, unlike the paper, so that a tie goes to the first center as in `find_nearest`.
         let bound = (separation / 2.0).max(self.lower);
         if self.upper < bound {
             return;
@@ -106,7 +106,7 @@ impl Bounds {
             return;
         }
 
-        let nearest = nearest(point, centers);
+        let nearest = find_nearest(point, centers);
         *center = nearest.center;
         self.upper = nearest.distance;
         self.lower = nearest.runner_up;
@@ -143,7 +143,7 @@ fn separations<const N: usize>(centers: &[Point<N>]) -> Vec<f64> {
 ///
 /// # Returns
 /// The largest move of the centers other than each center, zero if there is one center.
-fn largest_other_moves(moves: &[f64]) -> Vec<f64> {
+fn find_largest_other_moves(moves: &[f64]) -> Vec<f64> {
     let mut most_moved = 0;
     let mut largest = 0.0;
     let mut second = 0.0;
@@ -350,7 +350,7 @@ mod tests {
         // Act
         bounds.reassign(point(gray(0.5)), &centers, 1.0, &mut center);
 
-        // Assert: the first center wins the tie, as in `nearest`.
+        // Assert: the first center wins the tie, as in `find_nearest`.
         assert_eq!(center, 0);
     }
 
@@ -390,27 +390,27 @@ mod tests {
     }
 
     #[test]
-    fn test_largest_other_moves() {
+    fn test_find_largest_other_moves() {
         // Act
-        let actual = largest_other_moves(&[0.1, 0.3, 0.2]);
+        let actual = find_largest_other_moves(&[0.1, 0.3, 0.2]);
 
         // Assert
         assert_eq!(actual, [0.3, 0.2, 0.3]);
     }
 
     #[test]
-    fn test_largest_other_moves_tied_largest() {
+    fn test_find_largest_other_moves_tied_largest() {
         // Act
-        let actual = largest_other_moves(&[0.3, 0.3, 0.1]);
+        let actual = find_largest_other_moves(&[0.3, 0.3, 0.1]);
 
         // Assert: each of the two largest sees the other.
         assert_eq!(actual, [0.3, 0.3, 0.3]);
     }
 
     #[test]
-    fn test_largest_other_moves_one_center() {
+    fn test_find_largest_other_moves_one_center() {
         // Act
-        let actual = largest_other_moves(&[0.2]);
+        let actual = find_largest_other_moves(&[0.2]);
 
         // Assert
         assert_eq!(actual, [0.0]);

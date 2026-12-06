@@ -19,7 +19,7 @@ pub(super) struct Nearest {
 ///
 /// # Returns
 /// The nearest center and the distances to the two nearest centers.
-pub(super) fn nearest<const N: usize>(point: Point<N>, centers: &[Point<N>]) -> Nearest {
+pub(super) fn find_nearest<const N: usize>(point: Point<N>, centers: &[Point<N>]) -> Nearest {
     let mut center = 0;
     let mut squared = f64::INFINITY;
     let mut runner_up_squared = f64::INFINITY;
@@ -49,12 +49,12 @@ mod tests {
     };
 
     #[test]
-    fn test_nearest() {
+    fn test_find_nearest() {
         // Arrange
         let centers = [point(BLACK), point(WHITE)];
 
         // Act
-        let actual = nearest(point(gray(0.6)), &centers);
+        let actual = find_nearest(point(gray(0.6)), &centers);
 
         // Assert: 0.4 to white and 0.6 to black.
         assert_eq!(actual.center, 1);
@@ -63,12 +63,12 @@ mod tests {
     }
 
     #[test]
-    fn test_nearest_first_on_tie() {
+    fn test_find_nearest_first_on_tie() {
         // Arrange
         let centers = [point(BLACK), point(WHITE)];
 
         // Act
-        let actual = nearest(point(gray(0.5)), &centers);
+        let actual = find_nearest(point(gray(0.5)), &centers);
 
         // Assert
         assert_eq!(actual.center, 0);
@@ -76,9 +76,9 @@ mod tests {
     }
 
     #[test]
-    fn test_nearest_one_center() {
+    fn test_find_nearest_one_center() {
         // Act
-        let actual = nearest(point(BLACK), &[point(WHITE)]);
+        let actual = find_nearest(point(BLACK), &[point(WHITE)]);
 
         // Assert
         assert_eq!(actual.runner_up, f64::INFINITY);
