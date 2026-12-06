@@ -71,7 +71,7 @@ impl Segmenter for Snic {
     fn label(&self, image: &ImageBuf<AlphaColor<Color>>) -> Vec<Option<SegmentId>> {
         let size = image.size();
         let grid = size.fit(self.segments);
-        let scale = self.compactness / Position::segment_length(size, grid.pixel_count());
+        let scale = self.compactness / Position::segment_length_of(size, grid.pixel_count());
         let points = Point::of_pixels(image, scale);
         let mut labels = vec![None; points.len()];
         let mut centroids = Vec::new();

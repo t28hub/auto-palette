@@ -69,7 +69,7 @@ impl Default for KMeans {
 impl Segmenter for KMeans {
     fn label(&self, image: &ImageBuf<AlphaColor<Color>>) -> Vec<Option<SegmentId>> {
         let count = self.kmeans.count().get() as usize;
-        let scale = self.compactness / Position::segment_length(image.size(), count);
+        let scale = self.compactness / Position::segment_length_of(image.size(), count);
         let points = Point::of_pixels(image, scale);
         let mut labels = vec![None; points.len()];
         for (id, cluster) in (0..).zip(self.kmeans.cluster(&points)) {

@@ -39,7 +39,7 @@ impl Position {
     /// The position of the center of the pixel.
     #[inline]
     pub(crate) fn of_pixel(x: u32, y: u32, size: Size) -> Self {
-        let pixel = Self::pixel_length(size);
+        let pixel = Self::pixel_length_of(size);
         Self::new((f64::from(x) + 0.5) * pixel, (f64::from(y) + 0.5) * pixel)
     }
 
@@ -51,7 +51,7 @@ impl Position {
     /// # Returns
     /// The distance between the centers of two adjacent pixels.
     #[inline]
-    pub(crate) fn pixel_length(size: Size) -> f64 {
+    pub(crate) fn pixel_length_of(size: Size) -> f64 {
         1.0 / f64::from(size.width.max(size.height))
     }
 
@@ -64,10 +64,10 @@ impl Position {
     /// # Returns
     /// The distance between the centers of adjacent segments.
     #[inline]
-    pub(crate) fn segment_length(size: Size, count: usize) -> f64 {
+    pub(crate) fn segment_length_of(size: Size, count: usize) -> f64 {
         let pixels_per_segment = size.pixel_count() as f64 / count as f64;
         let pixels_per_side = pixels_per_segment.sqrt();
-        pixels_per_side * Self::pixel_length(size)
+        pixels_per_side * Self::pixel_length_of(size)
     }
 
     /// Measures the distance to another position.
@@ -123,18 +123,18 @@ mod tests {
     #[rstest]
     #[case::landscape(Size::new(4, 2))]
     #[case::portrait(Size::new(2, 4))]
-    fn test_pixel_length(#[case] size: Size) {
+    fn test_pixel_length_of(#[case] size: Size) {
         // Act
-        let actual = Position::pixel_length(size);
+        let actual = Position::pixel_length_of(size);
 
         // Assert: one pixel of the longer side.
         assert_eq!(actual, 0.25);
     }
 
     #[test]
-    fn test_segment_length() {
+    fn test_segment_length_of() {
         // Act: two segments of 2x2 pixels in a 4x2 image.
-        let actual = Position::segment_length(Size::new(4, 2), 2);
+        let actual = Position::segment_length_of(Size::new(4, 2), 2);
 
         // Assert: two pixels of 0.25 each.
         assert_eq!(actual, 0.5);
