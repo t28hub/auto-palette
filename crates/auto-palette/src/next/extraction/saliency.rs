@@ -87,7 +87,7 @@ impl RegionContrast {
             .iter()
             .enumerate()
             .filter(|&(other_index, _)| other_index != index)
-            .map(|(_, &other)| self.contrast_of(segment, other))
+            .map(|(_, &other)| self.contrast(segment, other))
             .sum()
     }
 
@@ -99,7 +99,7 @@ impl RegionContrast {
     ///
     /// # Returns
     /// The color difference, scaled by the size of `other` and the nearness of the centers.
-    fn contrast_of(&self, segment: Segment, other: Segment) -> f64 {
+    fn contrast(&self, segment: Segment, other: Segment) -> f64 {
         let squared_distance = segment
             .center()
             .distance(other.center(), DistanceMetric::SquaredEuclidean);
@@ -204,13 +204,13 @@ mod tests {
     }
 
     #[test]
-    fn test_contrast_of_fades_with_squared_distance() {
+    fn test_contrast_fades_with_squared_distance() {
         // Arrange
         let segment = gray(0.5, 1.0);
         let other = Segment::new(gray_color(1.0), Position::new(0.7, 0.5), 1.0, 0.0);
 
         // Act
-        let actual = RegionContrast::default().contrast_of(segment, other);
+        let actual = RegionContrast::default().contrast(segment, other);
 
         // Assert: the centers are 0.2 apart, so the spatial weight is exp(-0.2² / 0.4).
         let difference = DeltaE::Okr2.difference(segment.color(), other.color());
