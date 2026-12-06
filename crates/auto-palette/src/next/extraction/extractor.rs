@@ -5,7 +5,8 @@ use super::{
     grouping::Grouping,
     preprocessing::Preprocessor,
     saliency::Saliency,
-    segmentation::{SegmentationAlgorithm, Segmenter, Segments},
+    segment::{Segment, summarize_segments},
+    segmentation::{SegmentationAlgorithm, Segmenter},
 };
 use crate::next::{
     ImageRef,
@@ -41,8 +42,8 @@ impl Extractor {
         let prepared = self.preprocessor.preprocess(image);
         let cells = Cells::new(image.size(), prepared.size());
         let segments = self.split_into_segments(&prepared, cells);
-        let scores = self.saliency.score(segments.segments());
-        let groups = self.grouping.group(segments.segments(), &scores);
+        let scores = self.saliency.score(&segments);
+        let groups = self.grouping.group(&segments, &scores);
         place_in_original(&groups, cells)
     }
 
@@ -54,12 +55,16 @@ impl Extractor {
     ///
     /// # Returns
     /// The segments of `image`, or no segments if `image` has no opaque pixels.
-    fn split_into_segments(&self, image: &ImageBuf<AlphaColor<Color>>, cells: Cells) -> Segments {
+    fn split_into_segments(
+        &self,
+        image: &ImageBuf<AlphaColor<Color>>,
+        cells: Cells,
+    ) -> Vec<Segment> {
         if image.pixels().iter().all(AlphaColor::is_transparent) {
-            return Segments::default();
+            return Vec::new();
         }
         let labels = self.segmentation.label(image);
-        Segments::of_labels(image, cells, &labels, self.estimation)
+        summarize_segments(image, cells, &labels, self.estimation)
     }
 }
 
@@ -98,7 +103,7 @@ mod tests {
     ///
     /// # Returns
     /// The segments of `image`.
-    fn split_unscaled(image: &ImageBuf<AlphaColor<Color>>) -> Segments {
+    fn split_unscaled(image: &ImageBuf<AlphaColor<Color>>) -> Vec<Segment> {
         let cells = Cells::new(image.size(), image.size());
         Extractor::default().split_into_segments(image, cells)
     }
@@ -112,7 +117,7 @@ mod tests {
         let actual = split_unscaled(&image);
 
         // Assert
-        assert_eq!(actual.segments().len(), 1);
+        assert_eq!(actual.len(), 1);
     }
 
     #[test]
@@ -127,7 +132,7 @@ mod tests {
         let actual = split_unscaled(&image);
 
         // Assert
-        assert_eq!(actual.segments().len(), 2);
+        assert_eq!(actual.len(), 2);
     }
 
     #[test]
@@ -145,7 +150,7 @@ mod tests {
         let actual = split_unscaled(&image);
 
         // Assert
-        assert_eq!(actual.segments().len(), 1);
+        assert_eq!(actual.len(), 1);
     }
 
     #[test]
@@ -160,7 +165,7 @@ mod tests {
         let actual = split_unscaled(&image);
 
         // Assert
-        assert!(actual.segments().is_empty());
+        assert!(actual.is_empty());
     }
 
     #[test]
@@ -172,7 +177,7 @@ mod tests {
         let actual = split_unscaled(&image);
 
         // Assert
-        assert!(actual.segments().is_empty());
+        assert!(actual.is_empty());
     }
 
     #[test]

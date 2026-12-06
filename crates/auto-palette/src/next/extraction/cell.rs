@@ -4,7 +4,7 @@ use crate::next::image::Size;
 
 /// The cells of original pixels that the pixels of a prepared image stand for.
 #[derive(Debug, Clone, Copy)]
-pub(crate) struct Cells {
+pub(super) struct Cells {
     /// The size of the original image.
     original: Size,
     /// The size of the prepared image, at most `original` along each side.
@@ -21,7 +21,7 @@ impl Cells {
     /// # Returns
     /// The cells of each pixel of the prepared image.
     #[inline]
-    pub(crate) const fn new(original: Size, prepared: Size) -> Self {
+    pub(super) const fn new(original: Size, prepared: Size) -> Self {
         Self { original, prepared }
     }
 
@@ -32,7 +32,7 @@ impl Cells {
     ///
     /// # Returns
     /// The number of original pixels in the cell, at least one.
-    pub(crate) fn count_pixels(self, index: usize) -> f64 {
+    pub(super) fn count_pixels(self, index: usize) -> f64 {
         let (column, row) = self.locate(index);
         let columns = find_cell(column, self.prepared.width, self.original.width);
         let rows = find_cell(row, self.prepared.height, self.original.height);
@@ -47,7 +47,7 @@ impl Cells {
     ///
     /// # Returns
     /// The column and row of the original pixel.
-    pub(crate) fn find_center(self, column: u32, row: u32) -> (u32, u32) {
+    pub(super) fn find_center(self, column: u32, row: u32) -> (u32, u32) {
         let x = find_center(column, self.prepared.width, self.original.width);
         let y = find_center(row, self.prepared.height, self.original.height);
         (x, y)

@@ -1,4 +1,4 @@
-use super::segmentation::Segment;
+use super::segment::Segment;
 use crate::next::{color::DeltaE, math::DistanceMetric};
 
 /// A method that scores each segment by how much it stands out.

@@ -2,7 +2,7 @@ use super::{
     clustering::{Agglomerative, ClusteringAlgorithm, Linkage},
     group::Group,
     point::Point,
-    segmentation::Segment,
+    segment::Segment,
 };
 use crate::next::color::DeltaE;
 

@@ -7,7 +7,7 @@ use crate::next::{
         nearest::nearest,
         point::Point,
         position::Position,
-        segmentation::{Segmenter, segments::SegmentId},
+        segmentation::{SegmentId, Segmenter},
     },
     image::{ImageBuf, Size},
     math::DistanceMetric,
