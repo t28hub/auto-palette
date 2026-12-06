@@ -175,7 +175,7 @@ mod tests {
         let actual = Agglomerative::new(Linkage::Centroid, threshold).unwrap();
 
         // Assert
-        assert!(matches!(actual.linkage, Linkage::Centroid));
+        assert_eq!(actual.linkage, Linkage::Centroid);
         assert_eq!(actual.threshold, threshold);
     }
 

@@ -207,7 +207,7 @@ mod tests {
         let chroma = to_oklch(actual).c;
         let mapped = Color::from_linear_rgb(LinearRgb::from(actual));
         let expected = Color::from_oklab(Oklab::from(Oklch::new(origin.l, chroma, origin.h)));
-        assert!(DeltaE::Ok.difference(mapped, expected) < 0.02);
+        assert_approx_eq!(DeltaE::Ok.difference(mapped, expected), 0.0, 0.02);
     }
 
     #[test]
@@ -216,6 +216,6 @@ mod tests {
         let actual = GamutMapping::Css.map(FAR_OUTSIDE);
 
         // Assert
-        assert!(to_oklch(actual).c > 0.1);
+        assert_approx_eq!(to_oklch(actual).c, 0.210_391);
     }
 }

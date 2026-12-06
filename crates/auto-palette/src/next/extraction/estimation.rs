@@ -173,7 +173,10 @@ mod tests {
     use rstest::rstest;
 
     use super::*;
-    use crate::next::extraction::test_helpers::{color, gray};
+    use crate::{
+        assert_approx_eq,
+        next::extraction::test_helpers::{color, gray},
+    };
 
     #[test]
     fn test_new_accepts_scale() {
@@ -230,7 +233,7 @@ mod tests {
         let actual = Estimation::default().estimate(&pixels).unwrap();
 
         // Assert
-        assert!(actual.to_oklab().l < 0.01);
+        assert_approx_eq!(actual.to_oklab().l, 0.003_631);
     }
 
     #[test]
@@ -270,7 +273,7 @@ mod tests {
         let actual = Biweight::default().reweight(&pixels, gray(0.03));
 
         // Assert
-        assert!(actual.to_oklab().l > 0.02);
+        assert_approx_eq!(actual.to_oklab().l, 0.025_077);
     }
 
     #[test]
