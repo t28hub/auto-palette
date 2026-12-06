@@ -3,12 +3,12 @@ use std::num::NonZeroU32;
 use super::{cluster::Cluster, initialization::Initialization, lloyd::Lloyd};
 use crate::next::extraction::point::Point;
 
-/// K-means, which picks initial centers and then moves them with Lloyd's algorithm.
+/// K-means, which selects initial centers and then moves them with Lloyd's algorithm.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct KMeans {
     /// The number of clusters to aim for.
     count: NonZeroU32,
-    /// The method that picks the initial centers.
+    /// The method that selects the initial centers.
     initialization: Initialization,
     /// The algorithm that moves the centers until they settle.
     lloyd: Lloyd,
@@ -19,7 +19,7 @@ impl KMeans {
     ///
     /// # Arguments
     /// * `count` - The number of clusters to aim for.
-    /// * `initialization` - The method that picks the initial centers.
+    /// * `initialization` - The method that selects the initial centers.
     /// * `lloyd` - The algorithm that moves the centers until they settle.
     ///
     /// # Returns
@@ -59,7 +59,7 @@ impl KMeans {
         }
         let count = self.count.get() as usize;
         // Weightless points never become centers.
-        let mut centers = self.initialization.centers(points, count);
+        let mut centers = self.initialization.initialize(points, count);
         let assigned = self.lloyd.move_centers(points, &mut centers);
         group(points, &assigned, centers.len())
     }

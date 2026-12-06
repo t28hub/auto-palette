@@ -42,7 +42,7 @@ impl<const N: usize> Assignment<N> for Hamerly {
         assigned: &mut [usize],
     ) -> Vec<Centroid<N>> {
         self.loosen(moves, assigned);
-        let separations = separations(centers);
+        let separations = find_separations(centers);
         let mut centroids = vec![Centroid::default(); centers.len()];
         for ((&point, center), bounds) in points.iter().zip(assigned).zip(&mut self.bounds) {
             if point.is_weightless() {
@@ -113,14 +113,14 @@ impl Bounds {
     }
 }
 
-/// Measures the distance from each center to its nearest other center.
+/// Finds the distance from each center to its nearest other center.
 ///
 /// # Arguments
 /// * `centers` - The centers.
 ///
 /// # Returns
 /// The distance for each center, infinite if there is one center.
-fn separations<const N: usize>(centers: &[Point<N>]) -> Vec<f64> {
+fn find_separations<const N: usize>(centers: &[Point<N>]) -> Vec<f64> {
     centers
         .iter()
         .enumerate()
@@ -370,9 +370,9 @@ mod tests {
     }
 
     #[test]
-    fn test_separations() {
+    fn test_find_separations() {
         // Act
-        let actual = separations(&[0.0, 0.2, 1.0].map(gray).map(point));
+        let actual = find_separations(&[0.0, 0.2, 1.0].map(gray).map(point));
 
         // Assert
         assert_approx_eq!(actual[0], 0.2);
@@ -381,9 +381,9 @@ mod tests {
     }
 
     #[test]
-    fn test_separations_one_center() {
+    fn test_find_separations_one_center() {
         // Act
-        let actual = separations(&[point(BLACK)]);
+        let actual = find_separations(&[point(BLACK)]);
 
         // Assert
         assert_eq!(actual, [f64::INFINITY]);
