@@ -4,7 +4,7 @@ use crate::next::{
     math::DistanceMetric,
 };
 
-/// A method that picks the initial centers of k-means.
+/// A method that selects the initial centers of k-means.
 #[derive(Debug, Clone, Copy)]
 pub(crate) enum Initialization {
     /// Greedy k-means++, which draws centers at random, favoring those far from the previous ones.
@@ -27,15 +27,15 @@ impl Initialization {
     /// The default seed for [`Self::PlusPlus`].
     const DEFAULT_SEED: u64 = 0;
 
-    /// Picks the initial centers.
+    /// Selects the initial centers.
     ///
     /// # Arguments
     /// * `points` - The points, with at least one of positive weight.
-    /// * `count` - The number of centers to pick.
+    /// * `count` - The number of centers to select.
     ///
     /// # Returns
     /// Up to `count` centers, fewer if every point already sits on a center.
-    pub(super) fn centers<const N: usize>(
+    pub(super) fn initialize<const N: usize>(
         self,
         points: &[Point<N>],
         count: usize,
@@ -55,11 +55,11 @@ impl Default for Initialization {
     }
 }
 
-/// Picks the initial centers with greedy k-means++ ([`Initialization::PlusPlus`]).
+/// Selects the initial centers with greedy k-means++ ([`Initialization::PlusPlus`]).
 ///
 /// # Arguments
 /// * `points` - The points, with at least one of positive weight.
-/// * `count` - The number of centers to pick.
+/// * `count` - The number of centers to select.
 /// * `random` - The random number generator.
 ///
 /// # Returns
@@ -69,16 +69,16 @@ fn plus_plus<const N: usize>(
     count: usize,
     random: &mut SplitMix64,
 ) -> Vec<Point<N>> {
-    let weights = cumulative(points.iter().map(|point| point.weight()));
-    let first = draw(&weights, random);
+    let totals = accumulate_weights(points.iter().map(|point| point.weight()));
+    let first = draw(&totals, random);
     let mut centers = vec![points[first]];
     let mut distances = vec![f64::INFINITY; points.len()];
     shrink(&mut distances, points, centers[0]);
     let log_count = (count as f64).ln() as usize;
     let candidates = 2 + log_count;
     while centers.len() < count {
-        let weights = cumulative(distances.iter().copied());
-        if weights.last() == Some(&0.0) {
+        let totals = accumulate_weights(distances.iter().copied());
+        if totals.last() == Some(&0.0) {
             break;
         }
         let potential = |candidate: Point<N>| -> f64 {
@@ -89,7 +89,7 @@ fn plus_plus<const N: usize>(
                 .sum()
         };
         let (_, best) = (0..candidates)
-            .map(|_| points[draw(&weights, random)])
+            .map(|_| points[draw(&totals, random)])
             .map(|candidate| (potential(candidate), candidate))
             .min_by(|a, b| a.0.total_cmp(&b.0))
             .expect("there are at least two candidates");
@@ -99,11 +99,11 @@ fn plus_plus<const N: usize>(
     centers
 }
 
-/// Picks the initial centers farthest first ([`Initialization::Farthest`]).
+/// Selects the initial centers farthest first ([`Initialization::Farthest`]).
 ///
 /// # Arguments
 /// * `points` - The points, with at least one of positive weight.
-/// * `count` - The number of centers to pick.
+/// * `count` - The number of centers to select.
 ///
 /// # Returns
 /// Up to `count` centers, fewer if every point already sits on a center.
@@ -160,14 +160,14 @@ fn nearest_distance<const N: usize>(distance: f64, point: Point<N>, center: Poin
     distance.min(weighted)
 }
 
-/// Computes the running totals of weights.
+/// Accumulates weights into running totals.
 ///
 /// # Arguments
 /// * `weights` - The weights, zero or more each.
 ///
 /// # Returns
 /// The sum of the weights up to and including each index.
-fn cumulative(weights: impl IntoIterator<Item = f64>) -> Vec<f64> {
+fn accumulate_weights(weights: impl IntoIterator<Item = f64>) -> Vec<f64> {
     weights
         .into_iter()
         .scan(0.0, |total, weight| {
@@ -180,16 +180,16 @@ fn cumulative(weights: impl IntoIterator<Item = f64>) -> Vec<f64> {
 /// Draws an index with probability proportional to its weight.
 ///
 /// # Arguments
-/// * `cumulative` - The running totals of the weights, with a positive last total.
+/// * `totals` - The running totals of the weights, with a positive last total.
 /// * `random` - The random number generator.
 ///
 /// # Returns
 /// The index drawn, less than the number of weights.
-fn draw(cumulative: &[f64], random: &mut SplitMix64) -> usize {
-    let target = random.next_f64() * cumulative[cumulative.len() - 1];
-    cumulative
+fn draw(totals: &[f64], random: &mut SplitMix64) -> usize {
+    let target = random.next_f64() * totals[totals.len() - 1];
+    totals
         .partition_point(|&total| total <= target)
-        .min(cumulative.len() - 1)
+        .min(totals.len() - 1)
 }
 
 #[cfg(test)]
@@ -209,11 +209,11 @@ mod tests {
     }
 
     #[test]
-    fn test_centers_depend_on_seed() {
+    fn test_initialize_depends_on_seed() {
         // Arrange: a gradient, so the initial centers depend on the random draws.
         let points = row(gradient::<16>(), 0.0);
-        let pick_lightnesses = |seed| -> Vec<f64> {
-            let centers = Initialization::PlusPlus { seed }.centers(&points, 4);
+        let select_lightnesses = |seed| -> Vec<f64> {
+            let centers = Initialization::PlusPlus { seed }.initialize(&points, 4);
             centers
                 .iter()
                 .map(|center| {
@@ -224,8 +224,8 @@ mod tests {
         };
 
         // Act
-        let first = pick_lightnesses(0);
-        let second = pick_lightnesses(1);
+        let first = select_lightnesses(0);
+        let second = select_lightnesses(1);
 
         // Assert
         assert_ne!(first, second);
@@ -295,9 +295,9 @@ mod tests {
     }
 
     #[test]
-    fn test_cumulative() {
+    fn test_accumulate_weights() {
         // Act
-        let actual = cumulative([1.0, 0.0, 2.0]);
+        let actual = accumulate_weights([1.0, 0.0, 2.0]);
 
         // Assert
         assert_eq!(actual, [1.0, 1.0, 3.0]);
@@ -306,11 +306,11 @@ mod tests {
     #[test]
     fn test_draw_skips_zero_weights() {
         // Arrange: only the middle index has weight.
-        let weights = [0.0, 1.0, 1.0];
+        let totals = [0.0, 1.0, 1.0];
         let mut random = SplitMix64::new(0);
 
         // Act
-        let actual: Vec<usize> = (0..10).map(|_| draw(&weights, &mut random)).collect();
+        let actual: Vec<usize> = (0..10).map(|_| draw(&totals, &mut random)).collect();
 
         // Assert
         assert_eq!(actual, [1; 10]);
