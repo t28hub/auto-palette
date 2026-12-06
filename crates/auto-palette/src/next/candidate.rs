@@ -1,4 +1,4 @@
-use crate::next::color::Color;
+use crate::next::{color::Color, extraction::Group, image::Scaling};
 
 /// A color extracted from an image, with where it is and how much of the image it covers.
 #[derive(Debug, Clone, Copy)]
@@ -37,6 +37,20 @@ impl Candidate {
             weight,
             saliency,
         }
+    }
+
+    /// Places a group of a prepared image in the original image.
+    ///
+    /// # Arguments
+    /// * `group` - The group, with its anchor in the prepared image and its weight in original pixels.
+    /// * `scaling` - How the original image was scaled down into the prepared image.
+    ///
+    /// # Returns
+    /// A candidate of the group at the original pixel at the center of the cell of its anchor.
+    pub(crate) fn of_group(group: Group, scaling: Scaling) -> Self {
+        let (column, row) = group.anchor();
+        let position = scaling.locate_center(column, row);
+        Self::new(group.color(), position, group.weight(), group.saliency())
     }
 
     /// Returns the color.
@@ -79,6 +93,7 @@ impl Candidate {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::next::image::Size;
 
     #[test]
     fn test_new() {
@@ -90,5 +105,33 @@ mod tests {
         assert_eq!(actual.position(), (3, 4));
         assert_eq!(actual.weight(), 12.5);
         assert_eq!(actual.saliency(), 0.5);
+    }
+
+    #[test]
+    fn test_of_group_keeps_color_weight_and_saliency() {
+        // Arrange: the weight already counts original pixels.
+        let group = Group::new(Color::BLACK, (3, 1), 6.0, 0.75);
+        let scaling = Scaling::new(Size::new(8, 4), Size::new(4, 2));
+
+        // Act
+        let actual = Candidate::of_group(group, scaling);
+
+        // Assert
+        assert_eq!(actual.color().to_oklab().l, 0.0);
+        assert_eq!(actual.weight(), 6.0);
+        assert_eq!(actual.saliency(), 0.75);
+    }
+
+    #[test]
+    fn test_of_group_places_anchor_at_center_of_cell() {
+        // Arrange: the anchor (3, 1) covers the original pixels (6..8, 2..4).
+        let group = Group::new(Color::BLACK, (3, 1), 1.0, 0.5);
+        let scaling = Scaling::new(Size::new(8, 4), Size::new(4, 2));
+
+        // Act
+        let actual = Candidate::of_group(group, scaling);
+
+        // Assert
+        assert_eq!(actual.position(), (7, 3));
     }
 }

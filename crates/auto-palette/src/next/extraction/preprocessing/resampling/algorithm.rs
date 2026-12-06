@@ -2,7 +2,7 @@ use super::{area::AreaAverage, nearest::NearestNeighbor};
 use crate::next::{
     ImageRef,
     color::{AlphaColor, LinearRgb},
-    image::{ImageBuf, Size},
+    image::{ImageBuf, Scaling},
 };
 
 /// An algorithm that scales an image to a given size.
@@ -10,15 +10,15 @@ use crate::next::{
 /// Implementations read pixels with [`ImageRef::pixel_rows`] or [`ImageRef::pixel`] and convert
 /// them into [`AlphaColor<LinearRgb>`], so they only work on linear values.
 pub(crate) trait Resampler {
-    /// Scales `image` to `size`.
+    /// Scales `image` down along the cells of `scaling`.
     ///
     /// # Arguments
     /// * `image` - The image to scale, with at least one pixel.
-    /// * `size` - The size of the scaled image, with at least one pixel.
+    /// * `scaling` - How to scale `image`, with at least one scaled pixel.
     ///
     /// # Returns
-    /// The scaled image in linear RGB.
-    fn resample(&self, image: &ImageRef<'_>, size: Size) -> ImageBuf<AlphaColor<LinearRgb>>;
+    /// The scaled image in linear RGB, one pixel for each cell.
+    fn resample(&self, image: &ImageRef<'_>, scaling: Scaling) -> ImageBuf<AlphaColor<LinearRgb>>;
 }
 
 /// The resampling algorithm to use.
@@ -39,10 +39,10 @@ pub(crate) enum ResamplingAlgorithm {
 }
 
 impl Resampler for ResamplingAlgorithm {
-    fn resample(&self, image: &ImageRef<'_>, size: Size) -> ImageBuf<AlphaColor<LinearRgb>> {
+    fn resample(&self, image: &ImageRef<'_>, scaling: Scaling) -> ImageBuf<AlphaColor<LinearRgb>> {
         match self {
-            Self::Area => AreaAverage.resample(image, size),
-            Self::Nearest => NearestNeighbor.resample(image, size),
+            Self::Area => AreaAverage.resample(image, scaling),
+            Self::Nearest => NearestNeighbor.resample(image, scaling),
         }
     }
 }
@@ -52,7 +52,7 @@ mod tests {
     use rstest::rstest;
 
     use super::*;
-    use crate::next::PixelFormat;
+    use crate::next::{PixelFormat, image::Size};
 
     #[rstest]
     #[case::area(ResamplingAlgorithm::Area)]
@@ -63,7 +63,8 @@ mod tests {
         let image = ImageRef::new(&pixels, 4, 4, PixelFormat::Luma8).unwrap();
 
         // Act
-        let actual = resampling.resample(&image, Size::new(2, 2));
+        let scaling = Scaling::new(image.size(), Size::new(2, 2));
+        let actual = resampling.resample(&image, scaling);
 
         // Assert
         let white = AlphaColor::opaque(LinearRgb::new(1.0, 1.0, 1.0));

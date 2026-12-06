@@ -1,0 +1,272 @@
+use std::{num::NonZeroU32, ops::Range};
+
+use super::Size;
+
+/// How an image is scaled down, as the cell of original pixels that each scaled pixel stands for.
+///
+/// The cells split each side into runs of whole pixels, so every original pixel falls in exactly
+/// one cell. Scaling the pixels, weighing them, and placing them back in the original image all
+/// follow the same cells.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Scaling {
+    /// The size of the original image.
+    original: Size,
+    /// The size of the scaled image, at most `original` along each side.
+    scaled: Size,
+}
+
+impl Scaling {
+    /// Creates a scaling between two sizes.
+    ///
+    /// # Arguments
+    /// * `original` - The size of the original image.
+    /// * `scaled` - The size of the scaled image, at most `original` along each side.
+    ///
+    /// # Returns
+    /// The scaling from `original` to `scaled`.
+    #[inline]
+    pub(crate) const fn new(original: Size, scaled: Size) -> Self {
+        Self { original, scaled }
+    }
+
+    /// Scales an image down to fit in a number of pixels, keeping its aspect ratio.
+    ///
+    /// # Arguments
+    /// * `original` - The size of the original image.
+    /// * `max_pixels` - The largest number of scaled pixels.
+    ///
+    /// # Returns
+    /// The scaling of `original`, the same size if it already fits.
+    pub(crate) fn fit(original: Size, max_pixels: NonZeroU32) -> Self {
+        let scaled = original.fit(max_pixels);
+        Self::new(original, scaled)
+    }
+
+    /// Returns the size of the original image.
+    ///
+    /// # Returns
+    /// The size of the image that is scaled down.
+    #[inline]
+    pub(crate) const fn original_size(self) -> Size {
+        self.original
+    }
+
+    /// Returns the size of the scaled image.
+    ///
+    /// # Returns
+    /// The size, at most the original size along each side.
+    #[inline]
+    pub(crate) const fn scaled_size(self) -> Size {
+        self.scaled
+    }
+
+    /// Locates the original columns in the cell of a scaled column.
+    ///
+    /// # Arguments
+    /// * `column` - The scaled column.
+    ///
+    /// # Returns
+    /// The original columns, at least one.
+    pub(crate) fn locate_columns(self, column: u32) -> Range<u32> {
+        locate_cell(column, self.scaled.width, self.original.width)
+    }
+
+    /// Locates the original rows in the cell of a scaled row.
+    ///
+    /// # Arguments
+    /// * `row` - The scaled row.
+    ///
+    /// # Returns
+    /// The original rows, at least one.
+    pub(crate) fn locate_rows(self, row: u32) -> Range<u32> {
+        locate_cell(row, self.scaled.height, self.original.height)
+    }
+
+    /// Counts the original pixels that one scaled pixel stands for.
+    ///
+    /// # Arguments
+    /// * `column` - The column of the scaled pixel.
+    /// * `row` - The row of the scaled pixel.
+    ///
+    /// # Returns
+    /// The number of original pixels in the cell, at least one.
+    pub(crate) fn count_pixels(self, column: u32, row: u32) -> u64 {
+        let columns = self.locate_columns(column);
+        let rows = self.locate_rows(row);
+        columns.len() as u64 * rows.len() as u64
+    }
+
+    /// Locates the original pixel at the center of the cell of one scaled pixel.
+    ///
+    /// # Arguments
+    /// * `column` - The column of the scaled pixel.
+    /// * `row` - The row of the scaled pixel.
+    ///
+    /// # Returns
+    /// The column and row of the original pixel.
+    pub(crate) fn locate_center(self, column: u32, row: u32) -> (u32, u32) {
+        let x = locate_middle(self.locate_columns(column));
+        let y = locate_middle(self.locate_rows(row));
+        (x, y)
+    }
+}
+
+/// Locates the original pixels that fall in one scaled pixel along one side.
+///
+/// # Arguments
+/// * `index` - The scaled index.
+/// * `scaled` - The number of scaled pixels along the side, at least one.
+/// * `original` - The number of original pixels along the same side, at least `scaled`.
+///
+/// # Returns
+/// The original indices of the cell, at least one.
+fn locate_cell(index: u32, scaled: u32, original: u32) -> Range<u32> {
+    let (scaled, original) = (u64::from(scaled), u64::from(original));
+    // The first original index that falls in `index` or a later scaled index.
+    let locate_start = |index: u64| (index * original).div_ceil(scaled) as u32;
+    locate_start(u64::from(index))..locate_start(u64::from(index) + 1)
+}
+
+/// Locates the middle index of a cell along one side.
+///
+/// # Arguments
+/// * `cell` - The original indices of the cell, at least one.
+///
+/// # Returns
+/// The middle index, the later one of an even number.
+fn locate_middle(cell: Range<u32>) -> u32 {
+    cell.start + (cell.end - cell.start) / 2
+}
+
+#[cfg(test)]
+mod tests {
+    use rstest::rstest;
+
+    use super::*;
+
+    #[test]
+    fn test_fit() {
+        // Act
+        let actual = Scaling::fit(Size::new(60, 40), NonZeroU32::new(8).unwrap());
+
+        // Assert
+        assert_eq!(actual.scaled_size(), Size::new(3, 2));
+    }
+
+    #[test]
+    fn test_original_size() {
+        // Arrange
+        let scaling = Scaling::new(Size::new(4, 2), Size::new(2, 1));
+
+        // Act
+        let actual = scaling.original_size();
+
+        // Assert
+        assert_eq!(actual, Size::new(4, 2));
+    }
+
+    #[test]
+    fn test_scaled_size() {
+        // Arrange
+        let scaling = Scaling::new(Size::new(4, 2), Size::new(2, 1));
+
+        // Act
+        let actual = scaling.scaled_size();
+
+        // Assert
+        assert_eq!(actual, Size::new(2, 1));
+    }
+
+    #[test]
+    fn test_locate_columns() {
+        // Arrange: 5 into 2 puts the original columns 3 and 4 in the scaled column 1.
+        let scaling = Scaling::new(Size::new(5, 1), Size::new(2, 1));
+
+        // Act
+        let actual = scaling.locate_columns(1);
+
+        // Assert
+        assert_eq!(actual, 3..5);
+    }
+
+    #[test]
+    fn test_locate_rows() {
+        // Arrange: 5 into 2 puts the original rows 0 to 2 in the scaled row 0.
+        let scaling = Scaling::new(Size::new(1, 5), Size::new(1, 2));
+
+        // Act
+        let actual = scaling.locate_rows(0);
+
+        // Assert
+        assert_eq!(actual, 0..3);
+    }
+
+    #[rstest]
+    #[case::same_size(Size::new(2, 2), (1, 1), 1)]
+    #[case::two_columns(Size::new(3, 2), (0, 0), 2)]
+    #[case::one_column(Size::new(3, 2), (1, 0), 1)]
+    #[case::two_columns_and_rows(Size::new(3, 3), (0, 0), 4)]
+    fn test_count_pixels(#[case] original: Size, #[case] pixel: (u32, u32), #[case] expected: u64) {
+        // Arrange: 2x2 scaled pixels.
+        let scaling = Scaling::new(original, Size::new(2, 2));
+        let (column, row) = pixel;
+
+        // Act
+        let actual = scaling.count_pixels(column, row);
+
+        // Assert
+        assert_eq!(actual, expected);
+    }
+
+    #[test]
+    fn test_locate_center() {
+        // Arrange: the scaled pixel (1, 0) covers the original columns 2..4 and rows 0..2.
+        let scaling = Scaling::new(Size::new(4, 4), Size::new(2, 2));
+
+        // Act
+        let actual = scaling.locate_center(1, 0);
+
+        // Assert
+        assert_eq!(actual, (3, 1));
+    }
+
+    #[rstest]
+    #[case::same_size(1, 4, 4, 1..2)]
+    #[case::four_into_two(1, 2, 4, 2..4)]
+    #[case::five_into_two_first(0, 2, 5, 0..3)]
+    #[case::five_into_two_second(1, 2, 5, 3..5)]
+    #[case::one_more_original(1, 256, 257, 2..3)]
+    fn test_locate_cell(
+        #[case] index: u32,
+        #[case] scaled: u32,
+        #[case] original: u32,
+        #[case] expected: Range<u32>,
+    ) {
+        // Act
+        let actual = locate_cell(index, scaled, original);
+
+        // Assert
+        assert_eq!(actual, expected);
+    }
+
+    #[test]
+    fn test_locate_cell_covers_every_original_once() {
+        // Act
+        let actual: Vec<u32> = (0..3).flat_map(|index| locate_cell(index, 3, 7)).collect();
+
+        // Assert
+        assert_eq!(actual, (0..7).collect::<Vec<u32>>());
+    }
+
+    #[rstest]
+    #[case::one(2..3, 2)]
+    #[case::odd(0..3, 1)]
+    #[case::even(2..4, 3)]
+    fn test_locate_middle(#[case] cell: Range<u32>, #[case] expected: u32) {
+        // Act
+        let actual = locate_middle(cell);
+
+        // Assert
+        assert_eq!(actual, expected);
+    }
+}
