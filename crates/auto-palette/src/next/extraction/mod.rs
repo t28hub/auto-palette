@@ -8,8 +8,8 @@
 //! 4. [`Extractor`] places each group in the original image as a
 //!    [`Candidate`](crate::next::candidate::Candidate).
 //!
-//! Every stage before the last works in the prepared image. A candidate has its position and weight
-//! in the pixels of the original image.
+//! Every stage before the last works in the prepared image, but weighs each prepared pixel by the
+//! original pixels it stands for. The last stage places each candidate at an original pixel.
 
 mod cell;
 mod centroid;

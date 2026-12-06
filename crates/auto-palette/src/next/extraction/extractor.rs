@@ -1,5 +1,5 @@
 use super::{
-    cell::find_center,
+    cell::Cells,
     estimation::Estimation,
     group::Group,
     grouping::Grouping,
@@ -11,7 +11,7 @@ use crate::next::{
     ImageRef,
     candidate::Candidate,
     color::{AlphaColor, Color},
-    image::{ImageBuf, Size},
+    image::ImageBuf,
 };
 
 /// Extracts the prominent colors of an image.
@@ -39,25 +39,27 @@ impl Extractor {
     /// The candidates of `image` in a fixed order, none if `image` has no opaque pixels.
     pub(crate) fn extract(&self, image: &ImageRef<'_>) -> Vec<Candidate> {
         let prepared = self.preprocessor.preprocess(image);
-        let segments = self.split_into_segments(&prepared);
+        let cells = Cells::new(image.size(), prepared.size());
+        let segments = self.split_into_segments(&prepared, cells);
         let scores = self.saliency.score(segments.segments());
         let groups = self.grouping.group(segments.segments(), &scores);
-        place_in_original(&groups, image.size(), prepared.size())
+        place_in_original(&groups, cells)
     }
 
     /// Splits a prepared image into segments and summarizes each.
     ///
     /// # Arguments
     /// * `image` - The prepared image.
+    /// * `cells` - The cells of original pixels that the pixels of `image` stand for.
     ///
     /// # Returns
     /// The segments of `image`, or no segments if `image` has no opaque pixels.
-    fn split_into_segments(&self, image: &ImageBuf<AlphaColor<Color>>) -> Segments {
+    fn split_into_segments(&self, image: &ImageBuf<AlphaColor<Color>>, cells: Cells) -> Segments {
         if image.pixels().iter().all(AlphaColor::is_transparent) {
             return Segments::default();
         }
         let labels = self.segmentation.label(image);
-        Segments::of_labels(image, &labels, self.estimation)
+        Segments::of_labels(image, cells, &labels, self.estimation)
     }
 }
 
@@ -65,24 +67,18 @@ impl Extractor {
 ///
 /// # Arguments
 /// * `groups` - The groups of the prepared image.
-/// * `original` - The size of the original image.
-/// * `prepared` - The size of the prepared image.
+/// * `cells` - The cells of original pixels that the pixels of the prepared image stand for.
 ///
 /// # Returns
-/// One candidate for each group, in the same order, in the pixels of the original image.
-fn place_in_original(groups: &[Group], original: Size, prepared: Size) -> Vec<Candidate> {
-    let pixels_per_weight = original.pixel_count() as f64 / prepared.pixel_count() as f64;
+/// One candidate for each group, in the same order, at the original pixel at the center of the
+/// cell of its anchor.
+fn place_in_original(groups: &[Group], cells: Cells) -> Vec<Candidate> {
     groups
         .iter()
         .map(|group| {
-            // The original pixel at the center of the cell of the anchor.
             let (column, row) = group.anchor();
-            let position = (
-                find_center(column, prepared.width, original.width),
-                find_center(row, prepared.height, original.height),
-            );
-            let weight = group.weight() * pixels_per_weight;
-            Candidate::new(group.color(), position, weight, group.saliency())
+            let position = cells.find_center(column, row);
+            Candidate::new(group.color(), position, group.weight(), group.saliency())
         })
         .collect()
 }
@@ -90,7 +86,22 @@ fn place_in_original(groups: &[Group], original: Size, prepared: Size) -> Vec<Ca
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::next::extraction::test_helpers::{BLACK, WHITE};
+    use crate::next::{
+        extraction::test_helpers::{BLACK, WHITE},
+        image::Size,
+    };
+
+    /// Splits an image that was not scaled down into segments.
+    ///
+    /// # Arguments
+    /// * `image` - The image, the same size as the original.
+    ///
+    /// # Returns
+    /// The segments of `image`.
+    fn split_unscaled(image: &ImageBuf<AlphaColor<Color>>) -> Segments {
+        let cells = Cells::new(image.size(), image.size());
+        Extractor::default().split_into_segments(image, cells)
+    }
 
     #[test]
     fn test_split_into_segments_single_pixel() {
@@ -98,7 +109,7 @@ mod tests {
         let image = ImageBuf::new(Size::new(1, 1), vec![AlphaColor::opaque(Color::BLACK)]);
 
         // Act
-        let actual = Extractor::default().split_into_segments(&image);
+        let actual = split_unscaled(&image);
 
         // Assert
         assert_eq!(actual.segments().len(), 1);
@@ -113,7 +124,7 @@ mod tests {
         );
 
         // Act
-        let actual = Extractor::default().split_into_segments(&image);
+        let actual = split_unscaled(&image);
 
         // Assert
         assert_eq!(actual.segments().len(), 2);
@@ -131,7 +142,7 @@ mod tests {
         );
 
         // Act
-        let actual = Extractor::default().split_into_segments(&image);
+        let actual = split_unscaled(&image);
 
         // Assert
         assert_eq!(actual.segments().len(), 1);
@@ -146,7 +157,7 @@ mod tests {
         );
 
         // Act
-        let actual = Extractor::default().split_into_segments(&image);
+        let actual = split_unscaled(&image);
 
         // Assert
         assert!(actual.segments().is_empty());
@@ -158,7 +169,7 @@ mod tests {
         let image = ImageBuf::new(Size::new(0, 0), Vec::new());
 
         // Act
-        let actual = Extractor::default().split_into_segments(&image);
+        let actual = split_unscaled(&image);
 
         // Assert
         assert!(actual.segments().is_empty());
@@ -217,28 +228,16 @@ mod tests {
     }
 
     #[test]
-    fn test_place_in_original_scales_weight_to_original() {
-        // Arrange: each prepared pixel stands for 4 original pixels.
+    fn test_place_in_original_keeps_color_weight_and_saliency() {
+        // Arrange: the weights already count original pixels.
         let groups = black_and_white();
 
         // Act
-        let actual = place_in_original(&groups, Size::new(8, 4), Size::new(4, 2));
-
-        // Assert
-        let weights: Vec<f64> = actual.iter().map(|candidate| candidate.weight()).collect();
-        assert_eq!(weights, [8.0, 24.0]);
-    }
-
-    #[test]
-    fn test_place_in_original_keeps_color_and_saliency() {
-        // Arrange
-        let groups = black_and_white();
-
-        // Act
-        let actual = place_in_original(&groups, Size::new(8, 4), Size::new(4, 2));
+        let actual = place_in_original(&groups, Cells::new(Size::new(8, 4), Size::new(4, 2)));
 
         // Assert
         assert_eq!(actual[1].color().to_hex_string(), "#ffffff");
+        assert_eq!(actual[1].weight(), 6.0);
         assert_eq!(actual[1].saliency(), 0.75);
     }
 
@@ -248,7 +247,7 @@ mod tests {
         let groups = black_and_white();
 
         // Act
-        let actual = place_in_original(&groups, Size::new(8, 4), Size::new(4, 2));
+        let actual = place_in_original(&groups, Cells::new(Size::new(8, 4), Size::new(4, 2)));
 
         // Assert
         let positions: Vec<(u32, u32)> = actual
@@ -264,7 +263,7 @@ mod tests {
         let groups = [Group::new(WHITE, (1, 0), 1.0, 0.5)];
 
         // Act
-        let actual = place_in_original(&groups, Size::new(5, 1), Size::new(4, 1));
+        let actual = place_in_original(&groups, Cells::new(Size::new(5, 1), Size::new(4, 1)));
 
         // Assert
         assert_eq!(actual[0].position(), (2, 0));
@@ -276,7 +275,7 @@ mod tests {
         let groups = black_and_white();
 
         // Act
-        let actual = place_in_original(&groups, Size::new(4, 2), Size::new(4, 2));
+        let actual = place_in_original(&groups, Cells::new(Size::new(4, 2), Size::new(4, 2)));
 
         // Assert
         let positions: Vec<(u32, u32)> = actual
