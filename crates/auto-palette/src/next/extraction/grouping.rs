@@ -138,7 +138,7 @@ mod tests {
         let mut farthest: f64 = 0.0;
         for &member in first {
             for &other in second {
-                let difference = DeltaE::Okr2.measure(colors[member], colors[other]);
+                let difference = DeltaE::Okr2.difference(colors[member], colors[other]);
                 farthest = farthest.max(difference);
             }
         }

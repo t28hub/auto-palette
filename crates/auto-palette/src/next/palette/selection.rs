@@ -143,7 +143,7 @@ fn assign_to_nearest(palette: &Palette, points: &[Vector<3>], chosen: &[usize]) 
         let mut nearest = 0;
         let mut smallest = f64::INFINITY;
         for (slot, &index) in chosen.iter().enumerate() {
-            let distance = DistanceMetric::Euclidean.measure(point, points[index]);
+            let distance = DistanceMetric::Euclidean.distance(point, points[index]);
             if distance < smallest {
                 smallest = distance;
                 nearest = slot;

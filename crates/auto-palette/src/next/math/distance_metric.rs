@@ -19,7 +19,7 @@ impl DistanceMetric {
     /// # Returns
     /// The distance between `a` and `b`.
     #[inline]
-    pub(crate) fn measure<const N: usize>(self, a: Vector<N>, b: Vector<N>) -> f64 {
+    pub(crate) fn distance<const N: usize>(self, a: Vector<N>, b: Vector<N>) -> f64 {
         let mut sum = 0.0;
         for i in 0..N {
             let difference = a.0[i] - b.0[i];
@@ -42,9 +42,9 @@ mod tests {
     #[rstest]
     #[case::euclidean(DistanceMetric::Euclidean, 0.5)]
     #[case::squared_euclidean(DistanceMetric::SquaredEuclidean, 0.25)]
-    fn test_measure(#[case] metric: DistanceMetric, #[case] expected: f64) {
+    fn test_distance(#[case] metric: DistanceMetric, #[case] expected: f64) {
         // Act
-        let actual = metric.measure(Vector([0.0, 0.0]), Vector([0.3, 0.4]));
+        let actual = metric.distance(Vector([0.0, 0.0]), Vector([0.3, 0.4]));
 
         // Assert
         assert_approx_eq!(actual, expected);
