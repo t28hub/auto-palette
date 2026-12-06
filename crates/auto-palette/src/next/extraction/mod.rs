@@ -17,7 +17,6 @@ mod estimation;
 mod extractor;
 mod group;
 mod grouping;
-mod nearest;
 mod point;
 mod position;
 mod preprocessing;
