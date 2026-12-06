@@ -6,7 +6,7 @@ use super::{grid::Grid, node::Node};
 use crate::next::math::{DistanceMetric, Vector};
 
 /// A formula for the distance between two clusters.
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub(crate) enum Linkage {
     /// The largest distance between their points.
     #[default]

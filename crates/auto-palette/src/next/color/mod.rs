@@ -214,7 +214,7 @@ mod tests {
         let actual = color.to_rgb();
 
         // Assert: still a green.
-        assert!(actual.g > actual.r && actual.g > actual.b);
+        assert_eq!(actual, Rgb::new(0, 194, 72));
     }
 
     #[test]
