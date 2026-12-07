@@ -5,8 +5,6 @@ mod search;
 mod selection;
 mod swatch;
 
-use std::borrow::Cow;
-
 use self::selection::Selection;
 pub use self::{builder::PaletteBuilder, query::SwatchQuery, swatch::Swatch};
 use crate::next::{Error, ImageRef, candidate::Candidate};
@@ -140,43 +138,16 @@ impl Palette {
     #[must_use]
     pub fn select_swatches(&self, query: impl Into<SwatchQuery>) -> Vec<Swatch> {
         let query = query.into();
-        let palette = self.filter(&query);
-        Selection::default().select(&palette, query.count())
-    }
-
-    /// Filters the colors that meet the conditions of a query.
-    ///
-    /// # Arguments
-    /// * `query` - The query of the colors.
-    ///
-    /// # Returns
-    /// The palette of the matching colors, with their ratios scaled to add up to 1.0, or `self` if
-    /// every color matches.
-    fn filter(&self, query: &SwatchQuery) -> Cow<'_, Self> {
-        let matching: Vec<usize> = (0..self.len())
-            .filter(|&index| query.matches(self.swatches[index].color()))
-            .collect();
-        // Keep the ratios as they are, without the rounding of scaling them by 1.0.
-        if matching.len() == self.len() {
-            return Cow::Borrowed(self);
+        let mut swatches = Vec::with_capacity(self.len());
+        let mut saliencies = Vec::with_capacity(self.len());
+        for (&swatch, &saliency) in self.swatches.iter().zip(&self.saliencies) {
+            if query.matches(swatch.color()) {
+                swatches.push(swatch);
+                saliencies.push(saliency);
+            }
         }
 
-        let total: f64 = matching
-            .iter()
-            .map(|&index| self.swatches[index].ratio())
-            .sum();
-        let mut swatches = Vec::with_capacity(matching.len());
-        let mut saliencies = Vec::with_capacity(matching.len());
-        for index in matching {
-            let swatch = self.swatches[index];
-            let ratio = swatch.ratio() / total;
-            swatches.push(Swatch::new(swatch.color(), swatch.position(), ratio));
-            saliencies.push(self.saliencies[index]);
-        }
-        Cow::Owned(Self {
-            swatches,
-            saliencies,
-        })
+        Selection::default().select(&swatches, &saliencies, query.count())
     }
 }
 
