@@ -40,7 +40,7 @@ impl<'a> Objective<'a> {
             .map(|&point| {
                 choices
                     .iter()
-                    .map(|&index| DistanceMetric::Euclidean.distance(point, points[index]))
+                    .map(|&index| point.distance(points[index], DistanceMetric::Euclidean))
                     .collect()
             })
             .collect();
