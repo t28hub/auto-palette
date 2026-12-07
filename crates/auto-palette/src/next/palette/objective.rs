@@ -1,105 +1,112 @@
-use crate::next::math::{DistanceMetric, Vector};
+use super::problem::SelectionProblem;
 
-/// The cost of picking some of the colors, lower for a better palette.
-#[derive(Debug)]
-pub(super) struct Objective<'a> {
-    /// The importance of each color, summing to 1.0.
-    importances: Vec<f64>,
-    /// The distance from each color to each choice.
-    distances: Vec<Vec<f64>>,
-    /// The indices of the colors that can be picked.
-    choices: &'a [usize],
-    /// How much the spread of the picked colors counts against their error.
-    diversity: f64,
+/// A cost of picked colors, lower for a better palette.
+#[derive(Debug, Clone, Copy)]
+pub(super) enum Objective {
+    /// The recoloring error minus the diversity ([`LinHanrahan`]).
+    LinHanrahan(LinHanrahan),
 }
 
-impl<'a> Objective<'a> {
-    /// Creates the cost of picking among some colors, with the error over every color.
+impl Default for Objective {
+    fn default() -> Self {
+        Self::LinHanrahan(LinHanrahan::default())
+    }
+}
+
+impl Objective {
+    /// Evaluates the cost of some picked points.
     ///
     /// # Arguments
-    /// * `importances` - The importance of each color.
-    /// * `points` - The embedded coordinates of each color, in the same order.
-    /// * `choices` - The indices of the colors that can be picked, at least one.
-    /// * `diversity` - How much the spread of the picked colors counts against their error.
+    /// * `problem` - The points to pick among.
+    /// * `picked` - The positions of the picked points among the candidates, at least one.
     ///
     /// # Returns
-    /// The cost of picking among `choices`.
-    pub(super) fn of_colors(
-        importances: &[f64],
-        points: &[Vector<3>],
-        choices: &'a [usize],
-        diversity: f64,
-    ) -> Self {
-        let total: f64 = importances.iter().sum();
-        let shares = importances
-            .iter()
-            .map(|importance| importance / total)
-            .collect();
-        let distances = points
-            .iter()
-            .map(|&point| {
-                choices
-                    .iter()
-                    .map(|&index| point.distance(points[index], DistanceMetric::Euclidean))
-                    .collect()
-            })
-            .collect();
+    /// The cost of `picked`, lower for a better palette.
+    pub(super) fn evaluate(&self, problem: &SelectionProblem, picked: &[usize]) -> f64 {
+        match self {
+            Self::LinHanrahan(lin_hanrahan) => lin_hanrahan.evaluate(problem, picked),
+        }
+    }
+}
+
+/// The recoloring error weighted by importance minus the diversity of the picked colors.
+///
+/// These are the two features that best predicted the color themes people picked in ["Modeling
+/// How People Extract Color Themes from Images"][paper] (Lin and Hanrahan, CHI 2013).
+///
+/// [paper]: http://vis.stanford.edu/files/2013-ColorThemes-CHI.pdf
+#[derive(Debug, Clone, Copy)]
+pub(super) struct LinHanrahan {
+    /// The coefficient of the diversity for each point after the first.
+    diversity_coefficient: f64,
+}
+
+impl Default for LinHanrahan {
+    fn default() -> Self {
+        Self::new(Self::DIVERSITY_COEFFICIENT)
+    }
+}
+
+impl LinHanrahan {
+    /// The diversity coefficient for each point after the first, 0.3 for 6 points.
+    const DIVERSITY_COEFFICIENT: f64 = 0.06;
+
+    /// Creates the objective with a diversity coefficient for each point after the first.
+    ///
+    /// # Arguments
+    /// * `diversity_coefficient` - The coefficient for each point after the first.
+    ///
+    /// # Returns
+    /// The objective with the given coefficient.
+    pub(super) const fn new(diversity_coefficient: f64) -> Self {
         Self {
-            importances: shares,
-            distances,
-            choices,
-            diversity,
+            diversity_coefficient,
         }
     }
 
-    /// Counts the colors that can be picked.
-    ///
-    /// # Returns
-    /// The number of choices.
-    pub(super) fn count_choices(&self) -> usize {
-        self.choices.len()
-    }
-
-    /// Measures the cost of some picked colors.
+    /// Evaluates the recoloring error minus the diversity of some picked points.
     ///
     /// # Arguments
-    /// * `picked` - The positions of the picked colors among the choices, at least one.
+    /// * `problem` - The points to pick among.
+    /// * `picked` - The positions of the picked points among the candidates, at least one.
     ///
     /// # Returns
-    /// The recoloring error of every color weighted by importance, minus the diversity times
-    /// the mean distance from each picked color to its nearest other.
-    pub(super) fn measure_cost(&self, picked: &[usize]) -> f64 {
-        // Each color is drawn with its nearest picked color.
-        let error: f64 = self
-            .importances
+    /// The cost of `picked`, lower for a better palette.
+    fn evaluate(&self, problem: &SelectionProblem, picked: &[usize]) -> f64 {
+        // Each point is drawn with its nearest pick.
+        let error: f64 = problem
+            .weights()
             .iter()
-            .zip(&self.distances)
-            .map(|(importance, row)| importance * find_nearest_distance(row, picked.iter()))
+            .zip(problem.distances())
+            .map(|(weight, row)| weight * find_nearest_distance(row, picked.iter()))
             .sum();
         if picked.len() < 2 {
             return error;
         }
+
+        // Each pick counts its distance to the nearest other pick.
         let spread: f64 = picked
             .iter()
             .map(|&position| {
-                let color = self.choices[position];
-                let row = &self.distances[color];
+                let point = problem.candidate(position);
+                let row = &problem.distances()[point];
                 let others = picked.iter().filter(|&&other| other != position);
                 find_nearest_distance(row, others)
             })
             .sum();
-        error - self.diversity * spread / picked.len() as f64
+        let coefficient = self.diversity_coefficient * (problem.count() - 1) as f64;
+        error - coefficient * spread / picked.len() as f64
     }
 }
 
-/// Finds the smallest distance in a row of distances to the choices.
+/// Finds the smallest distance in a row of distances to the candidates.
 ///
 /// # Arguments
-/// * `row` - The distance from one color to each choice.
-/// * `positions` - The positions of some choices.
+/// * `row` - The distance from one point to each candidate.
+/// * `positions` - The positions of some candidates.
 ///
 /// # Returns
-/// The smallest distance to those colors, infinite if there are none.
+/// The smallest distance to those candidates, infinite if there are none.
 fn find_nearest_distance<'a>(row: &[f64], positions: impl Iterator<Item = &'a usize>) -> f64 {
     let mut nearest = f64::INFINITY;
     for &position in positions {
@@ -111,7 +118,7 @@ fn find_nearest_distance<'a>(row: &[f64], positions: impl Iterator<Item = &'a us
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::assert_approx_eq;
+    use crate::{assert_approx_eq, next::math::Vector};
 
     /// Creates points on a line.
     fn points_at(xs: &[f64]) -> Vec<Vector<3>> {
@@ -119,41 +126,54 @@ mod tests {
     }
 
     #[test]
-    fn test_measure_cost_weights_error_by_importance() {
+    fn test_evaluate_weights_error_by_importance() {
         // Arrange
         let points = points_at(&[0.0, 1.0]);
-        let objective = Objective::of_colors(&[3.0, 1.0], &points, &[0, 1], 0.0);
+        let problem = SelectionProblem::of_points(&points, &[3.0, 1.0], vec![0, 1], 1);
 
         // Act
-        let actual = objective.measure_cost(&[0]);
+        let actual = LinHanrahan::new(0.0).evaluate(&problem, &[0]);
 
         // Assert: a quarter of the importance is 1.0 away.
         assert_approx_eq!(actual, 0.25);
     }
 
     #[test]
-    fn test_measure_cost_counts_every_color() {
+    fn test_evaluate_counts_every_point() {
         // Arrange
         let points = points_at(&[0.0, 1.0, 1.0]);
-        let objective = Objective::of_colors(&[2.0, 1.0, 1.0], &points, &[0, 1], 0.0);
+        let problem = SelectionProblem::of_points(&points, &[2.0, 1.0, 1.0], vec![0, 1], 1);
 
         // Act
-        let actual = objective.measure_cost(&[0]);
+        let actual = LinHanrahan::new(0.0).evaluate(&problem, &[0]);
 
         // Assert
         assert_approx_eq!(actual, 0.5);
     }
 
     #[test]
-    fn test_measure_cost_subtracts_diversity() {
+    fn test_evaluate_subtracts_diversity() {
         // Arrange
         let points = points_at(&[0.0, 1.0]);
-        let objective = Objective::of_colors(&[1.0, 1.0], &points, &[0, 1], 0.5);
+        let problem = SelectionProblem::of_points(&points, &[1.0, 1.0], vec![0, 1], 2);
 
         // Act
-        let actual = objective.measure_cost(&[0, 1]);
+        let actual = LinHanrahan::new(0.5).evaluate(&problem, &[0, 1]);
 
         // Assert: no error, and each pick is 1.0 from the other.
         assert_approx_eq!(actual, -0.5);
+    }
+
+    #[test]
+    fn test_evaluate_scales_diversity_by_count() {
+        // Arrange: picking 3 points counts the diversity twice.
+        let points = points_at(&[0.0, 1.0, 2.0]);
+        let problem = SelectionProblem::of_points(&points, &[0.0, 1.0, 1.0], vec![0, 1, 2], 3);
+
+        // Act
+        let actual = LinHanrahan::new(0.5).evaluate(&problem, &[1, 2]);
+
+        // Assert: no error, and each pick is 1.0 from the other.
+        assert_approx_eq!(actual, -1.0);
     }
 }

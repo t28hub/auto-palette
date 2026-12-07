@@ -1,5 +1,6 @@
 mod builder;
 mod objective;
+mod problem;
 mod query;
 mod search;
 mod selection;

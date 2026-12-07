@@ -1,4 +1,4 @@
-use super::{Swatch, objective::Objective, search::Search};
+use super::{Swatch, objective::Objective, problem::SelectionProblem, search::Search};
 use crate::next::{
     color::DeltaE,
     math::{DistanceMetric, Vector},
@@ -45,14 +45,14 @@ impl Selection {
 
 /// Colors that stand for the salient parts of the image and differ from each other.
 ///
-/// Minimizes the recoloring error weighted by saliency minus the diversity of the colors, the two
-/// features that best predicted the color themes people picked in ["Modeling How People Extract
-/// Color Themes from Images"](http://vis.stanford.edu/files/2013-ColorThemes-CHI.pdf) (Lin and
-/// Hanrahan, CHI 2013).
+/// Picks the colors with the lowest cost among those that matter enough. Every color then goes to
+/// its nearest pick.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Representative {
     /// The formula for the difference between colors.
     delta_e: DeltaE,
+    /// The cost of the picked colors.
+    objective: Objective,
     /// The method that finds the picks with the lowest cost.
     search: Search,
 }
@@ -61,6 +61,7 @@ impl Default for Representative {
     fn default() -> Self {
         Self {
             delta_e: DeltaE::Okr2,
+            objective: Objective::default(),
             search: Search::default(),
         }
     }
@@ -69,9 +70,6 @@ impl Default for Representative {
 impl Representative {
     /// The part of a swatch's importance that does not depend on its saliency.
     const SALIENCY_OFFSET: f64 = 0.25;
-
-    /// How much the spread of the colors counts for each color after the first, 0.3 for 6 colors.
-    const DIVERSITY_PER_COLOR: f64 = 0.06;
 
     /// The smallest importance that a swatch needs to be selected, relative to the largest.
     const ELIGIBLE_RATIO: f64 = 0.02;
@@ -109,11 +107,13 @@ impl Representative {
             return assign_to_nearest(swatches, &points, &eligible);
         }
 
-        let diversity = Self::DIVERSITY_PER_COLOR * (count - 1) as f64;
-        let objective = Objective::of_colors(&importances, &points, &eligible, diversity);
-        let picked = self.search.minimize(&objective, count);
+        let problem = SelectionProblem::of_points(&points, &importances, eligible, count);
+        let picked = self.search.minimize(&self.objective, &problem);
 
-        let chosen: Vec<usize> = picked.iter().map(|&position| eligible[position]).collect();
+        let chosen: Vec<usize> = picked
+            .iter()
+            .map(|&position| problem.candidate(position))
+            .collect();
         assign_to_nearest(swatches, &points, &chosen)
     }
 
