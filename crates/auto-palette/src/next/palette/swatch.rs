@@ -7,7 +7,7 @@ pub struct Swatch {
     color: Color,
     /// A pixel near the center of the area of the color, as (x, y) from the top left.
     position: (u32, u32),
-    /// The share of the opaque part of the image that the color stands for, from 0.0 to 1.0.
+    /// The share of the image that the color stands for, among the swatches returned together.
     ratio: f64,
 }
 
@@ -18,7 +18,8 @@ impl Swatch {
     /// * `color` - The color that stands for an area of similar colors in the image.
     /// * `position` - A pixel near the center of the area of the color, as (x, y) from the top
     ///   left.
-    /// * `ratio` - The share of the opaque part of the image that the color stands for.
+    /// * `ratio` - The share of the image that the color stands for, among the swatches returned
+    ///   together.
     ///
     /// # Returns
     /// A swatch of the given parts.
@@ -58,7 +59,8 @@ impl Swatch {
     /// Transparent pixels are ignored and not counted, and other pixels count by their opacity.
     ///
     /// # Returns
-    /// The share of the opaque part of the image, from 0.0 to 1.0.
+    /// The share from 0.0 to 1.0, with the ratios of the swatches returned together adding up to
+    /// 1.0.
     #[inline]
     #[must_use]
     pub const fn ratio(&self) -> f64 {

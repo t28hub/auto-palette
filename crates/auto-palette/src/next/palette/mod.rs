@@ -1,11 +1,14 @@
 mod builder;
 mod objective;
+mod query;
 mod search;
 mod selection;
 mod swatch;
 
+use std::borrow::Cow;
+
 use self::selection::Selection;
-pub use self::{builder::PaletteBuilder, swatch::Swatch};
+pub use self::{builder::PaletteBuilder, query::SwatchQuery, swatch::Swatch};
 use crate::next::{Error, ImageRef, candidate::Candidate};
 
 /// The colors of an image, each with where it is and how much of the image it covers.
@@ -125,21 +128,65 @@ impl Palette {
     /// differ from each other. Each picked color also stands for the colors nearest to it that were
     /// not picked, so the ratios add up to 1.0.
     ///
+    /// With conditions in a [`SwatchQuery`], picks only among the colors that meet them, and the
+    /// ratios are shares of the part of the image with those colors.
+    ///
     /// # Arguments
-    /// * `count` - The largest number of swatches, none for 0.
+    /// * `query` - The largest number of swatches, none for 0, or a [`SwatchQuery`].
     ///
     /// # Returns
-    /// The swatches, the largest ratio first, fewer than `count` if fewer colors matter enough.
+    /// The swatches, the largest ratio first, fewer than the count if fewer colors matter enough,
+    /// and none if no color meets the conditions.
     #[must_use]
-    pub fn select_swatches(&self, count: usize) -> Vec<Swatch> {
-        Selection::default().select(self, count)
+    pub fn select_swatches(&self, query: impl Into<SwatchQuery>) -> Vec<Swatch> {
+        let query = query.into();
+        let palette = self.filter(&query);
+        Selection::default().select(&palette, query.count())
+    }
+
+    /// Filters the colors that meet the conditions of a query.
+    ///
+    /// # Arguments
+    /// * `query` - The query of the colors.
+    ///
+    /// # Returns
+    /// The palette of the matching colors, with their ratios scaled to add up to 1.0, or `self` if
+    /// every color matches.
+    fn filter(&self, query: &SwatchQuery) -> Cow<'_, Self> {
+        let matching: Vec<usize> = (0..self.len())
+            .filter(|&index| query.matches(self.swatches[index].color()))
+            .collect();
+        // Keep the ratios as they are, without the rounding of scaling them by 1.0.
+        if matching.len() == self.len() {
+            return Cow::Borrowed(self);
+        }
+
+        let total: f64 = matching
+            .iter()
+            .map(|&index| self.swatches[index].ratio())
+            .sum();
+        let mut swatches = Vec::with_capacity(matching.len());
+        let mut saliencies = Vec::with_capacity(matching.len());
+        for index in matching {
+            let swatch = self.swatches[index];
+            let ratio = swatch.ratio() / total;
+            swatches.push(Swatch::new(swatch.color(), swatch.position(), ratio));
+            saliencies.push(self.saliencies[index]);
+        }
+        Cow::Owned(Self {
+            swatches,
+            saliencies,
+        })
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::next::color::{Color, Oklab};
+    use crate::{
+        assert_approx_eq,
+        next::color::{Color, Oklab},
+    };
 
     /// Creates candidates of black that cover 2 pixels and white that covers 6.
     fn black_and_white() -> Vec<Candidate> {
@@ -236,6 +283,54 @@ mod tests {
 
         // Assert
         assert_eq!(actual.len(), 1);
+    }
+
+    #[test]
+    fn test_select_swatches_keeps_matching_colors() {
+        // Arrange
+        let palette = Palette::of_candidates(black_and_white());
+        let query = SwatchQuery::new(6).lightness(0.5..);
+
+        // Act
+        let actual = palette.select_swatches(query);
+
+        // Assert
+        let colors: Vec<String> = actual
+            .iter()
+            .map(|swatch| swatch.color().to_hex_string())
+            .collect();
+        assert_eq!(colors, ["#ffffff"]);
+    }
+
+    #[test]
+    fn test_select_swatches_scales_matching_ratios() {
+        // Arrange
+        let gray = Color::from_oklab(Oklab::new(0.5, 0.0, 0.0));
+        let mut candidates = black_and_white();
+        candidates.push(Candidate::new(gray, (2, 0), 2.0, 0.5));
+        let palette = Palette::of_candidates(candidates);
+        let query = SwatchQuery::new(6).lightness(0.4..);
+
+        // Act
+        let actual = palette.select_swatches(query);
+
+        // Assert
+        assert_eq!(actual.len(), 2);
+        assert_approx_eq!(actual[0].ratio(), 0.75);
+        assert_approx_eq!(actual[1].ratio(), 0.25);
+    }
+
+    #[test]
+    fn test_select_swatches_without_matching_colors() {
+        // Arrange
+        let palette = Palette::of_candidates(black_and_white());
+        let query = SwatchQuery::new(6).chroma(0.1..);
+
+        // Act
+        let actual = palette.select_swatches(query);
+
+        // Assert
+        assert_eq!(actual.len(), 0);
     }
 
     #[test]
