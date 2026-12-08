@@ -1,4 +1,4 @@
-use super::objective::Objective;
+use super::{objective::Objective, problem::SelectionProblem};
 
 /// A method that finds the picks with the lowest cost.
 #[derive(Debug, Clone, Copy)]
@@ -18,13 +18,13 @@ impl Search {
     ///
     /// # Arguments
     /// * `objective` - The cost to lower.
-    /// * `count` - The number of colors to pick, at most the number of choices.
+    /// * `problem` - The points to pick among.
     ///
     /// # Returns
-    /// The positions of the picked colors among the choices.
-    pub(super) fn minimize(&self, objective: &Objective, count: usize) -> Vec<usize> {
+    /// The positions of the picked points among the candidates.
+    pub(super) fn minimize(&self, objective: &Objective, problem: &SelectionProblem) -> Vec<usize> {
         match self {
-            Self::HillClimbing(hill_climbing) => hill_climbing.minimize(objective, count),
+            Self::HillClimbing(hill_climbing) => hill_climbing.minimize(objective, problem),
         }
     }
 }
@@ -41,35 +41,36 @@ impl HillClimbing {
     ///
     /// # Arguments
     /// * `objective` - The cost to lower.
-    /// * `count` - The number of colors to pick, at most the number of choices.
+    /// * `problem` - The points to pick among.
     ///
     /// # Returns
-    /// The positions of the picked colors among the choices.
-    fn minimize(&self, objective: &Objective, count: usize) -> Vec<usize> {
-        let picked = self.pick_greedily(objective, count);
-        self.swap_while_improving(objective, picked)
+    /// The positions of the picked points among the candidates.
+    fn minimize(&self, objective: &Objective, problem: &SelectionProblem) -> Vec<usize> {
+        let picked = self.pick_greedily(objective, problem);
+        self.swap_while_improving(objective, problem, picked)
     }
 
-    /// Picks choices one by one, each lowering the cost the most.
+    /// Picks candidates one by one, each lowering the cost the most.
     ///
     /// # Arguments
     /// * `objective` - The cost to lower.
-    /// * `count` - The number of colors to pick, at most the number of choices.
+    /// * `problem` - The points to pick among.
     ///
     /// # Returns
-    /// The positions of the picked colors among the choices, in the order picked.
-    fn pick_greedily(&self, objective: &Objective, count: usize) -> Vec<usize> {
+    /// The positions of the picked points among the candidates, in the order picked.
+    fn pick_greedily(&self, objective: &Objective, problem: &SelectionProblem) -> Vec<usize> {
+        let count = problem.count();
         let mut picked = Vec::with_capacity(count);
         for _ in 0..count {
             // A tie keeps the lowest position.
             let mut best = 0;
             let mut lowest = f64::INFINITY;
-            for position in 0..objective.count_choices() {
+            for position in 0..problem.count_candidates() {
                 if picked.contains(&position) {
                     continue;
                 }
                 picked.push(position);
-                let cost = objective.measure_cost(&picked);
+                let cost = objective.evaluate(problem, &picked);
                 picked.pop();
                 if cost < lowest {
                     lowest = cost;
@@ -81,41 +82,53 @@ impl HillClimbing {
         picked
     }
 
-    /// Swaps one picked color for another choice while a swap lowers the cost.
+    /// Swaps one picked point for another candidate while a swap lowers the cost.
     ///
     /// # Arguments
     /// * `objective` - The cost to lower.
-    /// * `picked` - The positions of the picked colors among the choices.
+    /// * `problem` - The points to pick among.
+    /// * `picked` - The positions of the picked points among the candidates.
     ///
     /// # Returns
     /// The positions after the last swap that lowered the cost.
-    fn swap_while_improving(&self, objective: &Objective, mut picked: Vec<usize>) -> Vec<usize> {
-        while let Some(swapped) = self.find_best_swap(objective, &picked) {
+    fn swap_while_improving(
+        &self,
+        objective: &Objective,
+        problem: &SelectionProblem,
+        mut picked: Vec<usize>,
+    ) -> Vec<usize> {
+        while let Some(swapped) = self.find_best_swap(objective, problem, &picked) {
             picked = swapped;
         }
         picked
     }
 
-    /// Finds the swap of one picked color for another choice that lowers the cost the most.
+    /// Finds the swap of one picked point for another candidate that lowers the cost the most.
     ///
     /// # Arguments
     /// * `objective` - The cost to lower.
-    /// * `picked` - The positions of the picked colors among the choices.
+    /// * `problem` - The points to pick among.
+    /// * `picked` - The positions of the picked points among the candidates.
     ///
     /// # Returns
     /// The positions after the swap, the first one on a tie, or `None` if no swap lowers the cost.
-    fn find_best_swap(&self, objective: &Objective, picked: &[usize]) -> Option<Vec<usize>> {
-        let mut lowest = objective.measure_cost(picked) - Self::IMPROVEMENT;
+    fn find_best_swap(
+        &self,
+        objective: &Objective,
+        problem: &SelectionProblem,
+        picked: &[usize],
+    ) -> Option<Vec<usize>> {
+        let mut lowest = objective.evaluate(problem, picked) - Self::IMPROVEMENT;
         let mut best = None;
         for slot in 0..picked.len() {
-            for position in 0..objective.count_choices() {
+            for position in 0..problem.count_candidates() {
                 if picked.contains(&position) {
                     continue;
                 }
 
                 let mut swapped = picked.to_vec();
                 swapped[slot] = position;
-                let cost = objective.measure_cost(&swapped);
+                let cost = objective.evaluate(problem, &swapped);
                 if cost < lowest {
                     lowest = cost;
                     best = Some(swapped);
@@ -129,27 +142,33 @@ impl HillClimbing {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::next::math::Vector;
+    use crate::next::{math::Vector, palette::objective::LinHanrahan};
 
     /// Creates points on a line.
     fn points_at(xs: &[f64]) -> Vec<Vector<3>> {
         xs.iter().map(|&x| Vector([x, 0.0, 0.0])).collect()
     }
 
-    /// Creates the cost of three points on a line, the middle one nearest to the others.
-    fn three_on_a_line() -> Objective<'static> {
+    /// Creates the problem of picking one of three points on a line.
+    ///
+    /// The middle point is the nearest to the others.
+    fn three_on_a_line() -> SelectionProblem {
         let points = points_at(&[0.0, 1.0, 2.0]);
-        Objective::of_colors(&[1.0; 3], &points, &[0, 1, 2], 0.0)
+        SelectionProblem::of_points(&points, &[1.0; 3], vec![0, 1, 2], 1)
     }
 
+    /// The objective without diversity, so the cost is the recoloring error alone.
+    const NO_DIVERSITY: Objective = Objective::LinHanrahan(LinHanrahan::new(0.0));
+
     #[test]
-    fn test_minimize_picks_distinct_colors() {
+    fn test_minimize_picks_distinct_points() {
         // Arrange
         let points = points_at(&[0.0, 1.0, 2.0, 3.0]);
-        let objective = Objective::of_colors(&[1.0; 4], &points, &[0, 1, 2, 3], 0.1);
+        let problem = SelectionProblem::of_points(&points, &[1.0; 4], vec![0, 1, 2, 3], 3);
+        let objective = Objective::LinHanrahan(LinHanrahan::new(0.05));
 
         // Act
-        let mut actual = Search::default().minimize(&objective, 3);
+        let mut actual = Search::default().minimize(&objective, &problem);
 
         // Assert
         actual.sort_unstable();
@@ -160,10 +179,10 @@ mod tests {
     #[test]
     fn test_pick_greedily_picks_lowest_cost_first() {
         // Arrange
-        let objective = three_on_a_line();
+        let problem = three_on_a_line();
 
         // Act
-        let actual = HillClimbing.pick_greedily(&objective, 1);
+        let actual = HillClimbing.pick_greedily(&NO_DIVERSITY, &problem);
 
         // Assert
         assert_eq!(actual, [1]);
@@ -173,10 +192,10 @@ mod tests {
     fn test_swap_while_improving_repeats_swaps() {
         // Arrange: from both ends, two swaps reach the points nearest to the others.
         let points = points_at(&[0.0, 1.0, 2.0, 3.0, 4.0, 5.0]);
-        let objective = Objective::of_colors(&[1.0; 6], &points, &[0, 1, 2, 3, 4, 5], 0.0);
+        let problem = SelectionProblem::of_points(&points, &[1.0; 6], vec![0, 1, 2, 3, 4, 5], 2);
 
         // Act
-        let actual = HillClimbing.swap_while_improving(&objective, vec![0, 5]);
+        let actual = HillClimbing.swap_while_improving(&NO_DIVERSITY, &problem, vec![0, 5]);
 
         // Assert
         assert_eq!(actual, [1, 4]);
@@ -185,10 +204,10 @@ mod tests {
     #[test]
     fn test_find_best_swap_lowers_cost() {
         // Arrange
-        let objective = three_on_a_line();
+        let problem = three_on_a_line();
 
         // Act
-        let actual = HillClimbing.find_best_swap(&objective, &[0]);
+        let actual = HillClimbing.find_best_swap(&NO_DIVERSITY, &problem, &[0]);
 
         // Assert
         assert_eq!(actual, Some(vec![1]));
@@ -197,10 +216,10 @@ mod tests {
     #[test]
     fn test_find_best_swap_none_at_lowest_cost() {
         // Arrange
-        let objective = three_on_a_line();
+        let problem = three_on_a_line();
 
         // Act
-        let actual = HillClimbing.find_best_swap(&objective, &[1]);
+        let actual = HillClimbing.find_best_swap(&NO_DIVERSITY, &problem, &[1]);
 
         // Assert
         assert_eq!(actual, None);
@@ -210,10 +229,10 @@ mod tests {
     fn test_find_best_swap_takes_first_on_tie() {
         // Arrange: swapping to either middle point lowers the cost the same.
         let points = points_at(&[0.0, 1.0, 2.0, 3.0]);
-        let objective = Objective::of_colors(&[1.0; 4], &points, &[0, 1, 2, 3], 0.0);
+        let problem = SelectionProblem::of_points(&points, &[1.0; 4], vec![0, 1, 2, 3], 1);
 
         // Act
-        let actual = HillClimbing.find_best_swap(&objective, &[0]);
+        let actual = HillClimbing.find_best_swap(&NO_DIVERSITY, &problem, &[0]);
 
         // Assert
         assert_eq!(actual, Some(vec![1]));
