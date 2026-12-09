@@ -78,7 +78,7 @@ impl LinHanrahan {
             .weights()
             .iter()
             .zip(problem.distances())
-            .map(|(weight, row)| weight * find_nearest_distance(row, picked.iter()))
+            .map(|(weight, distances)| weight * find_nearest_distance(distances, picked.iter()))
             .sum();
         if picked.len() < 2 {
             return error;
@@ -88,10 +88,10 @@ impl LinHanrahan {
         let spread: f64 = picked
             .iter()
             .map(|&position| {
-                let point = problem.candidate(position);
-                let row = &problem.distances()[point];
+                let point = problem.candidates()[position];
+                let distances = problem.distances_from(point);
                 let others = picked.iter().filter(|&&other| other != position);
-                find_nearest_distance(row, others)
+                find_nearest_distance(distances, others)
             })
             .sum();
         let coefficient = self.diversity_coefficient * (problem.count() - 1) as f64;
@@ -99,18 +99,18 @@ impl LinHanrahan {
     }
 }
 
-/// Finds the smallest distance in a row of distances to the candidates.
+/// Finds the smallest distance to some candidates.
 ///
 /// # Arguments
-/// * `row` - The distance from one point to each candidate.
+/// * `distances` - The distance from one point to each candidate.
 /// * `positions` - The positions of some candidates.
 ///
 /// # Returns
 /// The smallest distance to those candidates, infinite if there are none.
-fn find_nearest_distance<'a>(row: &[f64], positions: impl Iterator<Item = &'a usize>) -> f64 {
+fn find_nearest_distance<'a>(distances: &[f64], positions: impl Iterator<Item = &'a usize>) -> f64 {
     let mut nearest = f64::INFINITY;
     for &position in positions {
-        nearest = nearest.min(row[position]);
+        nearest = nearest.min(distances[position]);
     }
     nearest
 }

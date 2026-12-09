@@ -5,8 +5,8 @@ use crate::next::math::{DistanceMetric, Vector};
 pub(super) struct SelectionProblem {
     /// The importance of each point, adding up to 1.0.
     weights: Vec<f64>,
-    /// The distance from each point to each candidate.
-    distances: Vec<Vec<f64>>,
+    /// The distance from each point to each candidate, a row for each point.
+    distances: Vec<f64>,
     /// The indices of the points that can be picked.
     candidates: Vec<usize>,
     /// The number of points to pick.
@@ -36,18 +36,15 @@ impl SelectionProblem {
             .iter()
             .map(|importance| importance / total)
             .collect();
-        let distances = points
-            .iter()
-            .map(|&point| {
-                candidates
-                    .iter()
-                    .map(|&index| {
-                        let other = points[index];
-                        point.distance(other, DistanceMetric::Euclidean)
-                    })
-                    .collect()
-            })
-            .collect();
+
+        let mut distances = Vec::with_capacity(points.len() * candidates.len());
+        for &point in points {
+            for &index in &candidates {
+                let other = points[index];
+                distances.push(point.distance(other, DistanceMetric::Euclidean));
+            }
+        }
+
         Self {
             weights,
             distances,
@@ -65,34 +62,35 @@ impl SelectionProblem {
         &self.weights
     }
 
-    /// Returns the distance from each point to each candidate.
+    /// Returns the distances from each point to each candidate.
     ///
     /// # Returns
     /// A row for each point, with a distance for each candidate.
     #[inline]
-    pub(super) fn distances(&self) -> &[Vec<f64>] {
-        &self.distances
+    pub(super) fn distances(&self) -> impl Iterator<Item = &[f64]> {
+        self.distances.chunks_exact(self.candidates.len())
     }
 
-    /// Returns the point of a candidate.
+    /// Returns the distances from a point to each candidate.
     ///
     /// # Arguments
-    /// * `position` - The position of the candidate.
+    /// * `index` - The index of the point.
     ///
     /// # Returns
-    /// The index of the point.
+    /// A distance for each candidate.
     #[inline]
-    pub(super) fn candidate(&self, position: usize) -> usize {
-        self.candidates[position]
+    pub(super) fn distances_from(&self, index: usize) -> &[f64] {
+        let size = self.candidates.len();
+        &self.distances[index * size..][..size]
     }
 
-    /// Counts the points that can be picked.
+    /// Returns the indices of the points that can be picked.
     ///
     /// # Returns
-    /// The number of candidates.
+    /// The candidates, at least one.
     #[inline]
-    pub(super) fn count_candidates(&self) -> usize {
-        self.candidates.len()
+    pub(super) fn candidates(&self) -> &[usize] {
+        &self.candidates
     }
 
     /// Returns the number of points to pick.
@@ -132,19 +130,20 @@ mod tests {
         let actual = SelectionProblem::of_points(&points, &[1.0; 3], vec![0, 2], 1);
 
         // Assert
-        assert_eq!(actual.distances(), [[0.0, 3.0], [1.0, 2.0], [3.0, 0.0]]);
+        let rows: Vec<&[f64]> = actual.distances().collect();
+        assert_eq!(rows, [[0.0, 3.0], [1.0, 2.0], [3.0, 0.0]]);
     }
 
     #[test]
-    fn test_candidate() {
+    fn test_distances_from() {
         // Arrange
-        let problem =
-            SelectionProblem::of_points(&points_at(&[0.0, 1.0, 3.0]), &[1.0; 3], vec![0, 2], 1);
+        let points = points_at(&[0.0, 1.0, 3.0]);
+        let problem = SelectionProblem::of_points(&points, &[1.0; 3], vec![0, 2], 1);
 
         // Act
-        let actual = problem.candidate(1);
+        let actual = problem.distances_from(1);
 
         // Assert
-        assert_eq!(actual, 2);
+        assert_eq!(actual, [1.0, 2.0]);
     }
 }
