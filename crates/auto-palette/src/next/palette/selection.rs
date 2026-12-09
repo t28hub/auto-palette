@@ -112,7 +112,7 @@ impl Representative {
 
         let chosen: Vec<usize> = picked
             .iter()
-            .map(|&position| problem.candidate(position))
+            .map(|&position| problem.candidates()[position])
             .collect();
         assign_to_nearest(swatches, &points, &chosen)
     }

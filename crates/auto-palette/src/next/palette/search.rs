@@ -65,7 +65,7 @@ impl HillClimbing {
             // A tie keeps the lowest position.
             let mut best = 0;
             let mut lowest = f64::INFINITY;
-            for position in 0..problem.count_candidates() {
+            for position in 0..problem.candidates().len() {
                 if picked.contains(&position) {
                     continue;
                 }
@@ -121,7 +121,7 @@ impl HillClimbing {
         let mut lowest = objective.evaluate(problem, picked) - Self::IMPROVEMENT;
         let mut best = None;
         for slot in 0..picked.len() {
-            for position in 0..problem.count_candidates() {
+            for position in 0..problem.candidates().len() {
                 if picked.contains(&position) {
                     continue;
                 }
@@ -174,6 +174,19 @@ mod tests {
         actual.sort_unstable();
         actual.dedup();
         assert_eq!(actual.len(), 3);
+    }
+
+    #[test]
+    fn test_minimize_picks_among_candidates() {
+        // Arrange: the middle point would cost the least, but it is not a candidate.
+        let points = points_at(&[0.0, 1.0, 2.0]);
+        let problem = SelectionProblem::of_points(&points, &[1.0, 3.0, 2.0], vec![0, 2], 1);
+
+        // Act
+        let actual = Search::default().minimize(&NO_DIVERSITY, &problem);
+
+        // Assert: the second candidate, the last point.
+        assert_eq!(actual, [1]);
     }
 
     #[test]
