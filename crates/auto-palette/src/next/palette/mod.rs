@@ -1,12 +1,10 @@
 mod builder;
-mod objective;
-mod problem;
 mod query;
-mod strategy;
+mod selection;
 mod swatch;
 
+use self::selection::{SelectionProblem, Strategy};
 pub use self::{builder::PaletteBuilder, query::SwatchQuery, swatch::Swatch};
-use self::{problem::SelectionProblem, strategy::Strategy};
 use crate::next::{Error, ImageRef, candidate::Candidate};
 
 /// The colors of an image, each with where it is and how much of the image it covers.
