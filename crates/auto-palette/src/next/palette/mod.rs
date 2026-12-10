@@ -2,12 +2,11 @@ mod builder;
 mod objective;
 mod problem;
 mod query;
-mod search;
-mod selection;
+mod strategy;
 mod swatch;
 
-use self::selection::Selection;
 pub use self::{builder::PaletteBuilder, query::SwatchQuery, swatch::Swatch};
+use self::{problem::SelectionProblem, strategy::Strategy};
 use crate::next::{Error, ImageRef, candidate::Candidate};
 
 /// The colors of an image, each with where it is and how much of the image it covers.
@@ -148,7 +147,8 @@ impl Palette {
             }
         }
 
-        Selection::default().select(&swatches, &saliencies, query.count())
+        let problem = SelectionProblem::of_swatches(swatches, &saliencies, query.count());
+        Strategy::default().apply(&problem)
     }
 }
 

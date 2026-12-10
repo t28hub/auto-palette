@@ -1,0 +1,386 @@
+use super::{Swatch, objective::Objective, problem::SelectionProblem};
+
+/// A way to pick the swatches that best stand for an image.
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum Strategy {
+    /// Greedy picks, then swaps while the cost drops ([`HillClimbing`]).
+    HillClimbing(HillClimbing),
+}
+
+impl Default for Strategy {
+    fn default() -> Self {
+        Self::HillClimbing(HillClimbing::default())
+    }
+}
+
+impl Strategy {
+    /// Applies the strategy to a problem.
+    ///
+    /// Every swatch joins its nearest pick, so the ratios add up to 1.0.
+    ///
+    /// # Arguments
+    /// * `problem` - The swatches to pick among.
+    ///
+    /// # Returns
+    /// The picked swatches, the largest ratio first, and none if there is nothing to pick.
+    pub(crate) fn apply(&self, problem: &SelectionProblem) -> Vec<Swatch> {
+        let count = problem.count();
+        if count == 0 {
+            return Vec::new();
+        }
+        // Every candidate fits, so there is nothing to choose between.
+        if count == problem.candidates().len() {
+            let picked: Vec<usize> = (0..count).collect();
+            return problem.assign(&picked);
+        }
+
+        let picked = match self {
+            Self::HillClimbing(hill_climbing) => hill_climbing.minimize(problem),
+        };
+        problem.assign(&picked)
+    }
+}
+
+/// Starts from greedy picks, then swaps one pick at a time while the cost drops, as in Lin and
+/// Hanrahan.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct HillClimbing {
+    /// The cost to lower.
+    objective: Objective,
+}
+
+impl Default for HillClimbing {
+    fn default() -> Self {
+        Self::new(Objective::default())
+    }
+}
+
+impl HillClimbing {
+    /// The smallest drop in cost that a swap must make, so that hill climbing stops.
+    const IMPROVEMENT: f64 = 1e-12;
+
+    /// Creates the strategy that lowers a cost.
+    ///
+    /// # Arguments
+    /// * `objective` - The cost to lower.
+    ///
+    /// # Returns
+    /// The strategy with the given cost.
+    pub(super) const fn new(objective: Objective) -> Self {
+        Self { objective }
+    }
+
+    /// Finds picks with a low cost, starting from greedy picks.
+    ///
+    /// # Arguments
+    /// * `problem` - The swatches to pick among.
+    ///
+    /// # Returns
+    /// The positions of the picked swatches among the candidates.
+    fn minimize(&self, problem: &SelectionProblem) -> Vec<usize> {
+        let picked = self.pick_greedily(problem);
+        self.swap_while_improving(problem, picked)
+    }
+
+    /// Picks candidates one by one, each lowering the cost the most.
+    ///
+    /// # Arguments
+    /// * `problem` - The swatches to pick among.
+    ///
+    /// # Returns
+    /// The positions of the picked swatches among the candidates, in the order picked.
+    fn pick_greedily(&self, problem: &SelectionProblem) -> Vec<usize> {
+        let count = problem.count();
+        let mut picked = Vec::with_capacity(count);
+        for _ in 0..count {
+            // A tie keeps the lowest position.
+            let mut best = 0;
+            let mut lowest = f64::INFINITY;
+            for position in 0..problem.candidates().len() {
+                if picked.contains(&position) {
+                    continue;
+                }
+                picked.push(position);
+                let cost = self.objective.evaluate(problem, &picked);
+                picked.pop();
+                if cost < lowest {
+                    lowest = cost;
+                    best = position;
+                }
+            }
+            picked.push(best);
+        }
+        picked
+    }
+
+    /// Swaps one picked swatch for another candidate while a swap lowers the cost.
+    ///
+    /// # Arguments
+    /// * `problem` - The swatches to pick among.
+    /// * `picked` - The positions of the picked swatches among the candidates.
+    ///
+    /// # Returns
+    /// The positions after the last swap that lowered the cost.
+    fn swap_while_improving(
+        &self,
+        problem: &SelectionProblem,
+        mut picked: Vec<usize>,
+    ) -> Vec<usize> {
+        while let Some(swapped) = self.find_best_swap(problem, &picked) {
+            picked = swapped;
+        }
+        picked
+    }
+
+    /// Finds the swap of one picked swatch for another candidate that lowers the cost the most.
+    ///
+    /// # Arguments
+    /// * `problem` - The swatches to pick among.
+    /// * `picked` - The positions of the picked swatches among the candidates.
+    ///
+    /// # Returns
+    /// The positions after the swap, the first one on a tie, or `None` if no swap lowers the cost.
+    fn find_best_swap(&self, problem: &SelectionProblem, picked: &[usize]) -> Option<Vec<usize>> {
+        let mut lowest = self.objective.evaluate(problem, picked) - Self::IMPROVEMENT;
+        let mut best = None;
+        for slot in 0..picked.len() {
+            for position in 0..problem.candidates().len() {
+                if picked.contains(&position) {
+                    continue;
+                }
+
+                let mut swapped = picked.to_vec();
+                swapped[slot] = position;
+                let cost = self.objective.evaluate(problem, &swapped);
+                if cost < lowest {
+                    lowest = cost;
+                    best = Some(swapped);
+                }
+            }
+        }
+        best
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        assert_approx_eq,
+        next::{
+            palette::objective::LinHanrahan,
+            testing::palette::{points_at, swatches_of},
+        },
+    };
+
+    /// Creates the problem of picking one of three points on a line.
+    ///
+    /// The middle point is the nearest to the others.
+    fn three_on_a_line() -> SelectionProblem {
+        let points = points_at(&[0.0, 1.0, 2.0]);
+        SelectionProblem::of_points(&points, &[1.0; 3], vec![0, 1, 2], 1)
+    }
+
+    /// Hill climbing without diversity, so the cost is the recoloring error alone.
+    const NO_DIVERSITY: HillClimbing =
+        HillClimbing::new(Objective::LinHanrahan(LinHanrahan::new(0.0)));
+
+    /// Creates the problem of picking among a large gray, a blue, and a red of the same ratio.
+    fn gray_between(blue_saliency: f64, red_saliency: f64, count: usize) -> SelectionProblem {
+        let (swatches, saliencies) = swatches_of(&[
+            (0.5, 0.0, 0.0, 0.6, 0.0),
+            (0.5, 0.0, -0.1, 0.2, blue_saliency),
+            (0.5, 0.0, 0.1, 0.2, red_saliency),
+        ]);
+        SelectionProblem::of_swatches(swatches, &saliencies, count)
+    }
+
+    /// Creates the problem of picking 3 among two similar blues and two small colors far from both.
+    fn similar_blues() -> SelectionProblem {
+        let (swatches, saliencies) = swatches_of(&[
+            (0.6, 0.0, -0.1, 0.5, 0.5),
+            (0.6, 0.0, -0.13, 0.4, 0.5),
+            (0.6, 0.1, 0.05, 0.05, 0.5),
+            (0.3, -0.08, 0.06, 0.05, 0.5),
+        ]);
+        SelectionProblem::of_swatches(swatches, &saliencies, 3)
+    }
+
+    /// Reads the b value of each swatch.
+    fn read_b(swatches: &[Swatch]) -> Vec<f64> {
+        swatches
+            .iter()
+            .map(|swatch| swatch.color().to_oklab().b)
+            .collect()
+    }
+
+    #[test]
+    fn test_apply_prefers_salient_color() {
+        // Arrange
+        let problem = gray_between(0.0, 1.0, 2);
+
+        // Act
+        let actual = Strategy::default().apply(&problem);
+
+        // Assert
+        assert_eq!(read_b(&actual), [0.0, 0.1]);
+    }
+
+    #[test]
+    fn test_apply_skips_similar_color() {
+        // Arrange
+        let problem = similar_blues();
+
+        // Act
+        let actual = Strategy::default().apply(&problem);
+
+        // Assert
+        assert!(!read_b(&actual).contains(&-0.13));
+    }
+
+    #[test]
+    fn test_apply_ratios_sum_to_one() {
+        // Arrange
+        let problem = similar_blues();
+
+        // Act
+        let actual = Strategy::default().apply(&problem);
+
+        // Assert
+        let total: f64 = actual.iter().map(|swatch| swatch.ratio()).sum();
+        assert_approx_eq!(total, 1.0);
+    }
+
+    #[test]
+    fn test_apply_picks_every_candidate_that_fits() {
+        // Arrange
+        let problem = gray_between(0.0, 1.0, 6);
+
+        // Act
+        let actual = Strategy::default().apply(&problem);
+
+        // Assert
+        assert_eq!(actual.len(), 3);
+    }
+
+    #[test]
+    fn test_apply_counts_ineligible_colors_in_error() {
+        // Arrange: light colors under the eligible ratio together cover more than the white.
+        let mut colors = vec![(0.0, 0.0, 0.0, 0.3, 0.5), (1.0, 0.0, 0.0, 0.2, 0.5)];
+        for index in 0..40 {
+            let b = -0.02 + 0.04 * f64::from(index) / 39.0;
+            colors.push((0.95, 0.0, b, 0.005, 0.5));
+        }
+        let (swatches, saliencies) = swatches_of(&colors);
+        let problem = SelectionProblem::of_swatches(swatches, &saliencies, 1);
+
+        // Act
+        let actual = Strategy::default().apply(&problem);
+
+        // Assert
+        assert_eq!(actual[0].color().to_oklab().l, 1.0);
+    }
+
+    #[test]
+    fn test_apply_zero_count() {
+        // Arrange
+        let problem = gray_between(0.0, 1.0, 0);
+
+        // Act
+        let actual = Strategy::default().apply(&problem);
+
+        // Assert
+        assert!(actual.is_empty());
+    }
+
+    #[test]
+    fn test_minimize_picks_distinct_points() {
+        // Arrange
+        let points = points_at(&[0.0, 1.0, 2.0, 3.0]);
+        let problem = SelectionProblem::of_points(&points, &[1.0; 4], vec![0, 1, 2, 3], 3);
+        let hill_climbing = HillClimbing::new(Objective::LinHanrahan(LinHanrahan::new(0.05)));
+
+        // Act
+        let mut actual = hill_climbing.minimize(&problem);
+
+        // Assert
+        actual.sort_unstable();
+        actual.dedup();
+        assert_eq!(actual.len(), 3);
+    }
+
+    #[test]
+    fn test_minimize_picks_among_candidates() {
+        // Arrange: the middle point would cost the least, but it is not a candidate.
+        let points = points_at(&[0.0, 1.0, 2.0]);
+        let problem = SelectionProblem::of_points(&points, &[1.0, 3.0, 2.0], vec![0, 2], 1);
+
+        // Act
+        let actual = NO_DIVERSITY.minimize(&problem);
+
+        // Assert: the second candidate, the last point.
+        assert_eq!(actual, [1]);
+    }
+
+    #[test]
+    fn test_pick_greedily_picks_lowest_cost_first() {
+        // Arrange
+        let problem = three_on_a_line();
+
+        // Act
+        let actual = NO_DIVERSITY.pick_greedily(&problem);
+
+        // Assert
+        assert_eq!(actual, [1]);
+    }
+
+    #[test]
+    fn test_swap_while_improving_repeats_swaps() {
+        // Arrange: from both ends, two swaps reach the points nearest to the others.
+        let points = points_at(&[0.0, 1.0, 2.0, 3.0, 4.0, 5.0]);
+        let problem = SelectionProblem::of_points(&points, &[1.0; 6], vec![0, 1, 2, 3, 4, 5], 2);
+
+        // Act
+        let actual = NO_DIVERSITY.swap_while_improving(&problem, vec![0, 5]);
+
+        // Assert
+        assert_eq!(actual, [1, 4]);
+    }
+
+    #[test]
+    fn test_find_best_swap_lowers_cost() {
+        // Arrange
+        let problem = three_on_a_line();
+
+        // Act
+        let actual = NO_DIVERSITY.find_best_swap(&problem, &[0]);
+
+        // Assert
+        assert_eq!(actual, Some(vec![1]));
+    }
+
+    #[test]
+    fn test_find_best_swap_none_at_lowest_cost() {
+        // Arrange
+        let problem = three_on_a_line();
+
+        // Act
+        let actual = NO_DIVERSITY.find_best_swap(&problem, &[1]);
+
+        // Assert
+        assert_eq!(actual, None);
+    }
+
+    #[test]
+    fn test_find_best_swap_takes_first_on_tie() {
+        // Arrange: swapping to either middle point lowers the cost the same.
+        let points = points_at(&[0.0, 1.0, 2.0, 3.0]);
+        let problem = SelectionProblem::of_points(&points, &[1.0; 4], vec![0, 1, 2, 3], 1);
+
+        // Act
+        let actual = NO_DIVERSITY.find_best_swap(&problem, &[0]);
+
+        // Assert
+        assert_eq!(actual, Some(vec![1]));
+    }
+}
