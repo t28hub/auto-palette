@@ -1,7 +1,7 @@
-use super::Swatch;
 use crate::next::{
     color::DeltaE,
     math::{DistanceMetric, Vector},
+    palette::Swatch,
 };
 
 /// The swatches to pick among and how many to pick.

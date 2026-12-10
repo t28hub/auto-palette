@@ -1,4 +1,5 @@
-use super::{Swatch, objective::Objective, problem::SelectionProblem};
+use super::{objective::Objective, problem::SelectionProblem};
+use crate::next::palette::Swatch;
 
 /// A way to pick the swatches that best stand for an image.
 #[derive(Debug, Clone, Copy)]
@@ -44,7 +45,7 @@ impl Strategy {
 /// Starts from greedy picks, then swaps one pick at a time while the cost drops, as in Lin and
 /// Hanrahan.
 #[derive(Debug, Clone, Copy)]
-pub(super) struct HillClimbing {
+pub(crate) struct HillClimbing {
     /// The cost to lower.
     objective: Objective,
 }
@@ -168,7 +169,7 @@ mod tests {
     use crate::{
         assert_approx_eq,
         next::{
-            palette::objective::LinHanrahan,
+            palette::selection::objective::LinHanrahan,
             testing::palette::{points_at, swatches_of},
         },
     };
