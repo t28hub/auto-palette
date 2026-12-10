@@ -49,7 +49,7 @@ mod tests {
     use super::*;
     use crate::{
         assert_approx_eq,
-        next::extraction::{position::Position, test_helpers::gray},
+        next::{extraction::position::Position, testing::color::gray},
     };
 
     #[test]

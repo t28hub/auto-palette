@@ -170,7 +170,10 @@ mod tests {
         assert_approx_eq,
         next::{
             palette::selection::objective::LinHanrahan,
-            testing::palette::{points_at, swatches_of},
+            testing::{
+                color::{color, gray},
+                palette::{points_on_line, swatch},
+            },
         },
     };
 
@@ -178,7 +181,7 @@ mod tests {
     ///
     /// The middle point is the nearest to the others.
     fn three_on_a_line() -> SelectionProblem {
-        let points = points_at(&[0.0, 1.0, 2.0]);
+        let points = points_on_line(&[0.0, 1.0, 2.0]);
         SelectionProblem::of_points(&points, &[1.0; 3], vec![0, 1, 2], 1)
     }
 
@@ -188,22 +191,24 @@ mod tests {
 
     /// Creates the problem of picking among a large gray, a blue, and a red of the same ratio.
     fn gray_between(blue_saliency: f64, red_saliency: f64, count: usize) -> SelectionProblem {
-        let (swatches, saliencies) = swatches_of(&[
-            (0.5, 0.0, 0.0, 0.6, 0.0),
-            (0.5, 0.0, -0.1, 0.2, blue_saliency),
-            (0.5, 0.0, 0.1, 0.2, red_saliency),
-        ]);
+        let swatches = vec![
+            swatch(gray(0.5), 0.6),
+            swatch(color(0.5, 0.0, -0.1), 0.2),
+            swatch(color(0.5, 0.0, 0.1), 0.2),
+        ];
+        let saliencies = [0.0, blue_saliency, red_saliency];
         SelectionProblem::of_swatches(swatches, &saliencies, count)
     }
 
     /// Creates the problem of picking 3 among two similar blues and two small colors far from both.
     fn similar_blues() -> SelectionProblem {
-        let (swatches, saliencies) = swatches_of(&[
-            (0.6, 0.0, -0.1, 0.5, 0.5),
-            (0.6, 0.0, -0.13, 0.4, 0.5),
-            (0.6, 0.1, 0.05, 0.05, 0.5),
-            (0.3, -0.08, 0.06, 0.05, 0.5),
-        ]);
+        let swatches = vec![
+            swatch(color(0.6, 0.0, -0.1), 0.5),
+            swatch(color(0.6, 0.0, -0.13), 0.4),
+            swatch(color(0.6, 0.1, 0.05), 0.05),
+            swatch(color(0.3, -0.08, 0.06), 0.05),
+        ];
+        let saliencies = [0.5; 4];
         SelectionProblem::of_swatches(swatches, &saliencies, 3)
     }
 
@@ -267,12 +272,12 @@ mod tests {
     #[test]
     fn test_apply_counts_ineligible_colors_in_error() {
         // Arrange: light colors under the eligible ratio together cover more than the white.
-        let mut colors = vec![(0.0, 0.0, 0.0, 0.3, 0.5), (1.0, 0.0, 0.0, 0.2, 0.5)];
+        let mut swatches = vec![swatch(gray(0.0), 0.3), swatch(gray(1.0), 0.2)];
         for index in 0..40 {
             let b = -0.02 + 0.04 * f64::from(index) / 39.0;
-            colors.push((0.95, 0.0, b, 0.005, 0.5));
+            swatches.push(swatch(color(0.95, 0.0, b), 0.005));
         }
-        let (swatches, saliencies) = swatches_of(&colors);
+        let saliencies = vec![0.5; swatches.len()];
         let problem = SelectionProblem::of_swatches(swatches, &saliencies, 1);
 
         // Act
@@ -297,7 +302,7 @@ mod tests {
     #[test]
     fn test_minimize_picks_distinct_points() {
         // Arrange
-        let points = points_at(&[0.0, 1.0, 2.0, 3.0]);
+        let points = points_on_line(&[0.0, 1.0, 2.0, 3.0]);
         let problem = SelectionProblem::of_points(&points, &[1.0; 4], vec![0, 1, 2, 3], 3);
         let hill_climbing = HillClimbing::new(Objective::LinHanrahan(LinHanrahan::new(0.05)));
 
@@ -313,7 +318,7 @@ mod tests {
     #[test]
     fn test_minimize_picks_among_candidates() {
         // Arrange: the middle point would cost the least, but it is not a candidate.
-        let points = points_at(&[0.0, 1.0, 2.0]);
+        let points = points_on_line(&[0.0, 1.0, 2.0]);
         let problem = SelectionProblem::of_points(&points, &[1.0, 3.0, 2.0], vec![0, 2], 1);
 
         // Act
@@ -338,7 +343,7 @@ mod tests {
     #[test]
     fn test_swap_while_improving_repeats_swaps() {
         // Arrange: from both ends, two swaps reach the points nearest to the others.
-        let points = points_at(&[0.0, 1.0, 2.0, 3.0, 4.0, 5.0]);
+        let points = points_on_line(&[0.0, 1.0, 2.0, 3.0, 4.0, 5.0]);
         let problem = SelectionProblem::of_points(&points, &[1.0; 6], vec![0, 1, 2, 3, 4, 5], 2);
 
         // Act
@@ -375,7 +380,7 @@ mod tests {
     #[test]
     fn test_find_best_swap_takes_first_on_tie() {
         // Arrange: swapping to either middle point lowers the cost the same.
-        let points = points_at(&[0.0, 1.0, 2.0, 3.0]);
+        let points = points_on_line(&[0.0, 1.0, 2.0, 3.0]);
         let problem = SelectionProblem::of_points(&points, &[1.0; 4], vec![0, 1, 2, 3], 1);
 
         // Act

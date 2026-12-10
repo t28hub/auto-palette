@@ -93,11 +93,14 @@ mod tests {
     use rstest::rstest;
 
     use super::*;
-    use crate::next::extraction::test_helpers::{BLACK, WHITE, point, weightless};
+    use crate::next::testing::{
+        color::{BLACK, WHITE},
+        extraction::{point, weightless_point},
+    };
 
     #[rstest]
     #[case::empty(vec![])]
-    #[case::weightless(vec![weightless(BLACK), weightless(WHITE)])]
+    #[case::weightless(vec![weightless_point(BLACK), weightless_point(WHITE)])]
     fn test_cluster_returns_no_clusters_without_weight(#[case] points: Vec<Point<5>>) {
         // Arrange
         let kmeans = KMeans::new(NonZeroU32::MIN, Initialization::Farthest, Lloyd::default());
@@ -129,7 +132,7 @@ mod tests {
     #[test]
     fn test_group_leaves_out_weightless_points() {
         // Arrange
-        let points = [point(BLACK), weightless(BLACK)];
+        let points = [point(BLACK), weightless_point(BLACK)];
 
         // Act
         let actual = group(&points, &[0, 0], 1);

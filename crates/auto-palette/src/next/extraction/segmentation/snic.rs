@@ -252,7 +252,10 @@ mod tests {
     use rstest::rstest;
 
     use super::*;
-    use crate::next::extraction::test_helpers::{BLACK, WHITE, image};
+    use crate::next::testing::{
+        color::{BLACK, WHITE},
+        extraction::image,
+    };
 
     /// Creates SNIC that aims for `segments` segments.
     fn snic(segments: u32) -> Snic {

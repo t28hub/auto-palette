@@ -1,8 +1,4 @@
-use crate::next::{
-    color::{Color, Oklab},
-    math::Vector,
-    palette::Swatch,
-};
+use crate::next::{color::Color, math::Vector, palette::Swatch};
 
 /// Creates points on a line.
 ///
@@ -11,24 +7,18 @@ use crate::next::{
 ///
 /// # Returns
 /// The points, in the same order.
-pub(crate) fn points_at(xs: &[f64]) -> Vec<Vector<3>> {
+pub(crate) fn points_on_line(xs: &[f64]) -> Vec<Vector<3>> {
     xs.iter().map(|&x| Vector([x, 0.0, 0.0])).collect()
 }
 
-/// Creates swatches and their saliencies from colors.
+/// Creates a swatch of a color that covers `ratio` of the image.
 ///
 /// # Arguments
-/// * `colors` - Each color as (l, a, b, ratio, saliency), with l, a, and b in OKLab.
+/// * `color` - The color of the swatch.
+/// * `ratio` - The ratio of the image that the swatch covers.
 ///
 /// # Returns
-/// The swatches and the saliency of each, in the same order.
-pub(crate) fn swatches_of(colors: &[(f64, f64, f64, f64, f64)]) -> (Vec<Swatch>, Vec<f64>) {
-    let mut swatches = Vec::with_capacity(colors.len());
-    let mut saliencies = Vec::with_capacity(colors.len());
-    for &(l, a, b, ratio, saliency) in colors {
-        let color = Color::from_oklab(Oklab::new(l, a, b));
-        swatches.push(Swatch::new(color, (0, 0), ratio));
-        saliencies.push(saliency);
-    }
-    (swatches, saliencies)
+/// The swatch of `color` at the top-left pixel.
+pub(crate) fn swatch(color: Color, ratio: f64) -> Swatch {
+    Swatch::new(color, (0, 0), ratio)
 }

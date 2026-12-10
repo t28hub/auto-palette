@@ -155,15 +155,14 @@ mod tests {
     use super::*;
     use crate::{
         assert_approx_eq,
-        next::color::{Color, Oklab},
+        next::testing::color::{BLACK, WHITE, gray},
     };
 
     /// Creates candidates of black that cover 2 pixels and white that covers 6.
     fn black_and_white() -> Vec<Candidate> {
-        let white = Color::from_oklab(Oklab::new(1.0, 0.0, 0.0));
         vec![
-            Candidate::new(Color::BLACK, (0, 0), 2.0, 0.5),
-            Candidate::new(white, (1, 0), 6.0, 0.5),
+            Candidate::new(BLACK, (0, 0), 2.0, 0.5),
+            Candidate::new(WHITE, (1, 0), 6.0, 0.5),
         ]
     }
 
@@ -210,7 +209,7 @@ mod tests {
     #[test]
     fn test_of_candidates_keeps_position() {
         // Arrange
-        let candidates = vec![Candidate::new(Color::BLACK, (3, 4), 1.0, 0.5)];
+        let candidates = vec![Candidate::new(BLACK, (3, 4), 1.0, 0.5)];
 
         // Act
         let actual = Palette::of_candidates(candidates);
@@ -275,7 +274,7 @@ mod tests {
     #[test]
     fn test_select_swatches_scales_matching_ratios() {
         // Arrange
-        let gray = Color::from_oklab(Oklab::new(0.5, 0.0, 0.0));
+        let gray = gray(0.5);
         let mut candidates = black_and_white();
         candidates.push(Candidate::new(gray, (2, 0), 2.0, 0.5));
         let palette = Palette::of_candidates(candidates);

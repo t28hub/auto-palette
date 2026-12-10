@@ -23,7 +23,7 @@ mod preprocessing;
 mod saliency;
 mod segment;
 mod segmentation;
-#[cfg(test)]
-mod test_helpers;
 
 pub(crate) use self::{extractor::Extractor, group::Group, preprocessing::Preprocessor};
+#[cfg(test)]
+pub(crate) use self::{point::Point, position::Position};

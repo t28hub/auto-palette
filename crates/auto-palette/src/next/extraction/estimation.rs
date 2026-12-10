@@ -175,7 +175,7 @@ mod tests {
     use super::*;
     use crate::{
         assert_approx_eq,
-        next::extraction::test_helpers::{color, gray},
+        next::testing::color::{color, gray},
     };
 
     #[test]

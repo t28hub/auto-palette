@@ -122,16 +122,11 @@ mod tests {
     use rstest::rstest;
 
     use super::*;
-    use crate::next::color::Oklab;
-
-    /// Creates a gray of the lightness.
-    fn gray(lightness: f64) -> Color {
-        Color::from_oklab(Oklab::new(lightness, 0.0, 0.0))
-    }
+    use crate::next::testing::color::{color, gray};
 
     /// Creates a color of the chroma, with lightness 0.5.
     fn colored(chroma: f64) -> Color {
-        Color::from_oklab(Oklab::new(0.5, chroma, 0.0))
+        color(0.5, chroma, 0.0)
     }
 
     #[rstest]

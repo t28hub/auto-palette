@@ -239,19 +239,26 @@ mod tests {
         assert_approx_eq,
         next::{
             color::Color,
-            testing::palette::{points_at, swatches_of},
+            testing::{
+                color::{color, gray},
+                palette::{points_on_line, swatch},
+            },
         },
     };
 
     /// Creates a gray that covers almost the whole image, beside a tiny color.
-    fn gray_beside_tiny_color() -> (Vec<Swatch>, Vec<f64>) {
-        swatches_of(&[(0.5, 0.0, 0.0, 0.999, 0.5), (0.9, 0.1, 0.1, 0.001, 0.5)])
+    fn gray_beside_tiny_color() -> Vec<Swatch> {
+        vec![
+            swatch(gray(0.5), 0.999),
+            swatch(color(0.9, 0.1, 0.1), 0.001),
+        ]
     }
 
     #[test]
     fn test_of_swatches_skips_color_under_eligible_ratio() {
         // Arrange
-        let (swatches, saliencies) = gray_beside_tiny_color();
+        let swatches = gray_beside_tiny_color();
+        let saliencies = [0.5; 2];
 
         // Act
         let actual = SelectionProblem::of_swatches(swatches, &saliencies, 2);
@@ -263,7 +270,8 @@ mod tests {
     #[test]
     fn test_of_swatches_limits_count_to_candidates() {
         // Arrange
-        let (swatches, saliencies) = gray_beside_tiny_color();
+        let swatches = gray_beside_tiny_color();
+        let saliencies = [0.5; 2];
 
         // Act
         let actual = SelectionProblem::of_swatches(swatches, &saliencies, 2);
@@ -275,8 +283,8 @@ mod tests {
     #[test]
     fn test_of_swatches_weights_by_saliency() {
         // Arrange: the same ratio, with saliencies 0.0 and 1.0.
-        let (swatches, saliencies) =
-            swatches_of(&[(0.5, 0.0, 0.0, 0.5, 0.0), (0.9, 0.0, 0.0, 0.5, 1.0)]);
+        let swatches = vec![swatch(gray(0.5), 0.5), swatch(gray(0.9), 0.5)];
+        let saliencies = [0.0, 1.0];
 
         // Act
         let actual = SelectionProblem::of_swatches(swatches, &saliencies, 1);
@@ -289,13 +297,13 @@ mod tests {
     #[test]
     fn test_of_swatches_keeps_many_small_colors() {
         // Arrange: each color is far below 1% of the image.
-        let colors: Vec<_> = (0..300)
+        let swatches: Vec<_> = (0..300)
             .map(|index| {
                 let lightness = 0.2 + 0.6 * index as f64 / 299.0;
-                (lightness, 0.0, 0.0, 1.0 / 300.0, 0.5)
+                swatch(gray(lightness), 1.0 / 300.0)
             })
             .collect();
-        let (swatches, saliencies) = swatches_of(&colors);
+        let saliencies = [0.5; 300];
 
         // Act
         let actual = SelectionProblem::of_swatches(swatches, &saliencies, 4);
@@ -316,7 +324,8 @@ mod tests {
     #[test]
     fn test_of_points_scales_weights() {
         // Act
-        let actual = SelectionProblem::of_points(&points_at(&[0.0, 1.0]), &[3.0, 1.0], vec![0], 1);
+        let actual =
+            SelectionProblem::of_points(&points_on_line(&[0.0, 1.0]), &[3.0, 1.0], vec![0], 1);
 
         // Assert
         assert_eq!(actual.weights(), [0.75, 0.25]);
@@ -325,7 +334,7 @@ mod tests {
     #[test]
     fn test_of_points_measures_distances_to_candidates() {
         // Arrange
-        let points = points_at(&[0.0, 1.0, 3.0]);
+        let points = points_on_line(&[0.0, 1.0, 3.0]);
 
         // Act
         let actual = SelectionProblem::of_points(&points, &[1.0; 3], vec![0, 2], 1);
@@ -338,11 +347,12 @@ mod tests {
     #[test]
     fn test_assign_shares_ratios_by_nearest_pick() {
         // Arrange: the blue is nearer the gray than the red.
-        let (swatches, saliencies) = swatches_of(&[
-            (0.5, 0.0, 0.0, 0.6, 0.5),
-            (0.5, 0.0, -0.1, 0.2, 0.5),
-            (0.5, 0.0, 0.1, 0.2, 0.5),
-        ]);
+        let swatches = vec![
+            swatch(gray(0.5), 0.6),
+            swatch(color(0.5, 0.0, -0.1), 0.2),
+            swatch(color(0.5, 0.0, 0.1), 0.2),
+        ];
+        let saliencies = [0.5; 3];
         let problem = SelectionProblem::of_swatches(swatches, &saliencies, 2);
 
         // Act
@@ -356,7 +366,8 @@ mod tests {
     #[test]
     fn test_assign_counts_ratio_of_ineligible_color() {
         // Arrange
-        let (swatches, saliencies) = gray_beside_tiny_color();
+        let swatches = gray_beside_tiny_color();
+        let saliencies = [0.5; 2];
         let problem = SelectionProblem::of_swatches(swatches, &saliencies, 1);
 
         // Act
@@ -369,8 +380,8 @@ mod tests {
     #[test]
     fn test_assign_scales_ratios_by_total() {
         // Arrange: the ratios add up to 0.4, as for swatches left after filtering.
-        let (swatches, saliencies) =
-            swatches_of(&[(0.5, 0.0, 0.0, 0.3, 0.5), (0.9, 0.0, 0.0, 0.1, 0.5)]);
+        let swatches = vec![swatch(gray(0.5), 0.3), swatch(gray(0.9), 0.1)];
+        let saliencies = [0.5; 2];
         let problem = SelectionProblem::of_swatches(swatches, &saliencies, 2);
 
         // Act
@@ -397,8 +408,8 @@ mod tests {
     #[test]
     fn test_assign_orders_swatches_by_ratio() {
         // Arrange: the first pick stands for less of the image.
-        let (swatches, saliencies) =
-            swatches_of(&[(0.5, 0.0, 0.0, 0.4, 0.5), (0.5, 0.1, 0.0, 0.6, 0.5)]);
+        let swatches = vec![swatch(gray(0.5), 0.4), swatch(color(0.5, 0.1, 0.0), 0.6)];
+        let saliencies = [0.5; 2];
         let problem = SelectionProblem::of_swatches(swatches, &saliencies, 2);
 
         // Act
@@ -411,7 +422,7 @@ mod tests {
     #[test]
     fn test_distances_from() {
         // Arrange
-        let points = points_at(&[0.0, 1.0, 3.0]);
+        let points = points_on_line(&[0.0, 1.0, 3.0]);
         let problem = SelectionProblem::of_points(&points, &[1.0; 3], vec![0, 2], 1);
 
         // Act

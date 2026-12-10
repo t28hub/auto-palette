@@ -33,7 +33,10 @@ impl<const N: usize> Assignment<N> for Naive {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::next::extraction::test_helpers::{BLACK, WHITE, point, weightless};
+    use crate::next::testing::{
+        color::{BLACK, WHITE},
+        extraction::{point, weightless_point},
+    };
 
     #[test]
     fn test_assign() {
@@ -52,7 +55,7 @@ mod tests {
     #[test]
     fn test_assign_skips_weightless_points() {
         // Arrange
-        let points = [weightless(BLACK)];
+        let points = [weightless_point(BLACK)];
         let centers = [point(BLACK)];
         let mut assigned = [0; 1];
 

@@ -166,7 +166,10 @@ mod tests {
     use super::*;
     use crate::{
         assert_approx_eq,
-        next::extraction::test_helpers::{BLACK, WHITE, gray, point, weightless},
+        next::testing::{
+            color::{BLACK, WHITE, gray},
+            extraction::{point, weightless_point},
+        },
     };
 
     #[test]
@@ -219,7 +222,7 @@ mod tests {
     #[test]
     fn test_assign_skips_weightless_points() {
         // Arrange
-        let points = [weightless(BLACK)];
+        let points = [weightless_point(BLACK)];
         let centers = [point(BLACK)];
         let mut hamerly = Hamerly::new(&points, &centers);
 

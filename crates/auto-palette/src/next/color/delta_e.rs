@@ -91,12 +91,10 @@ mod tests {
     use rstest::rstest;
 
     use super::*;
-    use crate::{assert_approx_eq, next::math::DistanceMetric};
-
-    /// Creates a color from its OKLab values.
-    fn color(l: f64, a: f64, b: f64) -> Color {
-        Color::from_oklab(Oklab::new(l, a, b))
-    }
+    use crate::{
+        assert_approx_eq,
+        next::{math::DistanceMetric, testing::color::color},
+    };
 
     #[test]
     fn test_difference_ok() {
