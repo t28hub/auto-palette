@@ -14,11 +14,11 @@ impl Default for Objective {
 }
 
 impl Objective {
-    /// Evaluates the cost of some picked points.
+    /// Evaluates the cost of some picked swatches.
     ///
     /// # Arguments
-    /// * `problem` - The points to pick among.
-    /// * `picked` - The positions of the picked points among the candidates, at least one.
+    /// * `problem` - The swatches to pick among.
+    /// * `picked` - The positions of the picked swatches among the candidates, at least one.
     ///
     /// # Returns
     /// The cost of `picked`, lower for a better palette.
@@ -37,7 +37,7 @@ impl Objective {
 /// [paper]: http://vis.stanford.edu/files/2013-ColorThemes-CHI.pdf
 #[derive(Debug, Clone, Copy)]
 pub(super) struct LinHanrahan {
-    /// The coefficient of the diversity for each point after the first.
+    /// The coefficient of the diversity for each swatch after the first.
     diversity_coefficient: f64,
 }
 
@@ -48,13 +48,13 @@ impl Default for LinHanrahan {
 }
 
 impl LinHanrahan {
-    /// The diversity coefficient for each point after the first, 0.3 for 6 points.
+    /// The diversity coefficient for each swatch after the first, 0.3 for 6 swatches.
     const DIVERSITY_COEFFICIENT: f64 = 0.06;
 
-    /// Creates the objective with a diversity coefficient for each point after the first.
+    /// Creates the objective with a diversity coefficient for each swatch after the first.
     ///
     /// # Arguments
-    /// * `diversity_coefficient` - The coefficient for each point after the first.
+    /// * `diversity_coefficient` - The coefficient for each swatch after the first.
     ///
     /// # Returns
     /// The objective with the given coefficient.
@@ -64,16 +64,16 @@ impl LinHanrahan {
         }
     }
 
-    /// Evaluates the recoloring error minus the diversity of some picked points.
+    /// Evaluates the recoloring error minus the diversity of some picked swatches.
     ///
     /// # Arguments
-    /// * `problem` - The points to pick among.
-    /// * `picked` - The positions of the picked points among the candidates, at least one.
+    /// * `problem` - The swatches to pick among.
+    /// * `picked` - The positions of the picked swatches among the candidates, at least one.
     ///
     /// # Returns
     /// The cost of `picked`, lower for a better palette.
     fn evaluate(&self, problem: &SelectionProblem, picked: &[usize]) -> f64 {
-        // Each point is drawn with its nearest pick.
+        // Each swatch is drawn with its nearest pick.
         let error: f64 = problem
             .weights()
             .iter()
@@ -88,8 +88,8 @@ impl LinHanrahan {
         let spread: f64 = picked
             .iter()
             .map(|&position| {
-                let point = problem.candidates()[position];
-                let distances = problem.distances_from(point);
+                let index = problem.candidates()[position];
+                let distances = problem.distances_from(index);
                 let others = picked.iter().filter(|&&other| other != position);
                 find_nearest_distance(distances, others)
             })
@@ -102,7 +102,7 @@ impl LinHanrahan {
 /// Finds the smallest distance to some candidates.
 ///
 /// # Arguments
-/// * `distances` - The distance from one point to each candidate.
+/// * `distances` - The distance from one swatch to each candidate.
 /// * `positions` - The positions of some candidates.
 ///
 /// # Returns
@@ -118,12 +118,7 @@ fn find_nearest_distance<'a>(distances: &[f64], positions: impl Iterator<Item = 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{assert_approx_eq, next::math::Vector};
-
-    /// Creates points on a line.
-    fn points_at(xs: &[f64]) -> Vec<Vector<3>> {
-        xs.iter().map(|&x| Vector([x, 0.0, 0.0])).collect()
-    }
+    use crate::{assert_approx_eq, next::testing::palette::points_at};
 
     #[test]
     fn test_evaluate_weights_error_by_importance() {

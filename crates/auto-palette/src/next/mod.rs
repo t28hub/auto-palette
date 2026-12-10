@@ -9,6 +9,8 @@ mod extraction;
 mod image;
 mod math;
 mod palette;
+#[cfg(test)]
+mod testing;
 
 pub use color::{Color, Oklab, Oklch, Rgb};
 pub use error::{Error, ErrorKind};
