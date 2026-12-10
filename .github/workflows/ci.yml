@@ -170,6 +170,21 @@ jobs:
           cache-bin: false
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
+      # Windows images since 20261207 lack unzip, which install-action needs for zip archives.
+      # https://github.com/actions/runner-images/issues/15504
+      - name: Provide unzip on Windows
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          if type -P unzip >/dev/null; then
+            exit 0
+          fi
+          dir="${RUNNER_TEMP}/unzip"
+          mkdir -p "${dir}"
+          # The bsdtar in System32 extracts zip archives into the current directory.
+          printf '#!/usr/bin/env bash\nexec /c/Windows/System32/tar.exe -xf "${@: -1}"\n' > "${dir}/unzip"
+          echo "${dir}" >> "${GITHUB_PATH}"
+
       - name: Install just, cargo-nextest and cargo-llvm-cov
         uses: taiki-e/install-action@v2.90.13
         with:
@@ -220,6 +235,21 @@ jobs:
         with:
           cache-bin: false
           save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      # Windows images since 20261207 lack unzip, which install-action needs for zip archives.
+      # https://github.com/actions/runner-images/issues/15504
+      - name: Provide unzip on Windows
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          if type -P unzip >/dev/null; then
+            exit 0
+          fi
+          dir="${RUNNER_TEMP}/unzip"
+          mkdir -p "${dir}"
+          # The bsdtar in System32 extracts zip archives into the current directory.
+          printf '#!/usr/bin/env bash\nexec /c/Windows/System32/tar.exe -xf "${@: -1}"\n' > "${dir}/unzip"
+          echo "${dir}" >> "${GITHUB_PATH}"
 
       - name: Install just and cargo-nextest
         uses: taiki-e/install-action@v2.90.13
