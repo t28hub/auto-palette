@@ -91,8 +91,9 @@ mod tests {
 
     use super::*;
     use crate::next::{
-        extraction::{centroid::Centroid, clustering::random::SplitMix64, test_helpers},
+        extraction::{centroid::Centroid, clustering::random::SplitMix64},
         math::{DistanceMetric, Vector},
+        testing,
     };
 
     /// Creates agglomerative clustering.
@@ -106,7 +107,7 @@ mod tests {
     }
 
     /// Creates a point on the first axis with weight 0.0.
-    fn weightless(x: f64) -> Point<3> {
+    fn weightless_point(x: f64) -> Point<3> {
         Point::of_vector(Vector([x, 0.0, 0.0]), 0.0)
     }
 
@@ -125,7 +126,7 @@ mod tests {
     fn cluster_naively(linkage: Linkage, points: &[Point<3>], threshold: f64) -> Vec<Cluster> {
         let measure =
             |first: &[usize], second: &[usize]| measure_naively(linkage, points, first, second);
-        let clusters = test_helpers::cluster_naively(points.len(), threshold, measure);
+        let clusters = testing::extraction::cluster_naively(points.len(), threshold, measure);
         clusters.into_iter().map(Cluster::new).collect()
     }
 
@@ -399,8 +400,8 @@ mod tests {
     fn test_cluster_leaves_out_weightless_points(#[case] linkage: Linkage) {
         // Arrange
         let points = [
-            point(0.0),      // 1st cluster
-            weightless(0.0), // no cluster
+            point(0.0),            // 1st cluster
+            weightless_point(0.0), // no cluster
         ];
 
         // Act

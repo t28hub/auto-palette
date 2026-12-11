@@ -128,11 +128,12 @@ mod tests {
 
     use super::*;
     use crate::next::{
-        extraction::{
-            clustering::{naive::Naive, random::SplitMix64},
-            test_helpers::{BLACK, WHITE, gray, point},
-        },
+        extraction::clustering::{naive::Naive, random::SplitMix64},
         math::Vector,
+        testing::{
+            color::{BLACK, WHITE, gray},
+            extraction::point,
+        },
     };
 
     #[rstest]

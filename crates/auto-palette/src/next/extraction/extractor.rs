@@ -69,8 +69,11 @@ impl Extractor {
 mod tests {
     use super::*;
     use crate::next::{
-        extraction::test_helpers::{self, BLACK, WHITE},
         image::Size,
+        testing::{
+            color::{BLACK, WHITE},
+            extraction::image,
+        },
     };
 
     /// Splits an image that was not scaled down into segments.
@@ -88,7 +91,7 @@ mod tests {
     #[test]
     fn test_extract_groups_colors() {
         // Arrange
-        let image = test_helpers::image(&[[Some(BLACK), Some(WHITE)]]);
+        let image = image(&[[Some(BLACK), Some(WHITE)]]);
         let scaling = Scaling::new(image.size(), image.size());
 
         // Act
@@ -101,7 +104,7 @@ mod tests {
     #[test]
     fn test_split_into_segments_single_pixel() {
         // Arrange
-        let image = test_helpers::image(&[[Some(BLACK)]]);
+        let image = image(&[[Some(BLACK)]]);
 
         // Act
         let actual = split_unscaled(&image);
@@ -113,7 +116,7 @@ mod tests {
     #[test]
     fn test_split_into_segments_two_pixels() {
         // Arrange
-        let image = test_helpers::image(&[[Some(BLACK), Some(WHITE)]]);
+        let image = image(&[[Some(BLACK), Some(WHITE)]]);
 
         // Act
         let actual = split_unscaled(&image);
@@ -125,7 +128,7 @@ mod tests {
     #[test]
     fn test_split_into_segments_ignores_transparent_pixels() {
         // Arrange
-        let image = test_helpers::image(&[[Some(BLACK), None]]);
+        let image = image(&[[Some(BLACK), None]]);
 
         // Act
         let actual = split_unscaled(&image);
@@ -137,7 +140,7 @@ mod tests {
     #[test]
     fn test_split_into_segments_transparent_image() {
         // Arrange
-        let image = test_helpers::image(&[[None, None]]);
+        let image = image(&[[None, None]]);
 
         // Act
         let actual = split_unscaled(&image);

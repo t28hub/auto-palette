@@ -317,7 +317,10 @@ mod tests {
     use super::*;
     use crate::{
         assert_approx_eq,
-        next::extraction::test_helpers::{self, BLACK, WHITE, gray},
+        next::testing::{
+            self,
+            color::{BLACK, WHITE, gray},
+        },
     };
 
     /// A 2x1 image of an opaque dark pixel and a half-transparent light pixel.
@@ -437,7 +440,7 @@ mod tests {
     #[test]
     fn test_summarize_segments_anchors_segment_on_pixel_of_its_color() {
         // Arrange: the white pixel above the center is as near as the black pixel below it.
-        let image = test_helpers::image(&[
+        let image = testing::extraction::image(&[
             [Some(BLACK), Some(WHITE), Some(BLACK)],
             [Some(BLACK), Some(BLACK), Some(BLACK)],
         ]);
@@ -452,7 +455,7 @@ mod tests {
     #[test]
     fn test_summarize_segments_anchors_segment_on_its_opaque_pixel() {
         // Arrange: the center of the two opaque pixels is the transparent pixel between them.
-        let image = test_helpers::image(&[[Some(BLACK), None, Some(BLACK)]]);
+        let image = testing::extraction::image(&[[Some(BLACK), None, Some(BLACK)]]);
 
         // Act
         let actual = summarize_unscaled(&image, &[Some(SegmentId::new(0)); 3]);
@@ -464,7 +467,7 @@ mod tests {
     #[test]
     fn test_summarize_segments_averages_radial_distance_over_pixels() {
         // Arrange
-        let image = test_helpers::image(&[[Some(BLACK); 4]]);
+        let image = testing::extraction::image(&[[Some(BLACK); 4]]);
         let labels = [Some(SegmentId::new(0)), None, None, Some(SegmentId::new(0))];
 
         // Act
@@ -497,7 +500,7 @@ mod tests {
     #[test]
     fn test_summarize_segments_drops_weightless_segments() {
         // Arrange
-        let image = test_helpers::image(&[[Some(BLACK), None]]);
+        let image = testing::extraction::image(&[[Some(BLACK), None]]);
         let labels = [Some(SegmentId::new(0)), Some(SegmentId::new(1))];
 
         // Act

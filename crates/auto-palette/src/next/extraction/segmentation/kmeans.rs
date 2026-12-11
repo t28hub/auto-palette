@@ -86,7 +86,10 @@ mod tests {
     use rstest::rstest;
 
     use super::*;
-    use crate::next::extraction::test_helpers::{BLACK, WHITE, gradient, image};
+    use crate::next::testing::{
+        color::{BLACK, WHITE, gradient},
+        extraction::image,
+    };
 
     /// Creates k-means that aims for `segments` segments, with initial centers from `initialization`.
     fn kmeans(segments: u32, initialization: Initialization) -> KMeans {

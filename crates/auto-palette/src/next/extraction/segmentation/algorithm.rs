@@ -81,11 +81,11 @@ mod tests {
     use rstest::rstest;
 
     use super::*;
-    use crate::next::extraction::test_helpers::{self, BLACK};
+    use crate::next::testing::{self, color::BLACK};
 
     /// A 2x1 image of an opaque pixel and a transparent pixel.
     fn image() -> ImageBuf<AlphaColor<Color>> {
-        test_helpers::image(&[[Some(BLACK), None]])
+        testing::extraction::image(&[[Some(BLACK), None]])
     }
 
     #[test]

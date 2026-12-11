@@ -106,10 +106,10 @@ mod tests {
         assert_approx_eq,
         next::{
             color::Color,
-            extraction::{
-                clustering::SplitMix64,
-                position::Position,
-                test_helpers::{cluster_naively, color, gray},
+            extraction::{clustering::SplitMix64, position::Position},
+            testing::{
+                color::{color, gray},
+                extraction::cluster_naively,
             },
         },
     };

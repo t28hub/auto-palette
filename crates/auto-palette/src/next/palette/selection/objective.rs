@@ -118,12 +118,12 @@ fn find_nearest_distance<'a>(distances: &[f64], positions: impl Iterator<Item = 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{assert_approx_eq, next::testing::palette::points_at};
+    use crate::{assert_approx_eq, next::testing::palette::points_on_line};
 
     #[test]
     fn test_evaluate_weights_error_by_importance() {
         // Arrange
-        let points = points_at(&[0.0, 1.0]);
+        let points = points_on_line(&[0.0, 1.0]);
         let problem = SelectionProblem::of_points(&points, &[3.0, 1.0], vec![0, 1], 1);
 
         // Act
@@ -136,7 +136,7 @@ mod tests {
     #[test]
     fn test_evaluate_counts_every_point() {
         // Arrange
-        let points = points_at(&[0.0, 1.0, 1.0]);
+        let points = points_on_line(&[0.0, 1.0, 1.0]);
         let problem = SelectionProblem::of_points(&points, &[2.0, 1.0, 1.0], vec![0, 1], 1);
 
         // Act
@@ -149,7 +149,7 @@ mod tests {
     #[test]
     fn test_evaluate_subtracts_diversity() {
         // Arrange
-        let points = points_at(&[0.0, 1.0]);
+        let points = points_on_line(&[0.0, 1.0]);
         let problem = SelectionProblem::of_points(&points, &[1.0, 1.0], vec![0, 1], 2);
 
         // Act
@@ -162,7 +162,7 @@ mod tests {
     #[test]
     fn test_evaluate_scales_diversity_by_count() {
         // Arrange: picking 3 points counts the diversity twice.
-        let points = points_at(&[0.0, 1.0, 2.0]);
+        let points = points_on_line(&[0.0, 1.0, 2.0]);
         let problem = SelectionProblem::of_points(&points, &[0.0, 1.0, 1.0], vec![0, 1, 2], 3);
 
         // Act
