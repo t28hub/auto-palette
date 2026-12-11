@@ -93,7 +93,12 @@ lint-markdown:
 
 # Run all checks
 [group('check')]
-check: lint audit udeps
+check: lockfile lint audit udeps
+
+# Check that Cargo.lock is up to date with the Cargo.toml files
+[group('check')]
+lockfile:
+  cargo update --workspace --locked
 
 # Check for known vulnerabilities in dependencies
 [group('check')]

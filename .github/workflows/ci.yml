@@ -134,8 +134,6 @@ jobs:
   lockfile:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    env:
-      GH_TOKEN: ${{ github.token }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7.0.1
@@ -144,9 +142,26 @@ jobs:
 
       - name: Install gh-actions-lock
         run: gh extension install github/gh-actions-lock --pin v0.2.0
+        env:
+          GH_TOKEN: ${{ github.token }}
 
       - name: Verify the workflow lockfile
         run: gh actions-lock --verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: stable
+
+      - name: Install just
+        uses: taiki-e/install-action@v2.90.19
+        with:
+          tool: just@${{ env.JUST_VERSION }}
+
+      - name: Verify Cargo.lock
+        run: just lockfile
 
   test-lib:
     name: "test auto-palette crate on ${{ matrix.os }}"
