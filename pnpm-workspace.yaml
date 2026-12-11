@@ -7,7 +7,6 @@ saveExact: true
 allowBuilds:
   auto-palette: false
   lefthook: false
-  wasm-pack: false
 
 minimumReleaseAge: 4320 # 3 days in minutes
 

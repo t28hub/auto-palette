@@ -56,7 +56,7 @@ Run commands from the root. Run `just` to list recipes, see [CONTRIBUTING.md](CO
 | Benchmarks | `just build-wasm`, then `just bench-wasm-js` |
 
 - `just test-wasm` needs `wasm32-unknown-unknown`, `wasm-bindgen-test-runner`, and a browser WebDriver.
-- `just build-wasm` uses `wasm-pack`. Browser E2E tests need Playwright Chromium.
+- `just build-wasm` uses the `wasm-pack` binary on `PATH`, which `just setup` installs. Browser E2E tests need Playwright Chromium.
 - Rebuild Wasm before wrapper tests when Rust bindings change or a core change affects Wasm output.
 - Vitest uses Wasm from `crates/auto-palette-wasm/dist/` and loads the wrapper from TypeScript source.
 - After changing exports or bundling, check ESM `import` and CommonJS `require` on the built package.
