@@ -23,6 +23,8 @@ env:
   NODE_VERSION: 22.x
   PNPM_VERSION: 12.16.1
   JUST_VERSION: 1.59.0
+  # Keep in sync with wasm_pack_version in justfile
+  WASM_PACK_VERSION: 0.15.1
   CARGO_TERM_COLOR: always
   CARGO_PROFILE_DEV_DEBUG: line-tables-only
 
@@ -329,10 +331,10 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Install just
+      - name: Install just and wasm-pack
         uses: taiki-e/install-action@v2.90.19
         with:
-          tool: just@${{ env.JUST_VERSION }}
+          tool: just@${{ env.JUST_VERSION }}, wasm-pack@${{ env.WASM_PACK_VERSION }}
 
       - name: Install Playwright browsers
         run: pnpm --filter @auto-palette/wasm test:e2e:install

@@ -8,6 +8,9 @@ alias f := format
 alias l := lint
 alias t := test
 
+# Keep in sync with WASM_PACK_VERSION in .github/workflows/ci.yml
+wasm_pack_version := "0.15.1"
+
 # Install all necessary tools and dependencies
 [group('setup')]
 setup:
@@ -15,6 +18,7 @@ setup:
   rustup target add wasm32-unknown-unknown
   cargo install cargo-binstall
   cargo binstall --no-confirm cargo-nextest cargo-llvm-cov cargo-audit cargo-udeps cargo-hack wasm-bindgen-cli
+  cargo binstall --no-confirm wasm-pack@{{wasm_pack_version}}
   pnpm install
 
 

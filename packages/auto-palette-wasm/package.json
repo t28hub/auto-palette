@@ -64,7 +64,6 @@
     "jest-matcher-utils": "30.5.2",
     "playwright": "1.65.2",
     "tsdown": "0.23.7",
-    "typescript": "catalog:",
-    "wasm-pack": "0.15.0"
+    "typescript": "catalog:"
   }
 }

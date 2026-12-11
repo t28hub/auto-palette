@@ -25,7 +25,7 @@ Please follow these steps:
    Install it from one of the [packages](https://github.com/casey/just#packages), e.g. `brew install just`, `cargo install just`, or `pnpm add -g rust-just`.
 
    ```sh
-   just setup    # Install cargo tools (nextest, llvm-cov, etc.) and Node.js dependencies
+   just setup    # Install cargo tools (nextest, llvm-cov, wasm-pack, etc.) and Node.js dependencies
    ```
 
 3. Create a feature branch
