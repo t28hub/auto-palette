@@ -2,7 +2,6 @@
 //!
 //! Unstable: not covered by semver, and may change or be removed in any release.
 
-mod candidate;
 mod color;
 mod error;
 mod extraction;

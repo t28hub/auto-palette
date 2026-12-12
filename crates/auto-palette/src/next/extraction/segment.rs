@@ -11,16 +11,15 @@ use crate::next::{
     math::DistanceMetric,
 };
 
-/// The color, center, weight, and radial distance of one segment.
+/// The color, centroid, weight, and radial distance of one segment.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Segment {
     /// The color estimated from the pixels.
     color: Color,
     /// The mean position of the pixels, weighted like `weight`.
-    center: Position,
-    /// The pixel nearest the center among those that look like the color, as (x, y) from the top
-    /// left.
-    anchor: (u32, u32),
+    centroid: Position,
+    /// A pixel of the color near the centroid, as (x, y) in the original image.
+    position: (u32, u32),
     /// The number of original pixels that the pixels stand for, weighted by their opacity.
     weight: f64,
     /// The mean distance of the pixels from the image center, weighted like `weight`.
@@ -29,11 +28,11 @@ pub(crate) struct Segment {
 
 #[cfg(test)]
 impl Segment {
-    /// Creates a segment from its statistics, with the anchor at the top left pixel.
+    /// Creates a segment from its statistics, with the position at the top left pixel.
     ///
     /// # Arguments
     /// * `color` - The color.
-    /// * `center` - The center.
+    /// * `centroid` - The centroid.
     /// * `weight` - The weight.
     /// * `radial_distance` - The mean distance of the pixels from the image center.
     ///
@@ -41,14 +40,14 @@ impl Segment {
     /// The segment with the given statistics.
     pub(crate) const fn new(
         color: Color,
-        center: Position,
+        centroid: Position,
         weight: f64,
         radial_distance: f64,
     ) -> Self {
         Self {
             color,
-            center,
-            anchor: (0, 0),
+            centroid,
+            position: (0, 0),
             weight,
             radial_distance,
         }
@@ -94,12 +93,13 @@ impl Segment {
         let color = estimation
             .estimate(&colors)
             .expect("a segment with weight has pixels");
-        let center = mean.position();
-        let anchor = find_anchor(image.size(), pixels, &colors, color, center);
+        let centroid = mean.position();
+        let (x, y) = find_position(image.size(), pixels, &colors, color, centroid);
+        let position = scaling.center_of(x, y);
         Some(Self {
             color,
-            center,
-            anchor,
+            centroid,
+            position,
             weight,
             radial_distance: weighted_distance / weight,
         })
@@ -119,19 +119,19 @@ impl Segment {
     /// Returns the mean position of the pixels, weighted like [`Self::weight`].
     ///
     /// # Returns
-    /// The center of the segment.
+    /// The centroid of the segment.
     #[inline]
-    pub(crate) const fn center(self) -> Position {
-        self.center
+    pub(crate) const fn centroid(self) -> Position {
+        self.centroid
     }
 
-    /// Returns the pixel nearest the center among those that look like the color.
+    /// Returns the pixel nearest the centroid among those that look like the color.
     ///
     /// # Returns
-    /// The anchor as (x, y) from the top left, on a pixel of the color even if the center is not.
+    /// A pixel of the color near the centroid, as (x, y) in the original image.
     #[inline]
-    pub(crate) const fn anchor(self) -> (u32, u32) {
-        self.anchor
+    pub(crate) const fn position(self) -> (u32, u32) {
+        self.position
     }
 
     /// Returns the number of original pixels that the pixels stand for, weighted by their opacity.
@@ -154,7 +154,7 @@ impl Segment {
     }
 }
 
-/// Summarizes the color, center, weight, and radial distance of each segment.
+/// Summarizes the color, centroid, weight, and radial distance of each segment.
 ///
 /// # Arguments
 /// * `image` - The image that was segmented.
@@ -244,23 +244,23 @@ impl SegmentPixels {
     }
 }
 
-/// Finds the pixel of a segment nearest its center among those that look like its color.
+/// Finds the pixel of a segment nearest its centroid among those that look like its color.
 ///
 /// # Arguments
 /// * `size` - The size of the image that was segmented.
 /// * `pixels` - The indices of the pixels of the segment, at least one opaque.
 /// * `colors` - The pixels of the segment, in the same order.
 /// * `color` - The color of the segment.
-/// * `center` - The center of the segment.
+/// * `centroid` - The centroid of the segment.
 ///
 /// # Returns
 /// The pixel as (x, y) from the top left, the earlier on a tie.
-fn find_anchor(
+fn find_position(
     size: Size,
     pixels: &[usize],
     colors: &[AlphaColor<Color>],
     color: Color,
-    center: Position,
+    centroid: Position,
 ) -> (u32, u32) {
     /// How much more a pixel may differ than the closest one, one just noticeable ΔEOK.
     const TOLERANCE: f64 = 0.02;
@@ -277,8 +277,8 @@ fn find_anchor(
         .collect();
     let closest = differences.iter().copied().fold(f64::INFINITY, f64::min);
 
-    // Among the pixels that look like the color, take the one nearest the center.
-    let mut anchor = None;
+    // Among the pixels that look like the color, take the one nearest the centroid.
+    let mut nearest = None;
     let mut smallest = f64::INFINITY;
     for (&index, &difference) in pixels.iter().zip(&differences) {
         if difference > closest + TOLERANCE {
@@ -286,13 +286,13 @@ fn find_anchor(
         }
         let (x, y) = size.coordinates_of(index);
         let position = Position::of_pixel(x, y, size);
-        let distance = position.distance(center, DistanceMetric::SquaredEuclidean);
+        let distance = position.distance(centroid, DistanceMetric::SquaredEuclidean);
         if distance < smallest {
             smallest = distance;
-            anchor = Some((x, y));
+            nearest = Some((x, y));
         }
     }
-    anchor.expect("a segment with weight has an opaque pixel")
+    nearest.expect("a segment with weight has an opaque pixel")
 }
 
 /// Measures how far a pixel lies from the image center.
@@ -411,6 +411,20 @@ mod tests {
     }
 
     #[test]
+    fn test_summarize_segments_places_position_in_original() {
+        // Arrange: 3x1 into 2x1 puts the original pixel 2 in the second pixel.
+        let image = image();
+        let scaling = Scaling::new(Size::new(3, 1), image.size());
+        let labels = [Some(SegmentId::new(0)), Some(SegmentId::new(1))];
+
+        // Act
+        let actual = summarize_segments(&image, scaling, &labels, Estimation::default());
+
+        // Assert
+        assert_eq!(actual[1].position(), (2, 0));
+    }
+
+    #[test]
     fn test_summarize_segments_estimates_color_from_pixels() {
         // Arrange
         let image = image();
@@ -429,17 +443,17 @@ mod tests {
     }
 
     #[test]
-    fn test_summarize_segments_weights_center_by_opacity() {
+    fn test_summarize_segments_weights_centroid_by_opacity() {
         // Act: both pixels in one segment.
         let actual = summarize_unscaled(&image(), &[Some(SegmentId::new(0)); 2]);
 
         // Assert: (0.25 * 1.0 + 0.75 * 0.5) / 1.5
-        assert_approx_eq!(actual[0].center().x, 0.625 / 1.5);
+        assert_approx_eq!(actual[0].centroid().x, 0.625 / 1.5);
     }
 
     #[test]
-    fn test_summarize_segments_anchors_segment_on_pixel_of_its_color() {
-        // Arrange: the white pixel above the center is as near as the black pixel below it.
+    fn test_summarize_segments_positions_segment_on_pixel_of_its_color() {
+        // Arrange: the white pixel above the centroid is as near as the black pixel below it.
         let image = testing::extraction::image(&[
             [Some(BLACK), Some(WHITE), Some(BLACK)],
             [Some(BLACK), Some(BLACK), Some(BLACK)],
@@ -449,19 +463,19 @@ mod tests {
         let actual = summarize_unscaled(&image, &[Some(SegmentId::new(0)); 6]);
 
         // Assert
-        assert_eq!(actual[0].anchor(), (1, 1));
+        assert_eq!(actual[0].position(), (1, 1));
     }
 
     #[test]
-    fn test_summarize_segments_anchors_segment_on_its_opaque_pixel() {
-        // Arrange: the center of the two opaque pixels is the transparent pixel between them.
+    fn test_summarize_segments_positions_segment_on_its_opaque_pixel() {
+        // Arrange: the centroid of the two opaque pixels is the transparent pixel between them.
         let image = testing::extraction::image(&[[Some(BLACK), None, Some(BLACK)]]);
 
         // Act
         let actual = summarize_unscaled(&image, &[Some(SegmentId::new(0)); 3]);
 
         // Assert
-        assert_eq!(actual[0].anchor(), (0, 0));
+        assert_eq!(actual[0].position(), (0, 0));
     }
 
     #[test]

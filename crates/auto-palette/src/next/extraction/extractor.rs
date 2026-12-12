@@ -32,8 +32,7 @@ impl Extractor {
     /// * `scaling` - How the original image was scaled down into `image`.
     ///
     /// # Returns
-    /// The groups of `image` in a fixed order, with anchors in `image` and weights in original
-    /// pixels, or none if `image` has no opaque pixels.
+    /// The groups of `image` in a fixed order, or none if `image` has no opaque pixels.
     pub(crate) fn extract(
         &self,
         image: &ImageBuf<AlphaColor<Color>>,

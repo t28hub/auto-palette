@@ -4,7 +4,6 @@ use super::Palette;
 use crate::next::{
     Error,
     ImageRef,
-    candidate::Candidate,
     extraction::{Extractor, Preprocessor},
     image::Scaling,
 };
@@ -81,12 +80,7 @@ impl PaletteBuilder {
         let scaling = Scaling::fit(image.size(), self.max_pixels);
         let image = self.preprocessor.preprocess(&image, scaling);
         let groups = self.extractor.extract(&image, scaling);
-
-        let candidates = groups
-            .into_iter()
-            .map(|group| Candidate::of_group(group, scaling))
-            .collect();
-        Ok(Palette::of_candidates(candidates))
+        Ok(Palette::of_groups(groups))
     }
 }
 
