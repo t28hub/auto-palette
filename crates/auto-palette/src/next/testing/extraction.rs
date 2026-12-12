@@ -1,8 +1,9 @@
 use super::color::BLACK;
 use crate::next::{
     color::{AlphaColor, Color},
-    extraction::Point,
+    extraction::{Point, Segment},
     image::{ImageBuf, NormalizedPosition, Size},
+    math::Vector,
 };
 
 /// Creates an image from rows of colors, with `None` for a transparent pixel.
@@ -44,6 +45,30 @@ pub(crate) fn point(color: Color) -> Point<5> {
 /// The point of `color` at the origin, counting for nothing in a mean.
 pub(crate) fn weightless_point(color: Color) -> Point<5> {
     Point::new(color, NormalizedPosition::new(0.0, 0.0), 0.0)
+}
+
+/// Creates a point on the x-axis.
+///
+/// # Arguments
+/// * `x` - The position of the point on the x-axis.
+/// * `weight` - How much the point counts in a mean.
+///
+/// # Returns
+/// The point at `x` on the x-axis, with 0.0 on the other axes.
+pub(crate) fn point_on_x_axis(x: f64, weight: f64) -> Point<3> {
+    Point::of_vector(Vector([x, 0.0, 0.0]), weight)
+}
+
+/// Creates a segment of a color at the image center.
+///
+/// # Arguments
+/// * `color` - The color of the segment.
+/// * `weight` - The weight of the segment.
+///
+/// # Returns
+/// The segment of `color` at the image center, with no radial distance.
+pub(crate) fn centered_segment(color: Color, weight: f64) -> Segment {
+    Segment::new(color, NormalizedPosition::new(0.5, 0.5), weight, 0.0)
 }
 
 /// Clusters items the textbook way, comparing every pair of clusters before each merge.
