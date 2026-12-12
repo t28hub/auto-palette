@@ -1,4 +1,4 @@
-use super::position::Position;
+use super::normalized_position::NormalizedPosition;
 use crate::next::{
     color::{AlphaColor, Color, Oklab},
     image::ImageBuf,
@@ -80,7 +80,7 @@ impl Point<5> {
     /// # Returns
     /// A point whose vector holds L, a, b in OKLab, x, and y in this order.
     #[inline]
-    pub(crate) fn new(color: Color, position: Position, weight: f64) -> Self {
+    pub(crate) fn new(color: Color, position: NormalizedPosition, weight: f64) -> Self {
         let Oklab { l, a, b } = color.to_oklab();
         let vector = Vector([l, a, b, position.x, position.y]);
         Self::of_vector(vector, weight)
@@ -101,7 +101,7 @@ impl Point<5> {
             .map(|index| {
                 let pixel = pixels[index];
                 let (x, y) = size.coordinates_of(index);
-                let position = Position::of_pixel(x, y, size);
+                let position = NormalizedPosition::of_pixel(x, y, size);
                 let point = Self::new(pixel.color(), position, pixel.alpha());
                 point.scale_position(scale)
             })
@@ -126,9 +126,9 @@ impl Point<5> {
     /// # Returns
     /// The x and y values as a position.
     #[inline]
-    pub(crate) fn position(self) -> Position {
+    pub(crate) fn position(self) -> NormalizedPosition {
         let [_, _, _, x, y] = self.vector.0;
-        Position::new(x, y)
+        NormalizedPosition::new(x, y)
     }
 }
 
@@ -154,7 +154,7 @@ mod tests {
         // Assert: the white pixel.
         let [lightness, ..] = actual[1].vector().0;
         assert_approx_eq!(lightness, 1.0);
-        assert_eq!(actual[1].position(), Position::new(0.75, 0.25));
+        assert_eq!(actual[1].position(), NormalizedPosition::new(0.75, 0.25));
         assert_eq!(actual[1].weight(), 1.0);
     }
 
@@ -174,7 +174,11 @@ mod tests {
     #[test]
     fn test_new() {
         // Act
-        let actual = Point::new(color(0.5, 0.1, -0.1), Position::new(0.3, 0.4), 1.0);
+        let actual = Point::new(
+            color(0.5, 0.1, -0.1),
+            NormalizedPosition::new(0.3, 0.4),
+            1.0,
+        );
 
         // Assert: L, a, b, x, and y in order.
         assert_eq!(actual.vector(), Vector([0.5, 0.1, -0.1, 0.3, 0.4]));
@@ -183,7 +187,7 @@ mod tests {
     #[test]
     fn test_is_weightless_without_weight() {
         // Arrange
-        let point = Point::new(BLACK, Position::new(0.5, 0.5), 0.0);
+        let point = Point::new(BLACK, NormalizedPosition::new(0.5, 0.5), 0.0);
 
         // Act
         let actual = point.is_weightless();
@@ -195,7 +199,7 @@ mod tests {
     #[test]
     fn test_is_weightless_with_weight() {
         // Arrange
-        let point = Point::new(BLACK, Position::new(0.5, 0.5), 1.0);
+        let point = Point::new(BLACK, NormalizedPosition::new(0.5, 0.5), 1.0);
 
         // Act
         let actual = point.is_weightless();
@@ -207,7 +211,11 @@ mod tests {
     #[test]
     fn test_scale_position() {
         // Arrange
-        let point = Point::new(color(0.5, 0.1, -0.1), Position::new(0.3, 0.4), 1.0);
+        let point = Point::new(
+            color(0.5, 0.1, -0.1),
+            NormalizedPosition::new(0.3, 0.4),
+            1.0,
+        );
 
         // Act
         let actual = point.scale_position(2.0);
@@ -219,8 +227,8 @@ mod tests {
     #[test]
     fn test_distance() {
         // Arrange
-        let black = Point::new(BLACK, Position::new(0.0, 0.0), 1.0);
-        let white = Point::new(WHITE, Position::new(0.3, 0.4), 1.0);
+        let black = Point::new(BLACK, NormalizedPosition::new(0.0, 0.0), 1.0);
+        let white = Point::new(WHITE, NormalizedPosition::new(0.3, 0.4), 1.0);
 
         // Act
         let actual = black.distance(white, DistanceMetric::SquaredEuclidean);
@@ -238,6 +246,6 @@ mod tests {
         let actual = point.position();
 
         // Assert
-        assert_eq!(actual, Position::new(0.3, 0.4));
+        assert_eq!(actual, NormalizedPosition::new(0.3, 0.4));
     }
 }

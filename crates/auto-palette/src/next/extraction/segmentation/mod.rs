@@ -1,4 +1,5 @@
 mod algorithm;
+mod compactness;
 mod kmeans;
 mod snic;
 

@@ -105,7 +105,7 @@ mod tests {
         assert_approx_eq,
         next::{
             color::Color,
-            extraction::{clustering::SplitMix64, position::Position},
+            extraction::{clustering::SplitMix64, normalized_position::NormalizedPosition},
             testing::{
                 color::{color, gray},
                 extraction::cluster_naively,
@@ -115,7 +115,7 @@ mod tests {
 
     /// Creates a segment of a color with a weight.
     fn segment(color: Color, weight: f64) -> Segment {
-        Segment::new(color, Position::new(0.5, 0.5), weight, 0.0)
+        Segment::new(color, NormalizedPosition::new(0.5, 0.5), weight, 0.0)
     }
 
     /// Creates segments of random colors close enough to merge, with random weights.
