@@ -87,7 +87,7 @@ impl Segment {
         let color = estimation
             .estimate(&colors)
             .expect("a segment with weight has pixels");
-        let centroid = mean.position();
+        let centroid = mean.normalized_position();
         let nearest = find_position(image.size(), pixels, &colors, color, centroid);
         let position = scaling.center_of(nearest);
         Some(Self {

@@ -69,11 +69,11 @@ impl<const N: usize> Point<N> {
 }
 
 impl Point<5> {
-    /// Creates a point from a color, a position, and a weight.
+    /// Creates a point from a color, a normalized position, and a weight.
     ///
     /// # Arguments
     /// * `color` - The color.
-    /// * `position` - The position in the image.
+    /// * `position` - The normalized position in the image.
     /// * `weight` - How much the point counts in a mean.
     ///
     /// # Returns
@@ -119,15 +119,15 @@ impl Point<5> {
         Self::of_vector(Vector([l, a, b, x * scale, y * scale]), self.weight)
     }
 
-    /// Returns the position.
+    /// Returns the normalized position.
     ///
     /// # Returns
-    /// The x and y values as a position.
+    /// The x and y values as a normalized position.
     ///
     /// # Panics
     /// Panics if a scale has moved the position outside 0.0 to 1.0.
     #[inline]
-    pub(crate) fn position(self) -> NormalizedPosition {
+    pub(crate) fn normalized_position(self) -> NormalizedPosition {
         let [_, _, _, x, y] = self.vector.0;
         NormalizedPosition::new(x, y)
     }
@@ -155,7 +155,10 @@ mod tests {
         // Assert: the white pixel.
         let [lightness, ..] = actual[1].vector().0;
         assert_approx_eq!(lightness, 1.0);
-        assert_eq!(actual[1].position(), NormalizedPosition::new(0.75, 0.25));
+        assert_eq!(
+            actual[1].normalized_position(),
+            NormalizedPosition::new(0.75, 0.25)
+        );
         assert_eq!(actual[1].weight(), 1.0);
     }
 
@@ -239,12 +242,12 @@ mod tests {
     }
 
     #[test]
-    fn test_position() {
+    fn test_normalized_position() {
         // Arrange
         let point = Point::of_vector(Vector([0.5, 0.1, -0.1, 0.3, 0.4]), 1.0);
 
         // Act
-        let actual = point.position();
+        let actual = point.normalized_position();
 
         // Assert
         assert_eq!(actual, NormalizedPosition::new(0.3, 0.4));
@@ -252,11 +255,11 @@ mod tests {
 
     #[test]
     #[should_panic(expected = "a normalized position needs values from 0.0 to 1.0")]
-    fn test_position_panics_when_scaled_outside() {
+    fn test_normalized_position_panics_when_scaled_outside() {
         // Arrange: x scaled by 2.0 from 0.75.
         let point = Point::of_vector(Vector([0.5, 0.0, 0.0, 1.5, 0.5]), 1.0);
 
         // Act
-        let _ = point.position();
+        let _ = point.normalized_position();
     }
 }

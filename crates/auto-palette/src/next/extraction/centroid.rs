@@ -73,8 +73,8 @@ mod tests {
         // Assert
         let [lightness, ..] = actual.vector().0;
         assert_approx_eq!(lightness, 0.5);
-        assert_approx_eq!(actual.position().x(), 0.3);
-        assert_approx_eq!(actual.position().y(), 0.6);
+        assert_approx_eq!(actual.normalized_position().x(), 0.3);
+        assert_approx_eq!(actual.normalized_position().y(), 0.6);
         assert_eq!(actual.weight(), 1.0);
     }
 
