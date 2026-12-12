@@ -18,7 +18,7 @@ impl Objective {
     ///
     /// # Arguments
     /// * `problem` - The swatches to pick among.
-    /// * `picked` - The positions of the picked swatches among the candidates, at least one.
+    /// * `picked` - The picked candidates, as indices into the candidates, at least one.
     ///
     /// # Returns
     /// The cost of `picked`, lower for a better palette.
@@ -68,7 +68,7 @@ impl LinHanrahan {
     ///
     /// # Arguments
     /// * `problem` - The swatches to pick among.
-    /// * `picked` - The positions of the picked swatches among the candidates, at least one.
+    /// * `picked` - The picked candidates, as indices into the candidates, at least one.
     ///
     /// # Returns
     /// The cost of `picked`, lower for a better palette.
@@ -87,10 +87,9 @@ impl LinHanrahan {
         // Each pick counts its distance to the nearest other pick.
         let spread: f64 = picked
             .iter()
-            .map(|&position| {
-                let index = problem.candidates()[position];
-                let distances = problem.distances_from(index);
-                let others = picked.iter().filter(|&&other| other != position);
+            .map(|&candidate| {
+                let distances = problem.distances_from(candidate);
+                let others = picked.iter().filter(|&&other| other != candidate);
                 find_nearest_distance(distances, others)
             })
             .sum();
@@ -103,14 +102,14 @@ impl LinHanrahan {
 ///
 /// # Arguments
 /// * `distances` - The distance from one swatch to each candidate.
-/// * `positions` - The positions of some candidates.
+/// * `picked` - Some picked candidates, as indices into the candidates.
 ///
 /// # Returns
 /// The smallest distance to those candidates, infinite if there are none.
-fn find_nearest_distance<'a>(distances: &[f64], positions: impl Iterator<Item = &'a usize>) -> f64 {
+fn find_nearest_distance<'a>(distances: &[f64], picked: impl Iterator<Item = &'a usize>) -> f64 {
     let mut nearest = f64::INFINITY;
-    for &position in positions {
-        nearest = nearest.min(distances[position]);
+    for &candidate in picked {
+        nearest = nearest.min(distances[candidate]);
     }
     nearest
 }

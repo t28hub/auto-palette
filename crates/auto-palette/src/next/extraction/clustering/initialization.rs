@@ -269,7 +269,7 @@ mod tests {
         let actual = farthest_first(&points, 2);
 
         // Assert: the mean, then an end of the row.
-        assert_approx_eq!((actual[1].position().x() - 0.5).abs(), 0.375);
+        assert_approx_eq!((actual[1].normalized_position().x() - 0.5).abs(), 0.375);
     }
 
     #[test]

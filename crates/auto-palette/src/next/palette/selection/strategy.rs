@@ -77,7 +77,7 @@ impl HillClimbing {
     /// * `problem` - The swatches to pick among.
     ///
     /// # Returns
-    /// The positions of the picked swatches among the candidates.
+    /// The picked candidates, as indices into the candidates.
     fn minimize(&self, problem: &SelectionProblem) -> Vec<usize> {
         let picked = self.pick_greedily(problem);
         self.swap_while_improving(problem, picked)
@@ -89,24 +89,24 @@ impl HillClimbing {
     /// * `problem` - The swatches to pick among.
     ///
     /// # Returns
-    /// The positions of the picked swatches among the candidates, in the order picked.
+    /// The picked candidates, as indices into the candidates, in the order picked.
     fn pick_greedily(&self, problem: &SelectionProblem) -> Vec<usize> {
         let count = problem.count();
         let mut picked = Vec::with_capacity(count);
         for _ in 0..count {
-            // A tie keeps the lowest position.
+            // A tie keeps the first candidate.
             let mut best = 0;
             let mut lowest = f64::INFINITY;
-            for position in 0..problem.candidates().len() {
-                if picked.contains(&position) {
+            for candidate in 0..problem.candidates().len() {
+                if picked.contains(&candidate) {
                     continue;
                 }
-                picked.push(position);
+                picked.push(candidate);
                 let cost = self.objective.evaluate(problem, &picked);
                 picked.pop();
                 if cost < lowest {
                     lowest = cost;
-                    best = position;
+                    best = candidate;
                 }
             }
             picked.push(best);
@@ -114,14 +114,14 @@ impl HillClimbing {
         picked
     }
 
-    /// Swaps one picked swatch for another candidate while a swap lowers the cost.
+    /// Swaps one pick for another candidate while a swap lowers the cost.
     ///
     /// # Arguments
     /// * `problem` - The swatches to pick among.
-    /// * `picked` - The positions of the picked swatches among the candidates.
+    /// * `picked` - The picked candidates, as indices into the candidates.
     ///
     /// # Returns
-    /// The positions after the last swap that lowered the cost.
+    /// The picked candidates after the last swap that lowered the cost.
     fn swap_while_improving(
         &self,
         problem: &SelectionProblem,
@@ -133,25 +133,26 @@ impl HillClimbing {
         picked
     }
 
-    /// Finds the swap of one picked swatch for another candidate that lowers the cost the most.
+    /// Finds the swap of one pick for another candidate that lowers the cost the most.
     ///
     /// # Arguments
     /// * `problem` - The swatches to pick among.
-    /// * `picked` - The positions of the picked swatches among the candidates.
+    /// * `picked` - The picked candidates, as indices into the candidates.
     ///
     /// # Returns
-    /// The positions after the swap, the first one on a tie, or `None` if no swap lowers the cost.
+    /// The picked candidates after the swap, the first one on a tie, or `None` if no swap lowers
+    /// the cost.
     fn find_best_swap(&self, problem: &SelectionProblem, picked: &[usize]) -> Option<Vec<usize>> {
         let mut lowest = self.objective.evaluate(problem, picked) - Self::IMPROVEMENT;
         let mut best = None;
         for slot in 0..picked.len() {
-            for position in 0..problem.candidates().len() {
-                if picked.contains(&position) {
+            for candidate in 0..problem.candidates().len() {
+                if picked.contains(&candidate) {
                     continue;
                 }
 
                 let mut swapped = picked.to_vec();
-                swapped[slot] = position;
+                swapped[slot] = candidate;
                 let cost = self.objective.evaluate(problem, &swapped);
                 if cost < lowest {
                     lowest = cost;

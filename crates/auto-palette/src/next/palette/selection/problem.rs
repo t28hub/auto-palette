@@ -148,7 +148,7 @@ impl SelectionProblem {
     /// Assigns every swatch to its nearest pick.
     ///
     /// # Arguments
-    /// * `picked` - The positions of the picked swatches among the candidates, at least one.
+    /// * `picked` - The picked candidates, as indices into the candidates, at least one.
     ///
     /// # Returns
     /// The picked swatches with their shares of all the swatches, the largest ratio first. The
@@ -159,8 +159,8 @@ impl SelectionProblem {
             // A tie goes to the earlier pick.
             let mut nearest = 0;
             let mut smallest = f64::INFINITY;
-            for (slot, &position) in picked.iter().enumerate() {
-                let distance = distances[position];
+            for (slot, &candidate) in picked.iter().enumerate() {
+                let distance = distances[candidate];
                 if distance < smallest {
                     smallest = distance;
                     nearest = slot;
@@ -173,8 +173,8 @@ impl SelectionProblem {
         let mut assigned: Vec<Swatch> = picked
             .iter()
             .zip(&ratios)
-            .map(|(&position, &ratio)| {
-                let swatch = self.swatches[self.candidates[position]];
+            .map(|(&candidate, &ratio)| {
+                let swatch = self.swatches[self.candidates[candidate]];
                 Swatch::new(swatch.color(), swatch.position(), ratio / total)
             })
             .collect();
@@ -200,15 +200,16 @@ impl SelectionProblem {
         self.distances.chunks_exact(self.candidates.len())
     }
 
-    /// Returns the distances from a swatch to each candidate.
+    /// Returns the distances from a candidate to each candidate.
     ///
     /// # Arguments
-    /// * `index` - The index of the swatch.
+    /// * `candidate` - The candidate, as an index into the candidates.
     ///
     /// # Returns
     /// A distance for each candidate.
     #[inline]
-    pub(super) fn distances_from(&self, index: usize) -> &[f64] {
+    pub(super) fn distances_from(&self, candidate: usize) -> &[f64] {
+        let index = self.candidates[candidate];
         let size = self.candidates.len();
         &self.distances[index * size..][..size]
     }
@@ -426,10 +427,10 @@ mod tests {
         let points = points_on_line(&[0.0, 1.0, 3.0]);
         let problem = SelectionProblem::of_points(&points, &[1.0; 3], vec![0, 2], 1);
 
-        // Act
+        // Act: the second candidate is the swatch at 3.0.
         let actual = problem.distances_from(1);
 
         // Assert
-        assert_eq!(actual, [1.0, 2.0]);
+        assert_eq!(actual, [3.0, 0.0]);
     }
 }
