@@ -1,8 +1,8 @@
 use super::{
     centroid::Centroid,
     estimation::Estimation,
+    normalized_position::NormalizedPosition,
     point::Point,
-    position::Position,
     segmentation::SegmentId,
 };
 use crate::next::{
@@ -17,7 +17,7 @@ pub(crate) struct Segment {
     /// The color estimated from the pixels.
     color: Color,
     /// The mean position of the pixels, weighted like `weight`.
-    centroid: Position,
+    centroid: NormalizedPosition,
     /// A pixel of the color near the centroid, as (x, y) in the original image.
     position: (u32, u32),
     /// The number of original pixels that the pixels stand for, weighted by their opacity.
@@ -40,7 +40,7 @@ impl Segment {
     /// The segment with the given statistics.
     pub(crate) const fn new(
         color: Color,
-        centroid: Position,
+        centroid: NormalizedPosition,
         weight: f64,
         radial_distance: f64,
     ) -> Self {
@@ -78,9 +78,9 @@ impl Segment {
         for &index in pixels {
             let pixel = image.pixels()[index];
             let (x, y) = image.size().coordinates_of(index);
-            let position = Position::of_pixel(x, y, image.size());
+            let normalized = NormalizedPosition::of_pixel(x, y, image.size());
             let weight = pixel.alpha() * scaling.pixel_count_of(x, y) as f64;
-            let point = Point::new(pixel.color(), position, weight);
+            let point = Point::new(pixel.color(), normalized, weight);
             centroid.add(point);
             weighted_distance += point.weight() * radial_distance(x, y, image.size());
             colors.push(pixel);
@@ -121,7 +121,7 @@ impl Segment {
     /// # Returns
     /// The centroid of the segment.
     #[inline]
-    pub(crate) const fn centroid(self) -> Position {
+    pub(crate) const fn centroid(self) -> NormalizedPosition {
         self.centroid
     }
 
@@ -260,7 +260,7 @@ fn find_position(
     pixels: &[usize],
     colors: &[AlphaColor<Color>],
     color: Color,
-    centroid: Position,
+    centroid: NormalizedPosition,
 ) -> (u32, u32) {
     /// How much more a pixel may differ than the closest one, one just noticeable ΔEOK.
     const TOLERANCE: f64 = 0.02;
@@ -285,8 +285,8 @@ fn find_position(
             continue;
         }
         let (x, y) = size.coordinates_of(index);
-        let position = Position::of_pixel(x, y, size);
-        let distance = position.distance(centroid, DistanceMetric::SquaredEuclidean);
+        let normalized = NormalizedPosition::of_pixel(x, y, size);
+        let distance = normalized.distance(centroid, DistanceMetric::SquaredEuclidean);
         if distance < smallest {
             smallest = distance;
             nearest = Some((x, y));

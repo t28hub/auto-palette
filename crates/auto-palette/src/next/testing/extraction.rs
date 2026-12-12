@@ -1,7 +1,7 @@
 use super::color::BLACK;
 use crate::next::{
     color::{AlphaColor, Color},
-    extraction::{Point, Position},
+    extraction::{NormalizedPosition, Point},
     image::{ImageBuf, Size},
 };
 
@@ -32,7 +32,7 @@ pub(crate) fn image<const W: usize>(rows: &[[Option<Color>; W]]) -> ImageBuf<Alp
 /// # Returns
 /// The point of `color` at the origin, counting fully in a mean.
 pub(crate) fn point(color: Color) -> Point<5> {
-    Point::new(color, Position::new(0.0, 0.0), 1.0)
+    Point::new(color, NormalizedPosition::new(0.0, 0.0), 1.0)
 }
 
 /// Creates a point of a color at the origin with weight 0.0.
@@ -43,7 +43,7 @@ pub(crate) fn point(color: Color) -> Point<5> {
 /// # Returns
 /// The point of `color` at the origin, counting for nothing in a mean.
 pub(crate) fn weightless_point(color: Color) -> Point<5> {
-    Point::new(color, Position::new(0.0, 0.0), 0.0)
+    Point::new(color, NormalizedPosition::new(0.0, 0.0), 0.0)
 }
 
 /// Clusters items the textbook way, comparing every pair of clusters before each merge.

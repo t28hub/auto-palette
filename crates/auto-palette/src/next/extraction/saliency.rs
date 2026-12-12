@@ -139,14 +139,14 @@ mod tests {
     use super::*;
     use crate::{
         assert_approx_eq,
-        next::{extraction::position::Position, testing},
+        next::{extraction::normalized_position::NormalizedPosition, testing},
     };
 
     /// Creates a gray segment at the image center with no radial distance.
     fn gray(lightness: f64, weight: f64) -> Segment {
         Segment::new(
             testing::color::gray(lightness),
-            Position::new(0.5, 0.5),
+            NormalizedPosition::new(0.5, 0.5),
             weight,
             0.0,
         )
@@ -204,7 +204,12 @@ mod tests {
     fn test_contrast_fades_with_squared_distance() {
         // Arrange
         let segment = gray(0.5, 1.0);
-        let other = Segment::new(testing::color::gray(1.0), Position::new(0.7, 0.5), 1.0, 0.0);
+        let other = Segment::new(
+            testing::color::gray(1.0),
+            NormalizedPosition::new(0.7, 0.5),
+            1.0,
+            0.0,
+        );
 
         // Act
         let actual = RegionContrast::default().contrast(segment, other);
@@ -218,7 +223,12 @@ mod tests {
     fn test_score_lowers_segments_away_from_center() {
         // Arrange
         let central = gray(0.5, 1.0);
-        let off_center = Segment::new(testing::color::gray(1.0), Position::new(0.5, 0.5), 1.0, 0.5);
+        let off_center = Segment::new(
+            testing::color::gray(1.0),
+            NormalizedPosition::new(0.5, 0.5),
+            1.0,
+            0.5,
+        );
 
         // Act
         let actual = Saliency::default().score(&[central, off_center]);

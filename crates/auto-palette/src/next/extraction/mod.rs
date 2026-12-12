@@ -18,8 +18,8 @@ mod estimation;
 mod extractor;
 mod group;
 mod grouping;
+mod normalized_position;
 mod point;
-mod position;
 mod preprocessing;
 mod saliency;
 mod segment;
@@ -27,4 +27,4 @@ mod segmentation;
 
 pub(crate) use self::{extractor::Extractor, group::Group, preprocessing::Preprocessor};
 #[cfg(test)]
-pub(crate) use self::{point::Point, position::Position};
+pub(crate) use self::{normalized_position::NormalizedPosition, point::Point};
