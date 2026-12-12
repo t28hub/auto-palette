@@ -4,7 +4,7 @@ use super::Resampler;
 use crate::next::{
     ImageRef,
     color::{AlphaColor, LinearRgb},
-    image::{ImageBuf, Scaling},
+    image::{ImageBuf, Position, Scaling},
 };
 
 /// Averages the pixels that fall in each scaled pixel, also known as
@@ -15,7 +15,7 @@ impl Resampler for AreaAverage {
     fn resample(&self, image: &ImageRef<'_>, scaling: Scaling) -> ImageBuf<AlphaColor<LinearRgb>> {
         let size = scaling.scaled_size();
         let width = size.width as usize;
-        // The scaled x-coordinate of each original x-coordinate, and likewise for y.
+        // The scaled column of each original column, and likewise for rows.
         let scaled_xs = map_to_scaled(size.width, |scaled_x| scaling.columns_of(scaled_x));
         let scaled_ys = map_to_scaled(size.height, |scaled_y| scaling.rows_of(scaled_y));
         let mut sums = vec![[0.0; 4]; size.pixel_count()];
@@ -37,7 +37,7 @@ impl Resampler for AreaAverage {
         let mut pixels = Vec::with_capacity(sums.len());
         for (scaled_y, row_sums) in (0..size.height).zip(sums.chunks_exact(width)) {
             for (scaled_x, &sum) in (0..size.width).zip(row_sums) {
-                let count = scaling.pixel_count_of(scaled_x, scaled_y);
+                let count = scaling.pixel_count_of(Position::new(scaled_x, scaled_y));
                 pixels.push(average(sum, count));
             }
         }

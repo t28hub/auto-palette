@@ -1,8 +1,8 @@
 use super::color::BLACK;
 use crate::next::{
     color::{AlphaColor, Color},
-    extraction::{NormalizedPosition, Point},
-    image::{ImageBuf, Size},
+    extraction::Point,
+    image::{ImageBuf, NormalizedPosition, Size},
 };
 
 /// Creates an image from rows of colors, with `None` for a transparent pixel.

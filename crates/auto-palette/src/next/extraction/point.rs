@@ -1,7 +1,6 @@
-use super::normalized_position::NormalizedPosition;
 use crate::next::{
     color::{AlphaColor, Color, Oklab},
-    image::ImageBuf,
+    image::{ImageBuf, NormalizedPosition},
     math::{DistanceMetric, Vector},
 };
 
@@ -82,7 +81,7 @@ impl Point<5> {
     #[inline]
     pub(crate) fn new(color: Color, position: NormalizedPosition, weight: f64) -> Self {
         let Oklab { l, a, b } = color.to_oklab();
-        let vector = Vector([l, a, b, position.x, position.y]);
+        let vector = Vector([l, a, b, position.x(), position.y()]);
         Self::of_vector(vector, weight)
     }
 
@@ -100,9 +99,8 @@ impl Point<5> {
         (0..pixels.len())
             .map(|index| {
                 let pixel = pixels[index];
-                let (x, y) = size.coordinates_of(index);
-                let position = NormalizedPosition::of_pixel(x, y, size);
-                let point = Self::new(pixel.color(), position, pixel.alpha());
+                let normalized = size.position_of(index).normalize(size);
+                let point = Self::new(pixel.color(), normalized, pixel.alpha());
                 point.scale_position(scale)
             })
             .collect()
@@ -121,10 +119,13 @@ impl Point<5> {
         Self::of_vector(Vector([l, a, b, x * scale, y * scale]), self.weight)
     }
 
-    /// Returns the position, which segmenters scale with [`Self::of_pixels`].
+    /// Returns the position.
     ///
     /// # Returns
     /// The x and y values as a position.
+    ///
+    /// # Panics
+    /// Panics if a scale has moved the position outside 0.0 to 1.0.
     #[inline]
     pub(crate) fn position(self) -> NormalizedPosition {
         let [_, _, _, x, y] = self.vector.0;
@@ -247,5 +248,15 @@ mod tests {
 
         // Assert
         assert_eq!(actual, NormalizedPosition::new(0.3, 0.4));
+    }
+
+    #[test]
+    #[should_panic(expected = "a normalized position needs values from 0.0 to 1.0")]
+    fn test_position_panics_when_scaled_outside() {
+        // Arrange: x scaled by 2.0 from 0.75.
+        let point = Point::of_vector(Vector([0.5, 0.0, 0.0, 1.5, 0.5]), 1.0);
+
+        // Act
+        let _ = point.position();
     }
 }

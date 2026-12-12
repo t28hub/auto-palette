@@ -1,4 +1,4 @@
-use crate::next::{extraction::normalized_position::NormalizedPosition, image::Size};
+use crate::next::image::{NormalizedPosition, Size};
 
 /// Computes the factor for positions, which weighs them against colors.
 ///

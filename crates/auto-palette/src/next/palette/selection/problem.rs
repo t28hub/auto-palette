@@ -77,11 +77,11 @@ impl SelectionProblem {
         candidates: Vec<usize>,
         count: usize,
     ) -> Self {
-        use crate::next::color::Color;
+        use crate::next::{color::Color, testing::palette::swatch};
 
         let swatches = importances
             .iter()
-            .map(|&importance| Swatch::new(Color::BLACK, (0, 0), importance))
+            .map(|&importance| swatch(Color::BLACK, importance))
             .collect();
         Self::new(swatches, points, importances, candidates, count)
     }
@@ -239,6 +239,7 @@ mod tests {
         assert_approx_eq,
         next::{
             color::Color,
+            image::Position,
             testing::{
                 color::{color, gray},
                 palette::{points_on_line, swatch},
@@ -395,14 +396,14 @@ mod tests {
     #[test]
     fn test_assign_keeps_position_of_pick() {
         // Arrange
-        let swatches = vec![Swatch::new(Color::BLACK, (3, 4), 1.0)];
+        let swatches = vec![Swatch::new(Color::BLACK, Position::new(3, 4), 1.0)];
         let problem = SelectionProblem::of_swatches(swatches, &[0.5], 1);
 
         // Act
         let actual = problem.assign(&[0]);
 
         // Assert
-        assert_eq!(actual[0].position(), (3, 4));
+        assert_eq!(actual[0].position(), Position::new(3, 4));
     }
 
     #[test]

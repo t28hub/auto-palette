@@ -1,6 +1,6 @@
 use std::{num::NonZeroU32, ops::Range};
 
-use super::Size;
+use super::{Position, Size};
 
 /// How an image is scaled down, as the cell of original pixels that each scaled pixel stands for.
 ///
@@ -63,7 +63,7 @@ impl Scaling {
     /// Computes the original columns in the cell of a scaled column.
     ///
     /// # Arguments
-    /// * `x` - The x-coordinate in the scaled image.
+    /// * `x` - The column in the scaled image.
     ///
     /// # Returns
     /// The original columns, at least one.
@@ -74,7 +74,7 @@ impl Scaling {
     /// Computes the original rows in the cell of a scaled row.
     ///
     /// # Arguments
-    /// * `y` - The y-coordinate in the scaled image.
+    /// * `y` - The row in the scaled image.
     ///
     /// # Returns
     /// The original rows, at least one.
@@ -85,29 +85,27 @@ impl Scaling {
     /// Counts the original pixels that one scaled pixel stands for.
     ///
     /// # Arguments
-    /// * `x` - The x-coordinate in the scaled image.
-    /// * `y` - The y-coordinate in the scaled image.
+    /// * `position` - The pixel in the scaled image.
     ///
     /// # Returns
     /// The number of original pixels in the cell, at least one.
-    pub(crate) fn pixel_count_of(self, x: u32, y: u32) -> u64 {
-        let columns = self.columns_of(x);
-        let rows = self.rows_of(y);
+    pub(crate) fn pixel_count_of(self, position: Position) -> u64 {
+        let columns = self.columns_of(position.x);
+        let rows = self.rows_of(position.y);
         columns.len() as u64 * rows.len() as u64
     }
 
     /// Computes the original pixel at the center of the cell of one scaled pixel.
     ///
     /// # Arguments
-    /// * `x` - The x-coordinate in the scaled image.
-    /// * `y` - The y-coordinate in the scaled image.
+    /// * `position` - The pixel in the scaled image.
     ///
     /// # Returns
-    /// The original pixel as (x, y) from the top left.
-    pub(crate) fn center_of(self, x: u32, y: u32) -> (u32, u32) {
-        let original_x = middle(self.columns_of(x));
-        let original_y = middle(self.rows_of(y));
-        (original_x, original_y)
+    /// The pixel in the original image.
+    pub(crate) fn center_of(self, position: Position) -> Position {
+        let x = middle(self.columns_of(position.x));
+        let y = middle(self.rows_of(position.y));
+        Position::new(x, y)
     }
 }
 
@@ -203,21 +201,20 @@ mod tests {
     }
 
     #[rstest]
-    #[case::same_size(Size::new(2, 2), (1, 1), 1)]
-    #[case::two_columns(Size::new(3, 2), (0, 0), 2)]
-    #[case::one_column(Size::new(3, 2), (1, 0), 1)]
-    #[case::two_columns_and_rows(Size::new(3, 3), (0, 0), 4)]
+    #[case::same_size(Size::new(2, 2), Position::new(1, 1), 1)]
+    #[case::two_columns(Size::new(3, 2), Position::new(0, 0), 2)]
+    #[case::one_column(Size::new(3, 2), Position::new(1, 0), 1)]
+    #[case::two_columns_and_rows(Size::new(3, 3), Position::new(0, 0), 4)]
     fn test_pixel_count_of(
         #[case] original: Size,
-        #[case] pixel: (u32, u32),
+        #[case] position: Position,
         #[case] expected: u64,
     ) {
         // Arrange: 2x2 scaled pixels.
         let scaling = Scaling::new(original, Size::new(2, 2));
-        let (x, y) = pixel;
 
         // Act
-        let actual = scaling.pixel_count_of(x, y);
+        let actual = scaling.pixel_count_of(position);
 
         // Assert
         assert_eq!(actual, expected);
@@ -229,10 +226,10 @@ mod tests {
         let scaling = Scaling::new(Size::new(4, 4), Size::new(2, 2));
 
         // Act
-        let actual = scaling.center_of(1, 0);
+        let actual = scaling.center_of(Position::new(1, 0));
 
         // Assert
-        assert_eq!(actual, (3, 1));
+        assert_eq!(actual, Position::new(3, 1));
     }
 
     #[rstest]

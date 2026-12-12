@@ -1,4 +1,4 @@
-use crate::next::{color::Color, math::Vector, palette::Swatch};
+use crate::next::{color::Color, image::Position, math::Vector, palette::Swatch};
 
 /// Creates points on a line.
 ///
@@ -20,5 +20,5 @@ pub(crate) fn points_on_line(xs: &[f64]) -> Vec<Vector<3>> {
 /// # Returns
 /// The swatch of `color` at the top-left pixel.
 pub(crate) fn swatch(color: Color, ratio: f64) -> Swatch {
-    Swatch::new(color, (0, 0), ratio)
+    Swatch::new(color, Position::new(0, 0), ratio)
 }

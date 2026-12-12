@@ -1,13 +1,7 @@
-use super::{
-    centroid::Centroid,
-    estimation::Estimation,
-    normalized_position::NormalizedPosition,
-    point::Point,
-    segmentation::SegmentId,
-};
+use super::{centroid::Centroid, estimation::Estimation, point::Point, segmentation::SegmentId};
 use crate::next::{
     color::{AlphaColor, Color, DeltaE},
-    image::{ImageBuf, Scaling, Size},
+    image::{ImageBuf, NormalizedPosition, Position, Scaling, Size},
     math::DistanceMetric,
 };
 
@@ -18,8 +12,8 @@ pub(crate) struct Segment {
     color: Color,
     /// The mean position of the pixels, weighted like `weight`.
     centroid: NormalizedPosition,
-    /// A pixel of the color near the centroid, as (x, y) in the original image.
-    position: (u32, u32),
+    /// A pixel of the color near the centroid, in the original image.
+    position: Position,
     /// The number of original pixels that the pixels stand for, weighted by their opacity.
     weight: f64,
     /// The mean distance of the pixels from the image center, weighted like `weight`.
@@ -47,7 +41,7 @@ impl Segment {
         Self {
             color,
             centroid,
-            position: (0, 0),
+            position: Position::new(0, 0),
             weight,
             radial_distance,
         }
@@ -77,12 +71,12 @@ impl Segment {
         let mut colors = Vec::with_capacity(pixels.len());
         for &index in pixels {
             let pixel = image.pixels()[index];
-            let (x, y) = image.size().coordinates_of(index);
-            let normalized = NormalizedPosition::of_pixel(x, y, image.size());
-            let weight = pixel.alpha() * scaling.pixel_count_of(x, y) as f64;
+            let position = image.size().position_of(index);
+            let normalized = position.normalize(image.size());
+            let weight = pixel.alpha() * scaling.pixel_count_of(position) as f64;
             let point = Point::new(pixel.color(), normalized, weight);
             centroid.add(point);
-            weighted_distance += point.weight() * radial_distance(x, y, image.size());
+            weighted_distance += point.weight() * radial_distance(position, image.size());
             colors.push(pixel);
         }
 
@@ -94,8 +88,8 @@ impl Segment {
             .estimate(&colors)
             .expect("a segment with weight has pixels");
         let centroid = mean.position();
-        let (x, y) = find_position(image.size(), pixels, &colors, color, centroid);
-        let position = scaling.center_of(x, y);
+        let nearest = find_position(image.size(), pixels, &colors, color, centroid);
+        let position = scaling.center_of(nearest);
         Some(Self {
             color,
             centroid,
@@ -128,9 +122,9 @@ impl Segment {
     /// Returns the pixel nearest the centroid among those that look like the color.
     ///
     /// # Returns
-    /// A pixel of the color near the centroid, as (x, y) in the original image.
+    /// A pixel of the color near the centroid, in the original image.
     #[inline]
-    pub(crate) const fn position(self) -> (u32, u32) {
+    pub(crate) const fn position(self) -> Position {
         self.position
     }
 
@@ -254,14 +248,14 @@ impl SegmentPixels {
 /// * `centroid` - The centroid of the segment.
 ///
 /// # Returns
-/// The pixel as (x, y) from the top left, the earlier on a tie.
+/// The pixel in the image that was segmented, the earlier on a tie.
 fn find_position(
     size: Size,
     pixels: &[usize],
     colors: &[AlphaColor<Color>],
     color: Color,
     centroid: NormalizedPosition,
-) -> (u32, u32) {
+) -> Position {
     /// How much more a pixel may differ than the closest one, one just noticeable ΔEOK.
     const TOLERANCE: f64 = 0.02;
 
@@ -284,12 +278,12 @@ fn find_position(
         if difference > closest + TOLERANCE {
             continue;
         }
-        let (x, y) = size.coordinates_of(index);
-        let normalized = NormalizedPosition::of_pixel(x, y, size);
+        let position = size.position_of(index);
+        let normalized = position.normalize(size);
         let distance = normalized.distance(centroid, DistanceMetric::SquaredEuclidean);
         if distance < smallest {
             smallest = distance;
-            nearest = Some((x, y));
+            nearest = Some(position);
         }
     }
     nearest.expect("a segment with weight has an opaque pixel")
@@ -298,15 +292,14 @@ fn find_position(
 /// Measures how far a pixel lies from the image center.
 ///
 /// # Arguments
-/// * `x` - The x-coordinate of the pixel.
-/// * `y` - The y-coordinate of the pixel.
+/// * `position` - The pixel in the image.
 /// * `size` - The size of the image, with at least one pixel.
 ///
 /// # Returns
 /// The distance, with each axis of the image spanning 0.0 to 1.0.
-fn radial_distance(x: u32, y: u32, size: Size) -> f64 {
-    let offset_x = (f64::from(x) + 0.5) / f64::from(size.width) - 0.5;
-    let offset_y = (f64::from(y) + 0.5) / f64::from(size.height) - 0.5;
+fn radial_distance(position: Position, size: Size) -> f64 {
+    let offset_x = (f64::from(position.x) + 0.5) / f64::from(size.width) - 0.5;
+    let offset_y = (f64::from(position.y) + 0.5) / f64::from(size.height) - 0.5;
     (offset_x * offset_x + offset_y * offset_y).sqrt()
 }
 
@@ -421,7 +414,7 @@ mod tests {
         let actual = summarize_segments(&image, scaling, &labels, Estimation::default());
 
         // Assert
-        assert_eq!(actual[1].position(), (2, 0));
+        assert_eq!(actual[1].position(), Position::new(2, 0));
     }
 
     #[test]
@@ -448,7 +441,7 @@ mod tests {
         let actual = summarize_unscaled(&image(), &[Some(SegmentId::new(0)); 2]);
 
         // Assert: (0.25 * 1.0 + 0.75 * 0.5) / 1.5
-        assert_approx_eq!(actual[0].centroid().x, 0.625 / 1.5);
+        assert_approx_eq!(actual[0].centroid().x(), 0.625 / 1.5);
     }
 
     #[test]
@@ -463,7 +456,7 @@ mod tests {
         let actual = summarize_unscaled(&image, &[Some(SegmentId::new(0)); 6]);
 
         // Assert
-        assert_eq!(actual[0].position(), (1, 1));
+        assert_eq!(actual[0].position(), Position::new(1, 1));
     }
 
     #[test]
@@ -475,7 +468,7 @@ mod tests {
         let actual = summarize_unscaled(&image, &[Some(SegmentId::new(0)); 3]);
 
         // Assert
-        assert_eq!(actual[0].position(), (0, 0));
+        assert_eq!(actual[0].position(), Position::new(0, 0));
     }
 
     #[test]
@@ -567,14 +560,11 @@ mod tests {
     }
 
     #[rstest]
-    #[case::corner((0, 0), 0.450_694)]
-    #[case::inner((1, 1), 0.279_508)]
-    fn test_radial_distance(#[case] pixel: (u32, u32), #[case] expected: f64) {
-        // Arrange
-        let (x, y) = pixel;
-
+    #[case::corner(Position::new(0, 0), 0.450_694)]
+    #[case::inner(Position::new(1, 1), 0.279_508)]
+    fn test_radial_distance(#[case] position: Position, #[case] expected: f64) {
         // Act
-        let actual = radial_distance(x, y, Size::new(4, 2));
+        let actual = radial_distance(position, Size::new(4, 2));
 
         // Assert
         assert_approx_eq!(actual, expected);

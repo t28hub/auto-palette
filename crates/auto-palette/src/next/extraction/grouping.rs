@@ -105,7 +105,8 @@ mod tests {
         assert_approx_eq,
         next::{
             color::Color,
-            extraction::{clustering::SplitMix64, normalized_position::NormalizedPosition},
+            extraction::clustering::SplitMix64,
+            image::NormalizedPosition,
             testing::{
                 color::{color, gray},
                 extraction::cluster_naively,
