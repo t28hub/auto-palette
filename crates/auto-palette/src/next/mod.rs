@@ -13,5 +13,5 @@ mod testing;
 
 pub use color::{Color, Oklab, Oklch, Rgb};
 pub use error::{Error, ErrorKind};
-pub use image::{ImageRef, PixelFormat};
+pub use image::{ImageRef, PixelFormat, Position};
 pub use palette::{Palette, PaletteBuilder, Swatch, SwatchQuery};

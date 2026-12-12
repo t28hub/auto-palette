@@ -155,14 +155,17 @@ mod tests {
     use super::*;
     use crate::{
         assert_approx_eq,
-        next::testing::color::{BLACK, WHITE, gray},
+        next::{
+            image::Position,
+            testing::color::{BLACK, WHITE, gray},
+        },
     };
 
     /// Creates groups of black that cover 2 pixels and white that covers 6.
     fn black_and_white() -> Vec<Group> {
         vec![
-            Group::new(BLACK, (0, 0), 2.0, 0.5),
-            Group::new(WHITE, (1, 0), 6.0, 0.5),
+            Group::new(BLACK, Position::new(0, 0), 2.0, 0.5),
+            Group::new(WHITE, Position::new(1, 0), 6.0, 0.5),
         ]
     }
 
@@ -209,13 +212,13 @@ mod tests {
     #[test]
     fn test_of_groups_keeps_position() {
         // Arrange
-        let groups = vec![Group::new(BLACK, (3, 4), 1.0, 0.5)];
+        let groups = vec![Group::new(BLACK, Position::new(3, 4), 1.0, 0.5)];
 
         // Act
         let actual = Palette::of_groups(groups);
 
         // Assert
-        assert_eq!(actual.swatches()[0].position(), (3, 4));
+        assert_eq!(actual.swatches()[0].position(), Position::new(3, 4));
     }
 
     #[test]
@@ -276,7 +279,7 @@ mod tests {
         // Arrange
         let gray = gray(0.5);
         let mut groups = black_and_white();
-        groups.push(Group::new(gray, (2, 0), 2.0, 0.5));
+        groups.push(Group::new(gray, Position::new(2, 0), 2.0, 0.5));
         let palette = Palette::of_groups(groups);
         let query = SwatchQuery::new(6).lightness(0.4..);
 

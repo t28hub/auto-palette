@@ -1,5 +1,7 @@
 use std::num::NonZeroU32;
 
+use super::Position;
+
 /// The size of an image in pixels.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Size {
@@ -67,18 +69,18 @@ impl Size {
         Self::new(width, height)
     }
 
-    /// Converts the index of a pixel into its coordinates.
+    /// Converts the index of a pixel into its position.
     ///
     /// # Arguments
     /// * `index` - The index of the pixel, row by row, below the number of pixels.
     ///
     /// # Returns
-    /// The pixel as (x, y) from the top left.
-    pub(crate) fn coordinates_of(self, index: usize) -> (u32, u32) {
+    /// The pixel at `index`.
+    pub(crate) fn position_of(self, index: usize) -> Position {
         let width = self.width as usize;
         let x = (index % width) as u32;
         let y = (index / width) as u32;
-        (x, y)
+        Position::new(x, y)
     }
 }
 
@@ -143,12 +145,12 @@ mod tests {
     }
 
     #[rstest]
-    #[case::first(0, (0, 0))]
-    #[case::end_of_row(2, (2, 0))]
-    #[case::next_row(3, (0, 1))]
-    fn test_coordinates_of(#[case] index: usize, #[case] expected: (u32, u32)) {
+    #[case::first(0, Position::new(0, 0))]
+    #[case::end_of_row(2, Position::new(2, 0))]
+    #[case::next_row(3, Position::new(0, 1))]
+    fn test_position_of(#[case] index: usize, #[case] expected: Position) {
         // Act
-        let actual = Size::new(3, 2).coordinates_of(index);
+        let actual = Size::new(3, 2).position_of(index);
 
         // Assert
         assert_eq!(actual, expected);

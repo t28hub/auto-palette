@@ -7,7 +7,7 @@ use crate::next::{
         point::Point,
         segmentation::{SegmentId, Segmenter, compactness::position_scale},
     },
-    image::{ImageBuf, Size},
+    image::{ImageBuf, Position, Size},
     math::DistanceMetric,
 };
 
@@ -198,7 +198,7 @@ fn add_pixel(
 /// The indices of the neighbors inside the image.
 fn neighbors(index: usize, size: Size) -> impl Iterator<Item = usize> {
     let width = size.width as usize;
-    let (x, y) = size.coordinates_of(index);
+    let Position { x, y } = size.position_of(index);
     [
         (x > 0).then(|| index - 1),
         (x + 1 < size.width).then(|| index + 1),

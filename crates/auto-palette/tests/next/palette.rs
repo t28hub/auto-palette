@@ -140,8 +140,8 @@ where
     // Assert
     for &color in expected {
         let swatch = find_swatch(&actual, color);
-        let (x, y) = swatch.position();
-        let [r, g, b, _] = image.get_pixel(x, y).0;
+        let position = swatch.position();
+        let [r, g, b, _] = image.get_pixel(position.x, position.y).0;
         let pixel = format!("#{r:02x}{g:02x}{b:02x}");
         assert_eq!(pixel, color);
     }
@@ -159,8 +159,7 @@ fn test_extract_position_scaled_by_fraction() {
     let actual = Palette::extract(&image).unwrap();
 
     // Assert
-    let (x, _) = actual.swatches()[0].position();
-    assert_eq!(x, 2);
+    assert_eq!(actual.swatches()[0].position().x, 2);
 }
 
 #[test]

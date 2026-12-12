@@ -1,6 +1,6 @@
 use std::fmt;
 
-use super::{PixelFormat, Size};
+use super::{PixelFormat, Position, Size};
 use crate::next::{
     Error,
     color::{AlphaColor, Rgb},
@@ -248,8 +248,7 @@ impl<'a> ImageRef<'a> {
     /// Reads the pixel at a position.
     ///
     /// # Arguments
-    /// * `x` - The column, from 0 to `width - 1`.
-    /// * `y` - The row, from 0 to `height - 1`.
+    /// * `position` - The pixel in the image.
     ///
     /// # Returns
     /// The color of the pixel.
@@ -257,7 +256,8 @@ impl<'a> ImageRef<'a> {
     /// # Panics
     /// Panics if the position is outside the image.
     #[inline]
-    pub(crate) fn pixel(&self, x: u32, y: u32) -> AlphaColor<Rgb, u8> {
+    pub(crate) fn pixel(&self, position: Position) -> AlphaColor<Rgb, u8> {
+        let Position { x, y } = position;
         assert!(
             x < self.size.width && y < self.size.height,
             "the position is outside the image"
@@ -487,7 +487,7 @@ mod tests {
         let image = ImageRef::with_stride(&pixels, 2, 2, 12, PixelFormat::Rgba8).unwrap();
 
         // Act
-        let actual = image.pixel(1, 1);
+        let actual = image.pixel(Position::new(1, 1));
 
         // Assert
         assert_eq!(actual, AlphaColor::new_u8(Rgb::new(13, 14, 15), 16));
@@ -501,7 +501,7 @@ mod tests {
         let image = ImageRef::from_rgba8(&pixels, 1, 1).unwrap();
 
         // Act
-        let _ = image.pixel(1, 0);
+        let _ = image.pixel(Position::new(1, 0));
     }
 
     #[test]

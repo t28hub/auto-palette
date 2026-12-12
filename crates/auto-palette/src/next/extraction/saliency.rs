@@ -139,7 +139,7 @@ mod tests {
     use super::*;
     use crate::{
         assert_approx_eq,
-        next::{extraction::normalized_position::NormalizedPosition, testing},
+        next::{image::NormalizedPosition, testing},
     };
 
     /// Creates a gray segment at the image center with no radial distance.

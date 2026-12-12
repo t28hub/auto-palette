@@ -2,7 +2,7 @@ use super::Resampler;
 use crate::next::{
     ImageRef,
     color::{AlphaColor, LinearRgb},
-    image::{ImageBuf, Scaling},
+    image::{ImageBuf, Position, Scaling},
 };
 
 /// Takes the original pixel at the center of the cell of each scaled pixel, also known as
@@ -18,8 +18,8 @@ impl Resampler for NearestNeighbor {
         let mut pixels = Vec::with_capacity(size.pixel_count());
         for y in 0..size.height {
             for x in 0..size.width {
-                let (original_x, original_y) = scaling.center_of(x, y);
-                pixels.push(AlphaColor::from(image.pixel(original_x, original_y)));
+                let original = scaling.center_of(Position::new(x, y));
+                pixels.push(AlphaColor::from(image.pixel(original)));
             }
         }
         ImageBuf::new(size, pixels)

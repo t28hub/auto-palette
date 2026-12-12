@@ -49,7 +49,7 @@ mod tests {
     use super::*;
     use crate::{
         assert_approx_eq,
-        next::{extraction::normalized_position::NormalizedPosition, testing::color::gray},
+        next::{image::NormalizedPosition, testing::color::gray},
     };
 
     #[test]
@@ -73,8 +73,8 @@ mod tests {
         // Assert
         let [lightness, ..] = actual.vector().0;
         assert_approx_eq!(lightness, 0.5);
-        assert_approx_eq!(actual.position().x, 0.3);
-        assert_approx_eq!(actual.position().y, 0.6);
+        assert_approx_eq!(actual.position().x(), 0.3);
+        assert_approx_eq!(actual.position().y(), 0.6);
         assert_eq!(actual.weight(), 1.0);
     }
 

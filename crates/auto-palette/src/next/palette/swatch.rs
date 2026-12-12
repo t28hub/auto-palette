@@ -1,12 +1,12 @@
-use crate::next::color::Color;
+use crate::next::{color::Color, image::Position};
 
 /// A color of a palette, with where it is in the image and how much of the image it covers.
 #[derive(Debug, Clone, Copy)]
 pub struct Swatch {
     /// The color that stands for an area of similar colors in the image.
     color: Color,
-    /// A pixel near the center of the area of the color, as (x, y) from the top left.
-    position: (u32, u32),
+    /// A pixel near the center of the area of the color.
+    position: Position,
     /// The share of the image that the color stands for, among the swatches returned together.
     ratio: f64,
 }
@@ -16,15 +16,14 @@ impl Swatch {
     ///
     /// # Arguments
     /// * `color` - The color that stands for an area of similar colors in the image.
-    /// * `position` - A pixel near the center of the area of the color, as (x, y) from the top
-    ///   left.
+    /// * `position` - A pixel near the center of the area of the color.
     /// * `ratio` - The share of the image that the color stands for, among the swatches returned
     ///   together.
     ///
     /// # Returns
     /// A swatch of the given parts.
     #[inline]
-    pub(crate) const fn new(color: Color, position: (u32, u32), ratio: f64) -> Self {
+    pub(crate) const fn new(color: Color, position: Position, ratio: f64) -> Self {
         Self {
             color,
             position,
@@ -47,10 +46,10 @@ impl Swatch {
     /// In a scaled-down image, the pixel can have another color at the edge of a thin shape.
     ///
     /// # Returns
-    /// A pixel near the center of the area of the color, as (x, y) from the top left.
+    /// A pixel near the center of the area of the color.
     #[inline]
     #[must_use]
-    pub const fn position(&self) -> (u32, u32) {
+    pub const fn position(&self) -> Position {
         self.position
     }
 
@@ -75,11 +74,11 @@ mod tests {
     #[test]
     fn test_new() {
         // Act
-        let actual = Swatch::new(Color::BLACK, (3, 4), 0.25);
+        let actual = Swatch::new(Color::BLACK, Position::new(3, 4), 0.25);
 
         // Assert
         assert_eq!(actual.color().to_hex_string(), "#000000");
-        assert_eq!(actual.position(), (3, 4));
+        assert_eq!(actual.position(), Position::new(3, 4));
         assert_eq!(actual.ratio(), 0.25);
     }
 }
