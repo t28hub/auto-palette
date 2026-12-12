@@ -154,16 +154,16 @@ fn merge_same_locations<const N: usize>(
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    /// Creates a point on a line.
-    fn point(x: f64, weight: f64) -> Point<1> {
-        Point::of_vector(Vector([x]), weight)
-    }
+    use crate::next::testing::extraction::point_on_x_axis;
 
     #[test]
     fn test_find_medoid_weighs_distances() {
         // Arrange: the middle point is the medoid by count, the heavy one by weight.
-        let points = [point(0.0, 1.0), point(0.1, 1.0), point(0.2, 3.0)];
+        let points = [
+            point_on_x_axis(0.0, 1.0),
+            point_on_x_axis(0.1, 1.0),
+            point_on_x_axis(0.2, 3.0),
+        ];
         let cluster = Cluster::new(vec![0, 1, 2]);
 
         // Act
@@ -176,7 +176,7 @@ mod tests {
     #[test]
     fn test_find_medoid_picks_lowest_index_on_tie() {
         // Arrange
-        let points = [point(0.1, 1.0), point(0.0, 1.0)];
+        let points = [point_on_x_axis(0.1, 1.0), point_on_x_axis(0.0, 1.0)];
         let cluster = Cluster::new(vec![0, 1]);
 
         // Act
@@ -189,7 +189,11 @@ mod tests {
     #[test]
     fn test_find_medoid_counts_every_member_at_a_vector() {
         // Arrange: a tie, unless both points at 0.0 count.
-        let points = [point(0.1, 1.0), point(0.0, 1.0), point(0.0, 1.0)];
+        let points = [
+            point_on_x_axis(0.1, 1.0),
+            point_on_x_axis(0.0, 1.0),
+            point_on_x_axis(0.0, 1.0),
+        ];
         let cluster = Cluster::new(vec![0, 1, 2]);
 
         // Act
@@ -204,12 +208,12 @@ mod tests {
         // Arrange
         let points = [
             // 1st cluster
-            point(0.0, 1.0),
+            point_on_x_axis(0.0, 1.0),
             // 2nd cluster
-            point(5.0, 9.0),
+            point_on_x_axis(5.0, 9.0),
             // 1st cluster
-            point(0.1, 1.0),
-            point(0.2, 1.0),
+            point_on_x_axis(0.1, 1.0),
+            point_on_x_axis(0.2, 1.0),
         ];
         let cluster = Cluster::new(vec![0, 2, 3]);
 

@@ -32,7 +32,7 @@ mod tests {
     use crate::next::{PixelFormat, color::Rgb, image::Size};
 
     /// An opaque gray pixel with the given 8-bit level.
-    fn gray(level: u8) -> AlphaColor<LinearRgb> {
+    fn gray_pixel(level: u8) -> AlphaColor<LinearRgb> {
         AlphaColor::opaque(LinearRgb::from(Rgb::new(level, level, level)))
     }
 
@@ -48,7 +48,7 @@ mod tests {
 
         // Assert
         assert_eq!(actual.size(), Size::new(3, 1));
-        assert_eq!(actual.pixels(), [gray(10), gray(20), gray(30)]);
+        assert_eq!(actual.pixels(), [10, 20, 30].map(gray_pixel));
     }
 
     #[test]
@@ -67,7 +67,7 @@ mod tests {
         let actual = NearestNeighbor.resample(&image, scaling);
 
         // Assert
-        assert_eq!(actual.pixels(), [gray(11), gray(31), gray(13), gray(33)]);
+        assert_eq!(actual.pixels(), [11, 31, 13, 33].map(gray_pixel));
     }
 
     #[test]
@@ -81,7 +81,7 @@ mod tests {
         let actual = NearestNeighbor.resample(&image, scaling);
 
         // Assert
-        assert_eq!(actual.pixels(), [gray(20), gray(30), gray(40), gray(50)]);
+        assert_eq!(actual.pixels(), [20, 30, 40, 50].map(gray_pixel));
     }
 
     #[test]

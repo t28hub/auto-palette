@@ -24,6 +24,6 @@ mod saliency;
 mod segment;
 mod segmentation;
 
-#[cfg(test)]
-pub(crate) use self::point::Point;
 pub(crate) use self::{extractor::Extractor, group::Group, preprocessing::Preprocessor};
+#[cfg(test)]
+pub(crate) use self::{point::Point, segment::Segment};
