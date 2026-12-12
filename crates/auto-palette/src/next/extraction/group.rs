@@ -1,14 +1,17 @@
 use crate::next::color::Color;
 
-/// Segments of similar colors in a prepared image, summarized as one color.
+/// Segments that people see as the same color, wherever they are in the image.
+///
+/// It stands for one color of the image: the color and position of its medoid segment, with the
+/// position in the original image, the weight of all its segments, and their saliency averaged
+/// by the weights.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Group {
     /// The color of the medoid segment, which stands for every segment of the group.
     color: Color,
-    /// The anchor of the segment that gives the color, as (x, y) from the top left: a pixel of that
-    /// color near its center.
-    anchor: (u32, u32),
-    /// The number of original pixels that the segments stand for, weighted by their opacity.
+    /// A pixel near the center of the medoid, as (x, y) in the original image.
+    position: (u32, u32),
+    /// The number of original pixels of the segments, weighted by their opacity.
     weight: f64,
     /// How much the group stands out, from 0.0 to 1.0.
     saliency: f64,
@@ -19,18 +22,22 @@ impl Group {
     ///
     /// # Arguments
     /// * `color` - The color of the medoid segment, which stands for every segment of the group.
-    /// * `anchor` - The anchor of the segment that gives the color, as (x, y) from the top left.
-    /// * `weight` - The number of original pixels that the segments stand for, weighted by their
-    ///   opacity.
+    /// * `position` - A pixel near the center of the medoid, as (x, y) in the original image.
+    /// * `weight` - The number of original pixels of the segments, weighted by their opacity.
     /// * `saliency` - How much the group stands out, from 0.0 to 1.0.
     ///
     /// # Returns
     /// A group of the given parts.
     #[inline]
-    pub(crate) const fn new(color: Color, anchor: (u32, u32), weight: f64, saliency: f64) -> Self {
+    pub(crate) const fn new(
+        color: Color,
+        position: (u32, u32),
+        weight: f64,
+        saliency: f64,
+    ) -> Self {
         Self {
             color,
-            anchor,
+            position,
             weight,
             saliency,
         }
@@ -45,19 +52,19 @@ impl Group {
         self.color
     }
 
-    /// Returns the anchor.
+    /// Returns the position.
     ///
     /// # Returns
-    /// The anchor of the segment that gives the color, as (x, y) from the top left.
+    /// A pixel near the center of the medoid, as (x, y) in the original image.
     #[inline]
-    pub(crate) const fn anchor(self) -> (u32, u32) {
-        self.anchor
+    pub(crate) const fn position(self) -> (u32, u32) {
+        self.position
     }
 
     /// Returns the weight.
     ///
     /// # Returns
-    /// The number of original pixels that the segments stand for, weighted by their opacity.
+    /// The number of original pixels of the segments, weighted by their opacity.
     #[inline]
     pub(crate) const fn weight(self) -> f64 {
         self.weight
@@ -84,7 +91,7 @@ mod tests {
 
         // Assert
         assert_eq!(actual.color().to_oklab().l, 0.0);
-        assert_eq!(actual.anchor(), (2, 3));
+        assert_eq!(actual.position(), (2, 3));
         assert_eq!(actual.weight(), 0.25);
         assert_eq!(actual.saliency(), 0.5);
     }

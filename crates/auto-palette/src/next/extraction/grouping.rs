@@ -41,8 +41,7 @@ impl Grouping {
     /// * `scores` - How much each segment stands out, in the same order.
     ///
     /// # Returns
-    /// The groups of segments, in a fixed order, with the color and anchor of the
-    /// medoid, the sum of the weights, and the scores averaged by the weights.
+    /// The groups of segments in a fixed order.
     ///
     /// # Panics
     /// Panics if the number of `scores` does not match the number of `segments`.
@@ -71,7 +70,7 @@ impl Grouping {
                 let representative = segments[medoid];
                 Group::new(
                     representative.color(),
-                    representative.anchor(),
+                    representative.position(),
                     weight,
                     weighted_saliency / weight,
                 )

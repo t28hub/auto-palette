@@ -5,7 +5,7 @@ mod swatch;
 
 use self::selection::{SelectionProblem, Strategy};
 pub use self::{builder::PaletteBuilder, query::SwatchQuery, swatch::Swatch};
-use crate::next::{Error, ImageRef, candidate::Candidate};
+use crate::next::{Error, ImageRef, extraction::Group};
 
 /// The colors of an image, each with where it is and how much of the image it covers.
 ///
@@ -66,20 +66,20 @@ impl Palette {
     /// Creates a palette of the colors extracted from an image.
     ///
     /// # Arguments
-    /// * `candidates` - The candidates of the image.
+    /// * `groups` - The groups of the image.
     ///
     /// # Returns
-    /// The palette with one swatch for each candidate, the largest ratio first and in the order of
-    /// `candidates` on a tie.
-    pub(crate) fn of_candidates(mut candidates: Vec<Candidate>) -> Self {
-        candidates.sort_by(|first, second| second.weight().total_cmp(&first.weight()));
-        let total: f64 = candidates.iter().map(|candidate| candidate.weight()).sum();
-        let (swatches, saliencies) = candidates
+    /// The palette with one swatch for each group, the largest ratio first and in the order of
+    /// `groups` on a tie.
+    pub(crate) fn of_groups(mut groups: Vec<Group>) -> Self {
+        groups.sort_by(|first, second| second.weight().total_cmp(&first.weight()));
+        let total: f64 = groups.iter().map(|group| group.weight()).sum();
+        let (swatches, saliencies) = groups
             .iter()
-            .map(|candidate| {
-                let ratio = candidate.weight() / total;
-                let swatch = Swatch::new(candidate.color(), candidate.position(), ratio);
-                (swatch, candidate.saliency())
+            .map(|group| {
+                let ratio = group.weight() / total;
+                let swatch = Swatch::new(group.color(), group.position(), ratio);
+                (swatch, group.saliency())
             })
             .unzip();
         Self {
@@ -158,11 +158,11 @@ mod tests {
         next::testing::color::{BLACK, WHITE, gray},
     };
 
-    /// Creates candidates of black that cover 2 pixels and white that covers 6.
-    fn black_and_white() -> Vec<Candidate> {
+    /// Creates groups of black that cover 2 pixels and white that covers 6.
+    fn black_and_white() -> Vec<Group> {
         vec![
-            Candidate::new(BLACK, (0, 0), 2.0, 0.5),
-            Candidate::new(WHITE, (1, 0), 6.0, 0.5),
+            Group::new(BLACK, (0, 0), 2.0, 0.5),
+            Group::new(WHITE, (1, 0), 6.0, 0.5),
         ]
     }
 
@@ -194,12 +194,12 @@ mod tests {
     }
 
     #[test]
-    fn test_of_candidates_orders_by_ratio() {
+    fn test_of_groups_orders_by_ratio() {
         // Arrange
-        let candidates = black_and_white();
+        let groups = black_and_white();
 
         // Act
-        let actual = Palette::of_candidates(candidates);
+        let actual = Palette::of_groups(groups);
 
         // Assert
         let ratios: Vec<f64> = actual.swatches().iter().map(Swatch::ratio).collect();
@@ -207,12 +207,12 @@ mod tests {
     }
 
     #[test]
-    fn test_of_candidates_keeps_position() {
+    fn test_of_groups_keeps_position() {
         // Arrange
-        let candidates = vec![Candidate::new(BLACK, (3, 4), 1.0, 0.5)];
+        let groups = vec![Group::new(BLACK, (3, 4), 1.0, 0.5)];
 
         // Act
-        let actual = Palette::of_candidates(candidates);
+        let actual = Palette::of_groups(groups);
 
         // Assert
         assert_eq!(actual.swatches()[0].position(), (3, 4));
@@ -221,7 +221,7 @@ mod tests {
     #[test]
     fn test_len() {
         // Arrange
-        let palette = Palette::of_candidates(black_and_white());
+        let palette = Palette::of_groups(black_and_white());
 
         // Act
         let actual = palette.len();
@@ -233,7 +233,7 @@ mod tests {
     #[test]
     fn test_is_empty() {
         // Arrange
-        let palette = Palette::of_candidates(Vec::new());
+        let palette = Palette::of_groups(Vec::new());
 
         // Act
         let actual = palette.is_empty();
@@ -245,7 +245,7 @@ mod tests {
     #[test]
     fn test_select_swatches_takes_count() {
         // Arrange
-        let palette = Palette::of_candidates(black_and_white());
+        let palette = Palette::of_groups(black_and_white());
 
         // Act
         let actual = palette.select_swatches(1);
@@ -257,7 +257,7 @@ mod tests {
     #[test]
     fn test_select_swatches_keeps_matching_colors() {
         // Arrange
-        let palette = Palette::of_candidates(black_and_white());
+        let palette = Palette::of_groups(black_and_white());
         let query = SwatchQuery::new(6).lightness(0.5..);
 
         // Act
@@ -275,9 +275,9 @@ mod tests {
     fn test_select_swatches_scales_matching_ratios() {
         // Arrange
         let gray = gray(0.5);
-        let mut candidates = black_and_white();
-        candidates.push(Candidate::new(gray, (2, 0), 2.0, 0.5));
-        let palette = Palette::of_candidates(candidates);
+        let mut groups = black_and_white();
+        groups.push(Group::new(gray, (2, 0), 2.0, 0.5));
+        let palette = Palette::of_groups(groups);
         let query = SwatchQuery::new(6).lightness(0.4..);
 
         // Act
@@ -292,7 +292,7 @@ mod tests {
     #[test]
     fn test_select_swatches_without_matching_colors() {
         // Arrange
-        let palette = Palette::of_candidates(black_and_white());
+        let palette = Palette::of_groups(black_and_white());
         let query = SwatchQuery::new(6).chroma(0.1..);
 
         // Act

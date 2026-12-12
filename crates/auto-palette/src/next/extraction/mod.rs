@@ -7,7 +7,8 @@
 //! 3. [`Grouping`](grouping::Grouping) puts segments of similar colors into a [`Group`].
 //!
 //! [`Extractor`] runs the second and third stages. They work in the prepared image, but weigh each
-//! prepared pixel by the original pixels it stands for, from the same [`Scaling`].
+//! prepared pixel by the original pixels it stands for and place each segment in the original
+//! image, from the same [`Scaling`].
 //!
 //! [`Scaling`]: crate::next::image::Scaling
 
