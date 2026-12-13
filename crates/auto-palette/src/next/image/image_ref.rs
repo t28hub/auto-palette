@@ -32,7 +32,7 @@ use crate::next::{
 pub struct ImageRef<'a> {
     pixels: &'a [u8],
     size: Size,
-    bytes_per_row: usize,
+    row_stride: usize,
     format: PixelFormat,
 }
 
@@ -93,99 +93,102 @@ impl<'a> ImageRef<'a> {
         height: u32,
         format: PixelFormat,
     ) -> Result<Self, Error> {
-        let bytes_per_row = (width as usize)
+        let row_len = (width as usize)
             .checked_mul(format.bytes_per_pixel())
             .ok_or(ErrorDetail::ImageTooLarge {
                 width,
                 height,
                 format,
             })?;
-        let expected =
-            bytes_per_row
-                .checked_mul(height as usize)
-                .ok_or(ErrorDetail::ImageTooLarge {
-                    width,
-                    height,
-                    format,
-                })?;
-        if pixels.len() != expected {
+        let image_len = row_len
+            .checked_mul(height as usize)
+            .ok_or(ErrorDetail::ImageTooLarge {
+                width,
+                height,
+                format,
+            })?;
+        if pixels.len() != image_len {
             return Err(ErrorDetail::DataLengthMismatch {
                 width,
                 height,
                 format,
-                expected,
+                expected: image_len,
                 actual: pixels.len(),
             }
             .into());
         }
 
-        Self::with_stride(pixels, width, height, bytes_per_row, format)
+        Self::with_stride(pixels, width, height, row_len, format)
     }
 
-    /// Creates a view of pixel data whose rows are `bytes_per_row` bytes apart.
+    /// Creates a view of pixel data whose rows are `row_stride` bytes apart.
     ///
     /// Use this for rows padded for alignment, or for a sub-region of a larger image. In that
-    /// case `pixels` starts at the first pixel of the region and `bytes_per_row` is the row length
-    /// of the larger image. The last row does not need padding, and `pixels` may be longer than
-    /// the image requires.
+    /// case `pixels` starts at the first pixel of the region and `row_stride` is the stride of
+    /// the larger image. The last row does not need padding, and `pixels` may be longer than the
+    /// image requires.
     ///
     /// # Arguments
     /// * `pixels` - The pixel data.
     /// * `width` - The width of the image in pixels.
     /// * `height` - The height of the image in pixels.
-    /// * `bytes_per_row` - The distance between the starts of two adjacent rows, in bytes.
+    /// * `row_stride` - The distance between the starts of two adjacent rows, in bytes.
     /// * `format` - The pixel format of the data.
     ///
     /// # Returns
     /// A view of the pixel data.
     ///
     /// # Errors
-    /// Returns an error if `bytes_per_row` is shorter than one row of pixels, if `pixels` is
+    /// Returns an error if `row_stride` is shorter than one row of pixels, if `pixels` is
     /// shorter than the image requires, or if the image size overflows `usize`.
     pub fn with_stride(
         pixels: &'a [u8],
         width: u32,
         height: u32,
-        bytes_per_row: usize,
+        row_stride: usize,
         format: PixelFormat,
     ) -> Result<Self, Error> {
-        let min = (width as usize)
+        let row_len = (width as usize)
             .checked_mul(format.bytes_per_pixel())
             .ok_or(ErrorDetail::ImageTooLarge {
                 width,
                 height,
                 format,
             })?;
-        if bytes_per_row < min {
-            return Err(ErrorDetail::RowStrideTooShort { bytes_per_row, min }.into());
+        if row_stride < row_len {
+            return Err(ErrorDetail::RowStrideTooShort {
+                row_stride,
+                row_len,
+            }
+            .into());
         }
 
-        let required = match (height as usize).checked_sub(1) {
+        let image_len = match (height as usize).checked_sub(1) {
             None => 0,
-            Some(rows_before_last) => bytes_per_row
+            Some(rows_before_last) => row_stride
                 .checked_mul(rows_before_last)
-                .and_then(|length| length.checked_add(min))
+                .and_then(|last_row_start| last_row_start.checked_add(row_len))
                 .ok_or(ErrorDetail::ImageTooLarge {
                     width,
                     height,
                     format,
                 })?,
         };
-        if pixels.len() < required {
+        if pixels.len() < image_len {
             return Err(ErrorDetail::DataTooShort {
                 width,
                 height,
                 format,
-                required,
+                required: image_len,
                 actual: pixels.len(),
             }
             .into());
         }
 
         Ok(Self {
-            pixels: &pixels[..required],
+            pixels: &pixels[..image_len],
             size: Size::new(width, height),
-            bytes_per_row,
+            row_stride,
             format,
         })
     }
@@ -241,7 +244,7 @@ impl<'a> ImageRef<'a> {
             image
                 .row(y)
                 .chunks_exact(image.format.bytes_per_pixel())
-                .map(move |pixel| image.format.to_rgba(pixel))
+                .map(move |pixel| image.format.color_of(pixel))
         })
     }
 
@@ -264,9 +267,9 @@ impl<'a> ImageRef<'a> {
         );
         let bytes_per_pixel = self.format.bytes_per_pixel();
         // Not through `row(y)`: one offset and one slice are faster when called for every pixel.
-        let start = y as usize * self.bytes_per_row + x as usize * bytes_per_pixel;
+        let start = y as usize * self.row_stride + x as usize * bytes_per_pixel;
         let pixel = &self.pixels[start..][..bytes_per_pixel];
-        self.format.to_rgba(pixel)
+        self.format.color_of(pixel)
     }
 
     /// Returns one row of the image without any padding.
@@ -279,7 +282,7 @@ impl<'a> ImageRef<'a> {
     #[inline]
     fn row(&self, y: u32) -> &'a [u8] {
         let row_len = self.size.width as usize * self.format.bytes_per_pixel();
-        &self.pixels[y as usize * self.bytes_per_row..][..row_len]
+        &self.pixels[y as usize * self.row_stride..][..row_len]
     }
 }
 
@@ -290,7 +293,7 @@ impl fmt::Debug for ImageRef<'_> {
             .field("width", &self.size.width)
             .field("height", &self.size.height)
             .field("format", &self.format)
-            .field("bytes_per_row", &self.bytes_per_row)
+            .field("row_stride", &self.row_stride)
             .finish_non_exhaustive()
     }
 }
@@ -423,7 +426,7 @@ mod tests {
         assert_eq!(error.kind(), ErrorKind::InvalidImage);
         assert_eq!(
             error.to_string(),
-            "bytes per row (5) is less than one row of pixels (6 bytes)"
+            "row stride (5 bytes) is less than one row of pixels (6 bytes)"
         );
     }
 
@@ -516,7 +519,7 @@ mod tests {
         // Assert
         assert_eq!(
             actual,
-            "ImageRef { width: 1, height: 1, format: Rgba8, bytes_per_row: 4, .. }"
+            "ImageRef { width: 1, height: 1, format: Rgba8, row_stride: 4, .. }"
         );
     }
 }
