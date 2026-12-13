@@ -21,8 +21,8 @@ impl<'a> ImageRef<'a> {
         let (width, height) = image.dimensions();
         // `ImageBuffer` guarantees that its buffer fits in `usize` and holds every pixel;
         // `with_stride` drops any extra bytes.
-        let bytes_per_row = width as usize * format.bytes_per_pixel();
-        Self::with_stride(image.as_raw(), width, height, bytes_per_row, format)
+        let row_len = width as usize * format.bytes_per_pixel();
+        Self::with_stride(image.as_raw(), width, height, row_len, format)
             .expect("an `ImageBuffer` always holds all of its pixels")
     }
 }
@@ -66,7 +66,7 @@ impl<'a> TryFrom<&'a DynamicImage> for ImageRef<'a> {
             DynamicImage::ImageRgb8(image) => Ok(Self::from(image)),
             DynamicImage::ImageRgba8(image) => Ok(Self::from(image)),
             _ => Err(ErrorDetail::UnsupportedColorType {
-                color: format!("{:?}", image.color()),
+                color_type: format!("{:?}", image.color()),
             }
             .into()),
         }
@@ -174,7 +174,7 @@ mod tests {
     #[case::rgba32f(DynamicImage::new_rgba32f(2, 3), "Rgba32F")]
     fn test_try_from_dynamic_image_unsupported_color_type(
         #[case] image: DynamicImage,
-        #[case] color: &str,
+        #[case] color_type: &str,
     ) {
         // Act
         let actual = ImageRef::try_from(&image);
@@ -184,7 +184,9 @@ mod tests {
         assert_eq!(error.kind(), ErrorKind::UnsupportedPixelFormat);
         assert_eq!(
             error.to_string(),
-            format!("unsupported pixel format {color}, convert the image with to_rgba8() first")
+            format!(
+                "unsupported pixel format {color_type}, convert the image with to_rgba8() first"
+            )
         );
     }
 }

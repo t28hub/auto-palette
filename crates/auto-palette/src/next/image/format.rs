@@ -42,7 +42,7 @@ impl PixelFormat {
     /// # Returns
     /// The color of the pixel. Formats without alpha are opaque.
     #[inline]
-    pub(crate) fn to_rgba(self, pixel: &[u8]) -> AlphaColor<Rgb, u8> {
+    pub(crate) fn color_of(self, pixel: &[u8]) -> AlphaColor<Rgb, u8> {
         match self {
             Self::Luma8 => AlphaColor::opaque(Rgb::new(pixel[0], pixel[0], pixel[0])),
             Self::LumaA8 => AlphaColor::new_u8(Rgb::new(pixel[0], pixel[0], pixel[0]), pixel[1]),
@@ -76,13 +76,13 @@ mod tests {
     #[case::luma_a8(PixelFormat::LumaA8, &[64, 128], AlphaColor::new_u8(Rgb::new(64, 64, 64), 128))]
     #[case::rgb8(PixelFormat::Rgb8, &[1, 2, 3], AlphaColor::opaque(Rgb::new(1, 2, 3)))]
     #[case::rgba8(PixelFormat::Rgba8, &[1, 2, 3, 4], AlphaColor::new_u8(Rgb::new(1, 2, 3), 4))]
-    fn test_to_rgba(
+    fn test_color_of(
         #[case] format: PixelFormat,
         #[case] pixel: &[u8],
         #[case] expected: AlphaColor<Rgb, u8>,
     ) {
         // Act
-        let actual = format.to_rgba(pixel);
+        let actual = format.color_of(pixel);
 
         // Assert
         assert_eq!(actual, expected);

@@ -106,8 +106,8 @@ pub(crate) enum ErrorDetail {
     },
 
     /// The row stride is shorter than one row of pixels.
-    #[error("bytes per row ({bytes_per_row}) is less than one row of pixels ({min} bytes)")]
-    RowStrideTooShort { bytes_per_row: usize, min: usize },
+    #[error("row stride ({row_stride} bytes) is less than one row of pixels ({row_len} bytes)")]
+    RowStrideTooShort { row_stride: usize, row_len: usize },
 
     /// The image size overflows `usize` on this platform.
     #[error("a {width}x{height} {format:?} image is too large for this platform")]
@@ -119,9 +119,9 @@ pub(crate) enum ErrorDetail {
 
     /// The `image` crate image has a color type with no matching [`PixelFormat`].
     #[cfg(feature = "image-0_25")]
-    #[error("unsupported pixel format {color}, convert the image with to_rgba8() first")]
+    #[error("unsupported pixel format {color_type}, convert the image with to_rgba8() first")]
     // A name, not `image::ColorType`, so every `image-*` feature can share this variant.
-    UnsupportedColorType { color: String },
+    UnsupportedColorType { color_type: String },
 }
 
 #[cfg(test)]
@@ -152,7 +152,7 @@ mod tests {
         ErrorKind::InvalidImage
     )]
     #[case::row_stride_too_short(
-        ErrorDetail::RowStrideTooShort { bytes_per_row: 5, min: 6 },
+        ErrorDetail::RowStrideTooShort { row_stride: 5, row_len: 6 },
         ErrorKind::InvalidImage
     )]
     #[case::image_too_large(
@@ -166,7 +166,7 @@ mod tests {
     #[cfg_attr(
         feature = "image-0_25",
         case::unsupported_color_type(
-            ErrorDetail::UnsupportedColorType { color: "Rgba16".to_string() },
+            ErrorDetail::UnsupportedColorType { color_type: "Rgba16".to_string() },
             ErrorKind::UnsupportedPixelFormat
         )
     )]
@@ -203,8 +203,8 @@ mod tests {
         "expected at least 22 bytes of pixel data for a 2x3 Rgb8 image, found 21"
     )]
     #[case::row_stride_too_short(
-        ErrorDetail::RowStrideTooShort { bytes_per_row: 5, min: 6 },
-        "bytes per row (5) is less than one row of pixels (6 bytes)"
+        ErrorDetail::RowStrideTooShort { row_stride: 5, row_len: 6 },
+        "row stride (5 bytes) is less than one row of pixels (6 bytes)"
     )]
     #[case::image_too_large(
         ErrorDetail::ImageTooLarge {
@@ -217,7 +217,7 @@ mod tests {
     #[cfg_attr(
         feature = "image-0_25",
         case::unsupported_color_type(
-            ErrorDetail::UnsupportedColorType { color: "Rgba16".to_string() },
+            ErrorDetail::UnsupportedColorType { color_type: "Rgba16".to_string() },
             "unsupported pixel format Rgba16, convert the image with to_rgba8() first"
         )
     )]
