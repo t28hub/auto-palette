@@ -140,7 +140,7 @@ mod tests {
         assert_approx_eq,
         next::testing::{
             color::{BLACK, WHITE, color},
-            extraction::{image, point},
+            extraction::{image, point, point_from_color, weightless_point_from_color},
         },
     };
 
@@ -191,7 +191,7 @@ mod tests {
     #[test]
     fn test_is_weightless_without_weight() {
         // Arrange
-        let point = Point::new(BLACK, NormalizedPosition::new(0.5, 0.5), 0.0);
+        let point = weightless_point_from_color(BLACK);
 
         // Act
         let actual = point.is_weightless();
@@ -203,7 +203,7 @@ mod tests {
     #[test]
     fn test_is_weightless_with_weight() {
         // Arrange
-        let point = Point::new(BLACK, NormalizedPosition::new(0.5, 0.5), 1.0);
+        let point = point_from_color(BLACK);
 
         // Act
         let actual = point.is_weightless();

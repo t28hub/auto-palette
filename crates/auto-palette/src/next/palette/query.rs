@@ -122,7 +122,7 @@ mod tests {
     use rstest::rstest;
 
     use super::*;
-    use crate::next::testing::color::{color, gray};
+    use crate::next::testing::color::{BLACK, WHITE, color, gray};
 
     /// Creates a color of the chroma, with lightness 0.5.
     fn colored(chroma: f64) -> Color {
@@ -130,8 +130,8 @@ mod tests {
     }
 
     #[rstest]
-    #[case::black(gray(0.0))]
-    #[case::white(gray(1.0))]
+    #[case::black(BLACK)]
+    #[case::white(WHITE)]
     #[case::vivid(colored(0.2))]
     fn test_new_matches_any_color(#[case] color: Color) {
         // Arrange

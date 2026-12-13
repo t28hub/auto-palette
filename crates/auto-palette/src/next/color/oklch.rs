@@ -53,7 +53,7 @@ mod tests {
     use rstest::rstest;
 
     use super::*;
-    use crate::assert_approx_eq;
+    use crate::{assert_approx_eq, next::testing::color::color};
 
     #[rstest]
     #[case::red(
@@ -98,7 +98,7 @@ mod tests {
     #[test]
     fn test_from_color() {
         // Arrange
-        let color = Color::from_oklab(Oklab::new(0.6, 0.2, 0.1));
+        let color = color(0.6, 0.2, 0.1);
 
         // Act
         let actual = Oklch::from(color);
