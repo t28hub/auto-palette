@@ -70,11 +70,12 @@ impl Swatch {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::next::testing::color::BLACK;
 
     #[test]
     fn test_new() {
         // Act
-        let actual = Swatch::new(Color::BLACK, Position::new(3, 4), 0.25);
+        let actual = Swatch::new(BLACK, Position::new(3, 4), 0.25);
 
         // Assert
         assert_eq!(actual.color().to_hex_string(), "#000000");

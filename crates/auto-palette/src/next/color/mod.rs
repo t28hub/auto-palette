@@ -116,6 +116,7 @@ mod tests {
     use rstest::rstest;
 
     use super::*;
+    use crate::next::testing::color::gray;
 
     #[test]
     fn test_from_oklab_keeps_values() {
@@ -196,7 +197,7 @@ mod tests {
     #[test]
     fn test_to_oklch() {
         // Arrange
-        let color = Color::from_oklab(Oklab::new(0.5, 0.0, 0.0));
+        let color = gray(0.5);
 
         // Act
         let actual = color.to_oklch();

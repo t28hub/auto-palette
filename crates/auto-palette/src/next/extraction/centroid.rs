@@ -49,7 +49,10 @@ mod tests {
     use super::*;
     use crate::{
         assert_approx_eq,
-        next::{image::NormalizedPosition, testing::color::gray},
+        next::{
+            image::NormalizedPosition,
+            testing::{color::gray, extraction::weightless_point_from_color},
+        },
     };
 
     #[test]
@@ -82,11 +85,7 @@ mod tests {
     fn test_point_without_weight() {
         // Arrange
         let mut centroid = Centroid::default();
-        centroid.add(Point::new(
-            gray(0.2),
-            NormalizedPosition::new(0.0, 0.0),
-            0.0,
-        ));
+        centroid.add(weightless_point_from_color(gray(0.2)));
 
         // Act
         let actual = centroid.point();

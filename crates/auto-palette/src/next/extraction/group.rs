@@ -78,11 +78,12 @@ impl Group {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::next::testing::color::BLACK;
 
     #[test]
     fn test_new() {
         // Act
-        let actual = Group::new(Color::BLACK, Position::new(2, 3), 0.25, 0.5);
+        let actual = Group::new(BLACK, Position::new(2, 3), 0.25, 0.5);
 
         // Assert
         assert_eq!(actual.color().to_oklab().l, 0.0);

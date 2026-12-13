@@ -172,7 +172,7 @@ mod tests {
         next::{
             palette::selection::objective::LinHanrahan,
             testing::{
-                color::{color, gray},
+                color::{BLACK, WHITE, color, gray},
                 palette::{points_on_line, swatch},
             },
         },
@@ -273,7 +273,7 @@ mod tests {
     #[test]
     fn test_apply_counts_ineligible_colors_in_error() {
         // Arrange: light colors under the eligible ratio together cover more than the white.
-        let mut swatches = vec![swatch(gray(0.0), 0.3), swatch(gray(1.0), 0.2)];
+        let mut swatches = vec![swatch(BLACK, 0.3), swatch(WHITE, 0.2)];
         for index in 0..40 {
             let b = -0.02 + 0.04 * f64::from(index) / 39.0;
             swatches.push(swatch(color(0.95, 0.0, b), 0.005));
