@@ -1,33 +1,17 @@
-use super::{area::AreaAverage, nearest::NearestNeighbor};
+use super::{area, nearest};
 use crate::next::{
     ImageRef,
     color::{AlphaColor, LinearRgb},
     image::{ImageBuf, Scaling},
 };
 
-/// An algorithm that scales an image to a given size.
-///
-/// Implementations read pixels with [`ImageRef::pixel_rows`] or [`ImageRef::pixel`] and convert
-/// them into [`AlphaColor<LinearRgb>`], so they only work on linear values.
-pub(crate) trait Resampler {
-    /// Scales `image` down along the cells of `scaling`.
-    ///
-    /// # Arguments
-    /// * `image` - The image to scale, with at least one pixel.
-    /// * `scaling` - How to scale `image`, with at least one scaled pixel.
-    ///
-    /// # Returns
-    /// The scaled image in linear RGB, one pixel for each cell.
-    fn resample(&self, image: &ImageRef<'_>, scaling: Scaling) -> ImageBuf<AlphaColor<LinearRgb>>;
-}
-
 /// The resampling algorithm to use.
 #[derive(Debug, Clone, Copy, Default)]
 pub(crate) enum ResamplingAlgorithm {
-    /// Area averaging ([`AreaAverage`]).
+    /// The average of the pixels in each cell.
     #[default]
     Area,
-    /// Nearest neighbor ([`NearestNeighbor`]).
+    /// The pixel at the center of each cell.
     #[cfg_attr(
         not(test),
         expect(
@@ -38,11 +22,23 @@ pub(crate) enum ResamplingAlgorithm {
     Nearest,
 }
 
-impl Resampler for ResamplingAlgorithm {
-    fn resample(&self, image: &ImageRef<'_>, scaling: Scaling) -> ImageBuf<AlphaColor<LinearRgb>> {
+impl ResamplingAlgorithm {
+    /// Scales `image` down along the cells of `scaling`.
+    ///
+    /// # Arguments
+    /// * `image` - The image to scale, with at least one pixel.
+    /// * `scaling` - How to scale `image`, with at least one scaled pixel.
+    ///
+    /// # Returns
+    /// The scaled image in linear RGB, one pixel for each cell.
+    pub(crate) fn resample(
+        self,
+        image: &ImageRef<'_>,
+        scaling: Scaling,
+    ) -> ImageBuf<AlphaColor<LinearRgb>> {
         match self {
-            Self::Area => AreaAverage.resample(image, scaling),
-            Self::Nearest => NearestNeighbor.resample(image, scaling),
+            Self::Area => area::resample(image, scaling),
+            Self::Nearest => nearest::resample(image, scaling),
         }
     }
 }

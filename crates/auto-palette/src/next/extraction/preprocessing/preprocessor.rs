@@ -1,4 +1,4 @@
-use super::resampling::{Resampler, ResamplingAlgorithm};
+use super::resampling::ResamplingAlgorithm;
 use crate::next::{
     ImageRef,
     color::{AlphaColor, Color},

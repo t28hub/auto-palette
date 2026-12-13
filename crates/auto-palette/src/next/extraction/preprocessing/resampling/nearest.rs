@@ -1,4 +1,3 @@
-use super::Resampler;
 use crate::next::{
     ImageRef,
     color::{AlphaColor, LinearRgb},
@@ -10,20 +9,23 @@ use crate::next::{
 ///
 /// It decodes only the pixels it keeps, so it is faster than area averaging on large images, but
 /// it can miss small details.
-pub(super) struct NearestNeighbor;
-
-impl Resampler for NearestNeighbor {
-    fn resample(&self, image: &ImageRef<'_>, scaling: Scaling) -> ImageBuf<AlphaColor<LinearRgb>> {
-        let size = scaling.scaled_size();
-        let mut pixels = Vec::with_capacity(size.pixel_count());
-        for y in 0..size.height {
-            for x in 0..size.width {
-                let original = scaling.center_of(Position::new(x, y));
-                pixels.push(AlphaColor::from(image.pixel(original)));
-            }
+///
+/// # Arguments
+/// * `image` - The image to scale, with at least one pixel.
+/// * `scaling` - How to scale `image`, with at least one scaled pixel.
+///
+/// # Returns
+/// The scaled image in linear RGB, one pixel for each cell.
+pub(super) fn resample(image: &ImageRef<'_>, scaling: Scaling) -> ImageBuf<AlphaColor<LinearRgb>> {
+    let size = scaling.scaled_size();
+    let mut pixels = Vec::with_capacity(size.pixel_count());
+    for y in 0..size.height {
+        for x in 0..size.width {
+            let original = scaling.center_of(Position::new(x, y));
+            pixels.push(AlphaColor::from(image.pixel(original)));
         }
-        ImageBuf::new(size, pixels)
     }
+    ImageBuf::new(size, pixels)
 }
 
 #[cfg(test)]
@@ -44,7 +46,7 @@ mod tests {
         let scaling = Scaling::new(image.size(), Size::new(3, 1));
 
         // Act
-        let actual = NearestNeighbor.resample(&image, scaling);
+        let actual = resample(&image, scaling);
 
         // Assert
         assert_eq!(actual.size(), Size::new(3, 1));
@@ -64,7 +66,7 @@ mod tests {
         let scaling = Scaling::new(image.size(), Size::new(2, 2));
 
         // Act
-        let actual = NearestNeighbor.resample(&image, scaling);
+        let actual = resample(&image, scaling);
 
         // Assert
         assert_eq!(actual.pixels(), [11, 31, 13, 33].map(gray_pixel));
@@ -78,7 +80,7 @@ mod tests {
         let scaling = Scaling::new(image.size(), Size::new(4, 1));
 
         // Act
-        let actual = NearestNeighbor.resample(&image, scaling);
+        let actual = resample(&image, scaling);
 
         // Assert
         assert_eq!(actual.pixels(), [20, 30, 40, 50].map(gray_pixel));
@@ -92,7 +94,7 @@ mod tests {
         let scaling = Scaling::new(image.size(), Size::new(1, 1));
 
         // Act
-        let actual = NearestNeighbor.resample(&image, scaling);
+        let actual = resample(&image, scaling);
 
         // Assert
         assert_eq!(

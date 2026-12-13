@@ -1,6 +1,5 @@
 use std::ops::Range;
 
-use super::Resampler;
 use crate::next::{
     ImageRef,
     color::{AlphaColor, LinearRgb},
@@ -9,40 +8,43 @@ use crate::next::{
 
 /// Averages the pixels that fall in each scaled pixel, also known as
 /// [box sampling](https://en.wikipedia.org/wiki/Image_scaling#Box_sampling).
-pub(super) struct AreaAverage;
-
-impl Resampler for AreaAverage {
-    fn resample(&self, image: &ImageRef<'_>, scaling: Scaling) -> ImageBuf<AlphaColor<LinearRgb>> {
-        let size = scaling.scaled_size();
-        let width = size.width as usize;
-        // The scaled column of each original column, and likewise for rows.
-        let scaled_xs = map_to_scaled(size.width, |scaled_x| scaling.columns_of(scaled_x));
-        let scaled_ys = map_to_scaled(size.height, |scaled_y| scaling.rows_of(scaled_y));
-        let mut sums = vec![[0.0; 4]; size.pixel_count()];
-        for (row, &scaled_y) in image.pixel_rows().zip(&scaled_ys) {
-            let sums = &mut sums[scaled_y * width..][..width];
-            for (pixel, &scaled_x) in row.zip(&scaled_xs) {
-                let pixel = AlphaColor::<LinearRgb>::from(pixel);
-                let LinearRgb { r, g, b } = pixel.color();
-                let alpha = pixel.alpha();
-                // Weight the color by alpha so that transparent pixels add no color.
-                let sum = &mut sums[scaled_x];
-                sum[0] += r * alpha;
-                sum[1] += g * alpha;
-                sum[2] += b * alpha;
-                sum[3] += alpha;
-            }
+///
+/// # Arguments
+/// * `image` - The image to scale, with at least one pixel.
+/// * `scaling` - How to scale `image`, with at least one scaled pixel.
+///
+/// # Returns
+/// The scaled image in linear RGB, one pixel for each cell.
+pub(super) fn resample(image: &ImageRef<'_>, scaling: Scaling) -> ImageBuf<AlphaColor<LinearRgb>> {
+    let size = scaling.scaled_size();
+    let width = size.width as usize;
+    // The scaled column of each original column, and likewise for rows.
+    let scaled_xs = map_to_scaled(size.width, |scaled_x| scaling.columns_of(scaled_x));
+    let scaled_ys = map_to_scaled(size.height, |scaled_y| scaling.rows_of(scaled_y));
+    let mut sums = vec![[0.0; 4]; size.pixel_count()];
+    for (row, &scaled_y) in image.pixel_rows().zip(&scaled_ys) {
+        let sums = &mut sums[scaled_y * width..][..width];
+        for (pixel, &scaled_x) in row.zip(&scaled_xs) {
+            let pixel = AlphaColor::<LinearRgb>::from(pixel);
+            let LinearRgb { r, g, b } = pixel.color();
+            let alpha = pixel.alpha();
+            // Weight the color by alpha so that transparent pixels add no color.
+            let sum = &mut sums[scaled_x];
+            sum[0] += r * alpha;
+            sum[1] += g * alpha;
+            sum[2] += b * alpha;
+            sum[3] += alpha;
         }
-
-        let mut pixels = Vec::with_capacity(sums.len());
-        for (scaled_y, row_sums) in (0..size.height).zip(sums.chunks_exact(width)) {
-            for (scaled_x, &sum) in (0..size.width).zip(row_sums) {
-                let count = scaling.pixel_count_of(Position::new(scaled_x, scaled_y));
-                pixels.push(average(sum, count));
-            }
-        }
-        ImageBuf::new(size, pixels)
     }
+
+    let mut pixels = Vec::with_capacity(sums.len());
+    for (scaled_y, row_sums) in (0..size.height).zip(sums.chunks_exact(width)) {
+        for (scaled_x, &sum) in (0..size.width).zip(row_sums) {
+            let count = scaling.pixel_count_of(Position::new(scaled_x, scaled_y));
+            pixels.push(average(sum, count));
+        }
+    }
+    ImageBuf::new(size, pixels)
 }
 
 /// Maps each original index to the scaled index whose cell holds it.
@@ -104,7 +106,7 @@ mod tests {
         let scaling = Scaling::new(image.size(), Size::new(2, 1));
 
         // Act
-        let actual = AreaAverage.resample(&image, scaling);
+        let actual = resample(&image, scaling);
 
         // Assert
         assert_eq!(actual.size(), Size::new(2, 1));
@@ -125,7 +127,7 @@ mod tests {
         let scaling = Scaling::new(image.size(), Size::new(1, 1));
 
         // Act
-        let actual = AreaAverage.resample(&image, scaling);
+        let actual = resample(&image, scaling);
 
         // Assert
         assert_eq!(actual.pixels(), [AlphaColor::opaque(LINEAR_GRAY)]);
@@ -142,7 +144,7 @@ mod tests {
         let scaling = Scaling::new(image.size(), Size::new(1, 1));
 
         // Act
-        let actual = AreaAverage.resample(&image, scaling);
+        let actual = resample(&image, scaling);
 
         // Assert
         assert_eq!(actual.pixels(), [AlphaColor::new(LINEAR_RED, 0.5).unwrap()]);
@@ -156,7 +158,7 @@ mod tests {
         let scaling = Scaling::new(image.size(), Size::new(1, 1));
 
         // Act
-        let actual = AreaAverage.resample(&image, scaling);
+        let actual = resample(&image, scaling);
 
         // Assert: the color is left to the caller, but it must not be NaN.
         let [pixel] = actual.pixels() else {
@@ -175,7 +177,7 @@ mod tests {
         let scaling = Scaling::new(image.size(), Size::new(2, 1));
 
         // Act
-        let actual = AreaAverage.resample(&image, scaling);
+        let actual = resample(&image, scaling);
 
         // Assert
         assert_eq!(
