@@ -5,7 +5,11 @@ use crate::next::{
     extraction::{
         centroid::Centroid,
         point::Point,
-        segmentation::{SegmentId, compactness::position_scale},
+        segmentation::{
+            SegmentId,
+            compactness::{self, position_scale},
+            grid::grid_centers,
+        },
     },
     image::{ImageBuf, Position, Size},
     math::DistanceMetric,
@@ -46,7 +50,7 @@ impl Snic {
         )
     )]
     pub(crate) fn new(segments: NonZeroU32, compactness: f64) -> Option<Self> {
-        if !compactness.is_finite() || compactness < 0.0 {
+        if !compactness::is_valid(compactness) {
             return None;
         }
         Some(Self {
@@ -91,38 +95,6 @@ impl Default for Snic {
             compactness: Self::DEFAULT_COMPACTNESS,
         }
     }
-}
-
-/// Returns the pixels at the centers of the cells of a grid.
-///
-/// # Arguments
-/// * `size` - The size of the image, with at least one pixel.
-/// * `grid` - The number of columns and rows, each from 1 to the matching side of `size`.
-///
-/// # Returns
-/// The index of each seed pixel, row by row.
-fn grid_centers(size: Size, grid: Size) -> impl Iterator<Item = usize> {
-    let width = size.width as usize;
-    (0..grid.height).flat_map(move |row| {
-        let y = cell_center(row, grid.height, size.height) as usize;
-        (0..grid.width).map(move |column| {
-            let x = cell_center(column, grid.width, size.width) as usize;
-            y * width + x
-        })
-    })
-}
-
-/// Computes the pixel that contains the center of a grid cell along one side.
-///
-/// # Arguments
-/// * `index` - The index of the cell.
-/// * `cells` - The number of cells along the side.
-/// * `pixels` - The number of pixels along the same side.
-///
-/// # Returns
-/// The index of the pixel that contains the center of the cell.
-fn cell_center(index: u32, cells: u32, pixels: u32) -> u32 {
-    ((2 * u64::from(index) + 1) * u64::from(pixels) / (2 * u64::from(cells))) as u32
 }
 
 /// Grows a segment from each seed, adding the closest waiting pixel until none is waiting.
@@ -270,24 +242,19 @@ mod tests {
         }
     }
 
-    #[rstest]
-    #[case::zero(0.0)]
-    #[case::positive(0.1)]
-    fn test_new_accepts_compactness(#[case] compactness: f64) {
+    #[test]
+    fn test_new_accepts_valid_compactness() {
         // Act
-        let actual = Snic::new(Snic::DEFAULT_SEGMENTS, compactness);
+        let actual = Snic::new(Snic::DEFAULT_SEGMENTS, 0.1);
 
         // Assert
         assert!(actual.is_some());
     }
 
-    #[rstest]
-    #[case::negative(-0.1)]
-    #[case::nan(f64::NAN)]
-    #[case::infinity(f64::INFINITY)]
-    fn test_new_rejects_compactness(#[case] compactness: f64) {
+    #[test]
+    fn test_new_rejects_invalid_compactness() {
         // Act
-        let actual = Snic::new(Snic::DEFAULT_SEGMENTS, compactness);
+        let actual = Snic::new(Snic::DEFAULT_SEGMENTS, -0.1);
 
         // Assert
         assert!(actual.is_none());
@@ -367,35 +334,6 @@ mod tests {
         // Assert: each corner starts a segment of its own.
         let corners = [actual[0], actual[2], actual[6], actual[8]];
         assert_eq!(corners, [0, 1, 2, 3].map(|id| Some(SegmentId::new(id))));
-    }
-
-    #[rstest]
-    #[case::every_pixel(Size::new(4, 4), Size::new(4, 4), vec![0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15])]
-    #[case::half(Size::new(4, 4), Size::new(2, 2), vec![5, 7, 13, 15])]
-    #[case::one_row(Size::new(4, 1), Size::new(1, 1), vec![2])]
-    fn test_grid_centers(#[case] size: Size, #[case] grid: Size, #[case] expected: Vec<usize>) {
-        // Act
-        let actual: Vec<usize> = grid_centers(size, grid).collect();
-
-        // Assert
-        assert_eq!(actual, expected);
-    }
-
-    #[rstest]
-    #[case::three_into_one(0, 1, 3, 1)]
-    #[case::four_into_two_first(0, 2, 4, 1)]
-    #[case::four_into_two_second(1, 2, 4, 3)]
-    fn test_cell_center(
-        #[case] index: u32,
-        #[case] cells: u32,
-        #[case] pixels: u32,
-        #[case] expected: u32,
-    ) {
-        // Act
-        let actual = cell_center(index, cells, pixels);
-
-        // Assert
-        assert_eq!(actual, expected);
     }
 
     #[rstest]

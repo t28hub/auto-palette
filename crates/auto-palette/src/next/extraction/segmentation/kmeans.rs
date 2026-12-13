@@ -5,7 +5,10 @@ use crate::next::{
     extraction::{
         clustering::{self, Initialization, Lloyd},
         point::Point,
-        segmentation::{SegmentId, compactness::position_scale},
+        segmentation::{
+            SegmentId,
+            compactness::{self, position_scale},
+        },
     },
     image::ImageBuf,
 };
@@ -42,7 +45,7 @@ impl KMeans {
         )
     )]
     pub(crate) fn new(compactness: f64, kmeans: clustering::KMeans) -> Option<Self> {
-        if !compactness.is_finite() || compactness < 0.0 {
+        if !compactness::is_valid(compactness) {
             return None;
         }
         Some(Self {
@@ -108,24 +111,19 @@ mod tests {
         }
     }
 
-    #[rstest]
-    #[case::zero(0.0)]
-    #[case::positive(0.1)]
-    fn test_new_accepts_compactness(#[case] compactness: f64) {
+    #[test]
+    fn test_new_accepts_valid_compactness() {
         // Act
-        let actual = KMeans::new(compactness, KMeans::default().kmeans);
+        let actual = KMeans::new(0.1, KMeans::default().kmeans);
 
         // Assert
         assert!(actual.is_some());
     }
 
-    #[rstest]
-    #[case::negative(-0.1)]
-    #[case::nan(f64::NAN)]
-    #[case::infinity(f64::INFINITY)]
-    fn test_new_rejects_compactness(#[case] compactness: f64) {
+    #[test]
+    fn test_new_rejects_invalid_compactness() {
         // Act
-        let actual = KMeans::new(compactness, KMeans::default().kmeans);
+        let actual = KMeans::new(-0.1, KMeans::default().kmeans);
 
         // Assert
         assert!(actual.is_none());
