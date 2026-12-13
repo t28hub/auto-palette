@@ -30,7 +30,7 @@ use crate::next::{
 /// ```
 #[derive(Clone, Copy)]
 pub struct ImageRef<'a> {
-    data: &'a [u8],
+    pixels: &'a [u8],
     size: Size,
     bytes_per_row: usize,
     format: PixelFormat,
@@ -40,7 +40,7 @@ impl<'a> ImageRef<'a> {
     /// Creates a view of tightly packed RGB pixel data.
     ///
     /// # Arguments
-    /// * `data` - The pixel data, exactly `width * height * 3` bytes long.
+    /// * `pixels` - The pixel data, exactly `width * height * 3` bytes long.
     /// * `width` - The width of the image in pixels.
     /// * `height` - The height of the image in pixels.
     ///
@@ -48,17 +48,17 @@ impl<'a> ImageRef<'a> {
     /// A view of the pixel data.
     ///
     /// # Errors
-    /// Returns an error if the length of `data` does not match the image size, or if the image
+    /// Returns an error if the length of `pixels` does not match the image size, or if the image
     /// size overflows `usize`.
     #[inline]
-    pub fn from_rgb8(data: &'a [u8], width: u32, height: u32) -> Result<Self, Error> {
-        Self::new(data, width, height, PixelFormat::Rgb8)
+    pub fn from_rgb8(pixels: &'a [u8], width: u32, height: u32) -> Result<Self, Error> {
+        Self::new(pixels, width, height, PixelFormat::Rgb8)
     }
 
     /// Creates a view of tightly packed RGBA pixel data.
     ///
     /// # Arguments
-    /// * `data` - The pixel data, exactly `width * height * 4` bytes long.
+    /// * `pixels` - The pixel data, exactly `width * height * 4` bytes long.
     /// * `width` - The width of the image in pixels.
     /// * `height` - The height of the image in pixels.
     ///
@@ -66,17 +66,17 @@ impl<'a> ImageRef<'a> {
     /// A view of the pixel data.
     ///
     /// # Errors
-    /// Returns an error if the length of `data` does not match the image size, or if the image
+    /// Returns an error if the length of `pixels` does not match the image size, or if the image
     /// size overflows `usize`.
     #[inline]
-    pub fn from_rgba8(data: &'a [u8], width: u32, height: u32) -> Result<Self, Error> {
-        Self::new(data, width, height, PixelFormat::Rgba8)
+    pub fn from_rgba8(pixels: &'a [u8], width: u32, height: u32) -> Result<Self, Error> {
+        Self::new(pixels, width, height, PixelFormat::Rgba8)
     }
 
     /// Creates a view of tightly packed pixel data in the given format.
     ///
     /// # Arguments
-    /// * `data` - The pixel data, exactly `width * height * format.bytes_per_pixel()` bytes long.
+    /// * `pixels` - The pixel data, exactly `width * height * format.bytes_per_pixel()` bytes long.
     /// * `width` - The width of the image in pixels.
     /// * `height` - The height of the image in pixels.
     /// * `format` - The pixel format of the data.
@@ -85,10 +85,10 @@ impl<'a> ImageRef<'a> {
     /// A view of the pixel data.
     ///
     /// # Errors
-    /// Returns an error if the length of `data` does not match the image size, or if the image
+    /// Returns an error if the length of `pixels` does not match the image size, or if the image
     /// size overflows `usize`.
     pub fn new(
-        data: &'a [u8],
+        pixels: &'a [u8],
         width: u32,
         height: u32,
         format: PixelFormat,
@@ -108,29 +108,29 @@ impl<'a> ImageRef<'a> {
                     height,
                     format,
                 })?;
-        if data.len() != expected {
+        if pixels.len() != expected {
             return Err(ErrorDetail::DataLengthMismatch {
                 width,
                 height,
                 format,
                 expected,
-                actual: data.len(),
+                actual: pixels.len(),
             }
             .into());
         }
 
-        Self::with_stride(data, width, height, bytes_per_row, format)
+        Self::with_stride(pixels, width, height, bytes_per_row, format)
     }
 
     /// Creates a view of pixel data whose rows are `bytes_per_row` bytes apart.
     ///
     /// Use this for rows padded for alignment, or for a sub-region of a larger image. In that
-    /// case `data` starts at the first pixel of the region and `bytes_per_row` is the row length
-    /// of the larger image. The last row does not need padding, and `data` may be longer than
+    /// case `pixels` starts at the first pixel of the region and `bytes_per_row` is the row length
+    /// of the larger image. The last row does not need padding, and `pixels` may be longer than
     /// the image requires.
     ///
     /// # Arguments
-    /// * `data` - The pixel data.
+    /// * `pixels` - The pixel data.
     /// * `width` - The width of the image in pixels.
     /// * `height` - The height of the image in pixels.
     /// * `bytes_per_row` - The distance between the starts of two adjacent rows, in bytes.
@@ -140,10 +140,10 @@ impl<'a> ImageRef<'a> {
     /// A view of the pixel data.
     ///
     /// # Errors
-    /// Returns an error if `bytes_per_row` is shorter than one row of pixels, if `data` is
+    /// Returns an error if `bytes_per_row` is shorter than one row of pixels, if `pixels` is
     /// shorter than the image requires, or if the image size overflows `usize`.
     pub fn with_stride(
-        data: &'a [u8],
+        pixels: &'a [u8],
         width: u32,
         height: u32,
         bytes_per_row: usize,
@@ -171,19 +171,19 @@ impl<'a> ImageRef<'a> {
                     format,
                 })?,
         };
-        if data.len() < required {
+        if pixels.len() < required {
             return Err(ErrorDetail::DataTooShort {
                 width,
                 height,
                 format,
                 required,
-                actual: data.len(),
+                actual: pixels.len(),
             }
             .into());
         }
 
         Ok(Self {
-            data: &data[..required],
+            pixels: &pixels[..required],
             size: Size::new(width, height),
             bytes_per_row,
             format,
@@ -265,7 +265,7 @@ impl<'a> ImageRef<'a> {
         let bytes_per_pixel = self.format.bytes_per_pixel();
         // Not through `row(y)`: one offset and one slice are faster when called for every pixel.
         let start = y as usize * self.bytes_per_row + x as usize * bytes_per_pixel;
-        let pixel = &self.data[start..][..bytes_per_pixel];
+        let pixel = &self.pixels[start..][..bytes_per_pixel];
         self.format.to_rgba(pixel)
     }
 
@@ -279,7 +279,7 @@ impl<'a> ImageRef<'a> {
     #[inline]
     fn row(&self, y: u32) -> &'a [u8] {
         let row_len = self.size.width as usize * self.format.bytes_per_pixel();
-        &self.data[y as usize * self.bytes_per_row..][..row_len]
+        &self.pixels[y as usize * self.bytes_per_row..][..row_len]
     }
 }
 
