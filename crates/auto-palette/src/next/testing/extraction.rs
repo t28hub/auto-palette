@@ -1,8 +1,9 @@
 use super::color::BLACK;
 use crate::next::{
     color::{AlphaColor, Color},
-    extraction::Point,
+    extraction::{Point, Segment},
     image::{ImageBuf, NormalizedPosition, Size},
+    math::Vector,
 };
 
 /// Creates an image from rows of colors, with `None` for a transparent pixel.
@@ -24,6 +25,18 @@ pub(crate) fn image<const W: usize>(rows: &[[Option<Color>; W]]) -> ImageBuf<Alp
     ImageBuf::new(Size::new(W as u32, rows.len() as u32), pixels)
 }
 
+/// Creates a point at coordinates.
+///
+/// # Arguments
+/// * `coordinates` - The coordinates of the point.
+/// * `weight` - How much the point counts in a mean.
+///
+/// # Returns
+/// The point at `coordinates` with `weight`.
+pub(crate) fn point<const N: usize>(coordinates: [f64; N], weight: f64) -> Point<N> {
+    Point::of_vector(Vector(coordinates), weight)
+}
+
 /// Creates a point of a color at the origin with weight 1.0.
 ///
 /// # Arguments
@@ -31,7 +44,7 @@ pub(crate) fn image<const W: usize>(rows: &[[Option<Color>; W]]) -> ImageBuf<Alp
 ///
 /// # Returns
 /// The point of `color` at the origin, counting fully in a mean.
-pub(crate) fn point(color: Color) -> Point<5> {
+pub(crate) fn point_from_color(color: Color) -> Point<5> {
     Point::new(color, NormalizedPosition::new(0.0, 0.0), 1.0)
 }
 
@@ -42,8 +55,20 @@ pub(crate) fn point(color: Color) -> Point<5> {
 ///
 /// # Returns
 /// The point of `color` at the origin, counting for nothing in a mean.
-pub(crate) fn weightless_point(color: Color) -> Point<5> {
+pub(crate) fn weightless_point_from_color(color: Color) -> Point<5> {
     Point::new(color, NormalizedPosition::new(0.0, 0.0), 0.0)
+}
+
+/// Creates a segment of a color at the image center.
+///
+/// # Arguments
+/// * `color` - The color of the segment.
+/// * `weight` - The weight of the segment.
+///
+/// # Returns
+/// The segment of `color` at the image center, with no radial distance.
+pub(crate) fn segment(color: Color, weight: f64) -> Segment {
+    Segment::new(color, NormalizedPosition::new(0.5, 0.5), weight, 0.0)
 }
 
 /// Clusters items the textbook way, comparing every pair of clusters before each merge.

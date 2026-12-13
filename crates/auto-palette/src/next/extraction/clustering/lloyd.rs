@@ -129,10 +129,9 @@ mod tests {
     use super::*;
     use crate::next::{
         extraction::clustering::{naive::Naive, random::SplitMix64},
-        math::Vector,
         testing::{
             color::{BLACK, WHITE, gray},
-            extraction::point,
+            extraction::{point, point_from_color},
         },
     };
 
@@ -164,7 +163,7 @@ mod tests {
         // Arrange: random points, so that many sit near the border of two centers.
         let mut random = SplitMix64::new(0);
         let points: Vec<Point<5>> = (0..256)
-            .map(|_| Point::of_vector(Vector(array::from_fn(|_| random.next_f64())), 1.0))
+            .map(|_| point(array::from_fn(|_| random.next_f64()), 1.0))
             .collect();
         let initial = &points[..8];
         let mut expected_centers = initial.to_vec();
@@ -182,14 +181,14 @@ mod tests {
     #[test]
     fn test_move_centers_hamerly_matches_naive_on_tie() {
         // Arrange: after the first move, gray 0.25 is as near the center at 0.0 as the one at 0.5.
-        let points = [0.0, 0.25, 0.75].map(gray).map(point);
+        let points = [0.0, 0.25, 0.75].map(gray).map(point_from_color);
         let lloyd = Lloyd {
             tolerance: 0.0,
             ..Lloyd::default()
         };
-        let mut expected_centers = [0.0, 0.25].map(gray).map(point);
+        let mut expected_centers = [0.0, 0.25].map(gray).map(point_from_color);
         let expected = lloyd.move_centers_with::<Naive, 5>(&points, &mut expected_centers);
-        let mut centers = [0.0, 0.25].map(gray).map(point);
+        let mut centers = [0.0, 0.25].map(gray).map(point_from_color);
 
         // Act
         let actual = lloyd.move_centers_with::<Hamerly, 5>(&points, &mut centers);
@@ -201,8 +200,8 @@ mod tests {
     #[test]
     fn test_move_centers_stops_when_centers_settle() {
         // Arrange: any move counts as settled, so gray 0.2 stays with the center at 0.3.
-        let points = [0.0, 0.2, 1.0].map(gray).map(point);
-        let mut centers = [0.0, 0.3].map(gray).map(point);
+        let points = [0.0, 0.2, 1.0].map(gray).map(point_from_color);
+        let mut centers = [0.0, 0.3].map(gray).map(point_from_color);
         let lloyd = Lloyd {
             tolerance: f64::MAX,
             ..Lloyd::default()
@@ -218,8 +217,8 @@ mod tests {
     #[test]
     fn test_move_centers_stops_at_max_iterations() {
         // Arrange: one iteration leaves gray 0.2 with the center at 0.3.
-        let points = [0.0, 0.2, 1.0].map(gray).map(point);
-        let mut centers = [0.0, 0.3].map(gray).map(point);
+        let points = [0.0, 0.2, 1.0].map(gray).map(point_from_color);
+        let mut centers = [0.0, 0.3].map(gray).map(point_from_color);
         let lloyd = Lloyd {
             max_iterations: NonZeroU32::MIN,
             tolerance: 0.0,
@@ -235,8 +234,8 @@ mod tests {
     #[test]
     fn test_move_centers_repeats_until_centers_settle() {
         // Arrange: gray 0.2 moves to the center at 0.0 once the other center moves to 0.6.
-        let points = [0.0, 0.2, 1.0].map(gray).map(point);
-        let mut centers = [0.0, 0.3].map(gray).map(point);
+        let points = [0.0, 0.2, 1.0].map(gray).map(point_from_color);
+        let mut centers = [0.0, 0.3].map(gray).map(point_from_color);
         let lloyd = Lloyd {
             tolerance: 0.0,
             ..Lloyd::default()
@@ -252,9 +251,9 @@ mod tests {
     #[test]
     fn test_update_moves_center_to_mean() {
         // Arrange
-        let mut centers = [point(BLACK)];
+        let mut centers = [point_from_color(BLACK)];
         let mut centroid = Centroid::default();
-        centroid.add(point(WHITE));
+        centroid.add(point_from_color(WHITE));
 
         // Act
         update(&mut centers, &[centroid]);
@@ -267,7 +266,7 @@ mod tests {
     #[test]
     fn test_update_keeps_center_without_points() {
         // Arrange
-        let mut centers = [point(BLACK)];
+        let mut centers = [point_from_color(BLACK)];
 
         // Act
         update(&mut centers, &[Centroid::default()]);
@@ -280,9 +279,9 @@ mod tests {
     #[test]
     fn test_update_returns_moves() {
         // Arrange: the first center moves by 0.5 in lightness, and the second has no points.
-        let mut centers = [point(BLACK), point(BLACK)];
+        let mut centers = [point_from_color(BLACK), point_from_color(BLACK)];
         let mut centroid = Centroid::default();
-        centroid.add(point(gray(0.5)));
+        centroid.add(point_from_color(gray(0.5)));
 
         // Act
         let actual = update(&mut centers, &[centroid, Centroid::default()]);

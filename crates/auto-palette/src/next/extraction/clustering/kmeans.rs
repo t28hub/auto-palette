@@ -95,12 +95,15 @@ mod tests {
     use super::*;
     use crate::next::testing::{
         color::{BLACK, WHITE},
-        extraction::{point, weightless_point},
+        extraction::{point_from_color, weightless_point_from_color},
     };
 
     #[rstest]
     #[case::empty(vec![])]
-    #[case::weightless(vec![weightless_point(BLACK), weightless_point(WHITE)])]
+    #[case::weightless(vec![
+        weightless_point_from_color(BLACK),
+        weightless_point_from_color(WHITE),
+    ])]
     fn test_cluster_returns_no_clusters_without_weight(#[case] points: Vec<Point<5>>) {
         // Arrange
         let kmeans = KMeans::new(NonZeroU32::MIN, Initialization::Farthest, Lloyd::default());
@@ -115,7 +118,7 @@ mod tests {
     #[test]
     fn test_cluster_groups_similar_colors() {
         // Arrange
-        let points = [point(BLACK), point(WHITE), point(BLACK)];
+        let points = [BLACK, WHITE, BLACK].map(point_from_color);
         let kmeans = KMeans::new(
             NonZeroU32::new(2).unwrap(),
             Initialization::Farthest,
@@ -132,7 +135,7 @@ mod tests {
     #[test]
     fn test_group_leaves_out_weightless_points() {
         // Arrange
-        let points = [point(BLACK), weightless_point(BLACK)];
+        let points = [point_from_color(BLACK), weightless_point_from_color(BLACK)];
 
         // Act
         let actual = group(&points, &[0, 0], 1);
@@ -144,7 +147,7 @@ mod tests {
     #[test]
     fn test_group_leaves_out_centers_without_points() {
         // Arrange: no point is assigned to center 1.
-        let points = [point(BLACK), point(WHITE)];
+        let points = [point_from_color(BLACK), point_from_color(WHITE)];
 
         // Act
         let actual = group(&points, &[2, 0], 3);

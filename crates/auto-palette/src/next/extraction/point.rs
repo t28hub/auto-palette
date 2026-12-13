@@ -140,7 +140,7 @@ mod tests {
         assert_approx_eq,
         next::testing::{
             color::{BLACK, WHITE, color},
-            extraction::image,
+            extraction::{image, point},
         },
     };
 
@@ -231,11 +231,11 @@ mod tests {
     #[test]
     fn test_distance() {
         // Arrange
-        let black = Point::new(BLACK, NormalizedPosition::new(0.0, 0.0), 1.0);
-        let white = Point::new(WHITE, NormalizedPosition::new(0.3, 0.4), 1.0);
+        let point = Point::new(BLACK, NormalizedPosition::new(0.0, 0.0), 1.0);
+        let other = Point::new(WHITE, NormalizedPosition::new(0.3, 0.4), 1.0);
 
         // Act
-        let actual = black.distance(white, DistanceMetric::SquaredEuclidean);
+        let actual = point.distance(other, DistanceMetric::SquaredEuclidean);
 
         // Assert: 1.0 in color plus 0.25 in position.
         assert_approx_eq!(actual, 1.25);
@@ -244,7 +244,7 @@ mod tests {
     #[test]
     fn test_normalized_position() {
         // Arrange
-        let point = Point::of_vector(Vector([0.5, 0.1, -0.1, 0.3, 0.4]), 1.0);
+        let point = point([0.5, 0.1, -0.1, 0.3, 0.4], 1.0);
 
         // Act
         let actual = point.normalized_position();
@@ -257,7 +257,7 @@ mod tests {
     #[should_panic(expected = "a normalized position needs values from 0.0 to 1.0")]
     fn test_normalized_position_panics_when_scaled_outside() {
         // Arrange: x scaled by 2.0 from 0.75.
-        let point = Point::of_vector(Vector([0.5, 0.0, 0.0, 1.5, 0.5]), 1.0);
+        let point = point([0.5, 0.0, 0.0, 1.5, 0.5], 1.0);
 
         // Act
         let _ = point.normalized_position();

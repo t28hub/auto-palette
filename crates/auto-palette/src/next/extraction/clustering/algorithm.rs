@@ -42,15 +42,12 @@ mod tests {
     use super::*;
     use crate::next::{
         extraction::clustering::{Initialization, Lloyd, linkage::Linkage},
-        math::Vector,
+        testing::extraction::point,
     };
 
     /// Two points a unit apart, in five dimensions.
     fn points() -> [Point<5>; 2] {
-        [
-            Point::of_vector(Vector([0.0; 5]), 1.0),
-            Point::of_vector(Vector([1.0, 0.0, 0.0, 0.0, 0.0]), 1.0),
-        ]
+        [point([0.0; 5], 1.0), point([1.0, 0.0, 0.0, 0.0, 0.0], 1.0)]
     }
 
     /// Creates agglomerative clustering by complete linkage.

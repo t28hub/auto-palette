@@ -93,7 +93,7 @@ mod tests {
     use crate::next::{
         extraction::{centroid::Centroid, clustering::random::SplitMix64},
         math::{DistanceMetric, Vector},
-        testing,
+        testing::extraction::{cluster_naively, point},
     };
 
     /// Creates agglomerative clustering.
@@ -101,33 +101,15 @@ mod tests {
         Agglomerative::new(linkage, threshold).unwrap()
     }
 
-    /// Creates a point on the first axis with weight 1.0.
-    fn point(x: f64) -> Point<3> {
-        Point::of_vector(Vector([x, 0.0, 0.0]), 1.0)
-    }
-
-    /// Creates a point on the first axis with weight 0.0.
-    fn weightless_point(x: f64) -> Point<3> {
-        Point::of_vector(Vector([x, 0.0, 0.0]), 0.0)
-    }
-
     /// Creates points at random in a cube with edge 0.05, with random weights.
     fn random_points(count: usize) -> Vec<Point<3>> {
         let mut random = SplitMix64::new(7);
         (0..count)
             .map(|_| {
-                let vector = Vector(array::from_fn(|_| 0.05 * random.next_f64()));
-                Point::of_vector(vector, 0.5 + random.next_f64())
+                let coordinates = array::from_fn(|_| 0.05 * random.next_f64());
+                point(coordinates, 0.5 + random.next_f64())
             })
             .collect()
-    }
-
-    /// Clusters points the textbook way, comparing every pair of clusters before each merge.
-    fn cluster_naively(linkage: Linkage, points: &[Point<3>], threshold: f64) -> Vec<Cluster> {
-        let measure =
-            |first: &[usize], second: &[usize]| measure_naively(linkage, points, first, second);
-        let clusters = testing::extraction::cluster_naively(points.len(), threshold, measure);
-        clusters.into_iter().map(Cluster::new).collect()
     }
 
     /// Measures the distance between two clusters the textbook way.
@@ -205,7 +187,11 @@ mod tests {
         let actual = agglomerative(linkage, 0.02).cluster(&points);
 
         // Assert
-        assert_eq!(actual, cluster_naively(linkage, &points, 0.02));
+        let measure =
+            |first: &[usize], second: &[usize]| measure_naively(linkage, &points, first, second);
+        let clusters = cluster_naively(points.len(), 0.02, measure);
+        let expected: Vec<Cluster> = clusters.into_iter().map(Cluster::new).collect();
+        assert_eq!(actual, expected);
     }
 
     #[rstest]
@@ -214,9 +200,9 @@ mod tests {
     fn test_cluster_groups_points_closer_than_threshold(#[case] linkage: Linkage) {
         // Arrange
         let points = [
-            point(0.0),  // 1st cluster
-            point(0.5),  // 2nd cluster
-            point(0.01), // 1st cluster
+            point([0.0], 1.0),  // 1st cluster
+            point([0.5], 1.0),  // 2nd cluster
+            point([0.01], 1.0), // 1st cluster
         ];
 
         // Act
@@ -229,8 +215,8 @@ mod tests {
     #[test]
     fn test_cluster_by_complete_breaks_ties_by_lowest_indices() {
         // Arrange: points exactly 3/128 apart, so every merge ties and the lowest indices go first.
-        let points: Vec<Point<3>> = (0..12)
-            .map(|step| point(f64::from(1 + 3 * step) / 128.0))
+        let points: Vec<Point<1>> = (0..12)
+            .map(|step| point([f64::from(1 + 3 * step) / 128.0], 1.0))
             .collect();
 
         // Act
@@ -252,9 +238,9 @@ mod tests {
     fn test_cluster_merges_duplicates(#[case] linkage: Linkage) {
         // Arrange
         let points = [
-            point(0.3), // 1st cluster
-            point(0.0), // 2nd cluster
-            point(0.3), // 1st cluster
+            point([0.3], 1.0), // 1st cluster
+            point([0.0], 1.0), // 2nd cluster
+            point([0.3], 1.0), // 1st cluster
         ];
 
         // Act
@@ -269,7 +255,7 @@ mod tests {
     #[case::centroid(Linkage::Centroid)]
     fn test_cluster_groups_points_across_cell_edges(#[case] linkage: Linkage) {
         // Arrange: 0.099 and 0.101 fall in different cells of the grids of both passes.
-        let points = [point(0.099), point(0.101)];
+        let points = [point([0.099], 1.0), point([0.101], 1.0)];
 
         // Act
         let actual = agglomerative(linkage, 0.1).cluster(&points);
@@ -284,8 +270,8 @@ mod tests {
     fn test_cluster_keeps_points_at_threshold_apart(#[case] linkage: Linkage) {
         // Arrange
         let points = [
-            point(0.0), // 1st cluster
-            point(0.5), // 2nd cluster
+            point([0.0], 1.0), // 1st cluster
+            point([0.5], 1.0), // 2nd cluster
         ];
 
         // Act
@@ -301,8 +287,8 @@ mod tests {
     fn test_cluster_keeps_points_far_from_origin_apart(#[case] linkage: Linkage) {
         // Arrange
         let points = [
-            point(2e9), // 1st cluster
-            point(0.0), // 2nd cluster
+            point([2e9], 1.0), // 1st cluster
+            point([0.0], 1.0), // 2nd cluster
         ];
 
         // Act
@@ -317,7 +303,7 @@ mod tests {
     #[case::centroid(Linkage::Centroid)]
     fn test_cluster_groups_neighbors_far_from_origin(#[case] linkage: Linkage) {
         // Arrange
-        let points = [point(2e9), point(2e9_f64.next_up())];
+        let points = [point([2e9], 1.0), point([2e9_f64.next_up()], 1.0)];
 
         // Act
         let actual = agglomerative(linkage, 1e-6).cluster(&points);
@@ -332,9 +318,9 @@ mod tests {
     fn test_cluster_groups_points_in_two_dimensions(#[case] linkage: Linkage) {
         // Arrange
         let points = [
-            Point::of_vector(Vector([0.0, 0.0]), 1.0),   // 1st cluster
-            Point::of_vector(Vector([0.03, 0.03]), 1.0), // 1st cluster
-            Point::of_vector(Vector([0.5, 0.5]), 1.0),   // 2nd cluster
+            point([0.0, 0.0], 1.0),   // 1st cluster
+            point([0.03, 0.03], 1.0), // 1st cluster
+            point([0.5, 0.5], 1.0),   // 2nd cluster
         ];
 
         // Act
@@ -350,9 +336,9 @@ mod tests {
     fn test_cluster_merges_closest_pair_first(#[case] linkage: Linkage) {
         // Arrange: merging 0.0 and 0.25 first would bring 0.35 within the threshold.
         let points = [
-            point(0.0),  // 1st cluster
-            point(0.25), // 2nd cluster
-            point(0.35), // 2nd cluster
+            point([0.0], 1.0),  // 1st cluster
+            point([0.25], 1.0), // 2nd cluster
+            point([0.35], 1.0), // 2nd cluster
         ];
 
         // Act
@@ -368,9 +354,9 @@ mod tests {
     fn test_cluster_does_not_chain(#[case] linkage: Linkage) {
         // Arrange: each neighbor is within the threshold, but the ends are not.
         let points = [
-            point(0.0), // 1st cluster
-            point(0.3), // 1st cluster
-            point(0.6), // 2nd cluster
+            point([0.0], 1.0), // 1st cluster
+            point([0.3], 1.0), // 1st cluster
+            point([0.6], 1.0), // 2nd cluster
         ];
 
         // Act
@@ -385,7 +371,7 @@ mod tests {
     #[case::centroid(Linkage::Centroid)]
     fn test_cluster_sorts_members(#[case] linkage: Linkage) {
         // Arrange: 0.0 and 0.01 merge in the first pass, and 0.3 joins them later.
-        let points = [point(0.0), point(0.3), point(0.01)];
+        let points = [point([0.0], 1.0), point([0.3], 1.0), point([0.01], 1.0)];
 
         // Act
         let actual = agglomerative(linkage, 0.4).cluster(&points);
@@ -400,8 +386,8 @@ mod tests {
     fn test_cluster_leaves_out_weightless_points(#[case] linkage: Linkage) {
         // Arrange
         let points = [
-            point(0.0),            // 1st cluster
-            weightless_point(0.0), // no cluster
+            point([0.0], 1.0), // 1st cluster
+            point([0.0], 0.0), // no cluster
         ];
 
         // Act

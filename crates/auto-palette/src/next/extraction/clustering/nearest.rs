@@ -47,17 +47,17 @@ mod tests {
         assert_approx_eq,
         next::testing::{
             color::{BLACK, WHITE, gray},
-            extraction::point,
+            extraction::point_from_color,
         },
     };
 
     #[test]
     fn test_find_nearest() {
         // Arrange
-        let centers = [point(BLACK), point(WHITE)];
+        let centers = [point_from_color(BLACK), point_from_color(WHITE)];
 
         // Act
-        let actual = find_nearest(point(gray(0.6)), &centers);
+        let actual = find_nearest(point_from_color(gray(0.6)), &centers);
 
         // Assert: 0.4 to white and 0.6 to black.
         assert_eq!(actual.center, 1);
@@ -68,10 +68,10 @@ mod tests {
     #[test]
     fn test_find_nearest_first_on_tie() {
         // Arrange
-        let centers = [point(BLACK), point(WHITE)];
+        let centers = [point_from_color(BLACK), point_from_color(WHITE)];
 
         // Act
-        let actual = find_nearest(point(gray(0.5)), &centers);
+        let actual = find_nearest(point_from_color(gray(0.5)), &centers);
 
         // Assert
         assert_eq!(actual.center, 0);
@@ -81,7 +81,7 @@ mod tests {
     #[test]
     fn test_find_nearest_one_center() {
         // Act
-        let actual = find_nearest(point(BLACK), &[point(WHITE)]);
+        let actual = find_nearest(point_from_color(BLACK), &[point_from_color(WHITE)]);
 
         // Assert
         assert_eq!(actual.runner_up, f64::INFINITY);

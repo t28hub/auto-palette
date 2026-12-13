@@ -81,11 +81,11 @@ mod tests {
     use rstest::rstest;
 
     use super::*;
-    use crate::next::testing::{self, color::BLACK};
+    use crate::next::testing::{color::BLACK, extraction::image};
 
     /// A 2x1 image of an opaque pixel and a transparent pixel.
-    fn image() -> ImageBuf<AlphaColor<Color>> {
-        testing::extraction::image(&[[Some(BLACK), None]])
+    fn image_with_transparent_pixel() -> ImageBuf<AlphaColor<Color>> {
+        image(&[[Some(BLACK), None]])
     }
 
     #[test]
@@ -98,14 +98,20 @@ mod tests {
     }
 
     #[rstest]
-    #[case::snic(SegmentationAlgorithm::Snic(Snic::default()), Snic::default().label(&image()))]
-    #[case::kmeans(SegmentationAlgorithm::KMeans(KMeans::default()), KMeans::default().label(&image()))]
+    #[case::snic(
+        SegmentationAlgorithm::Snic(Snic::default()),
+        Snic::default().label(&image_with_transparent_pixel())
+    )]
+    #[case::kmeans(
+        SegmentationAlgorithm::KMeans(KMeans::default()),
+        KMeans::default().label(&image_with_transparent_pixel())
+    )]
     fn test_label(
         #[case] segmentation: SegmentationAlgorithm,
         #[case] expected: Vec<Option<SegmentId>>,
     ) {
         // Act
-        let actual = segmentation.label(&image());
+        let actual = segmentation.label(&image_with_transparent_pixel());
 
         // Assert
         assert_eq!(actual, expected);

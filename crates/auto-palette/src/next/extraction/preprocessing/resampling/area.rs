@@ -87,11 +87,11 @@ mod tests {
     use super::*;
     use crate::next::{PixelFormat, image::Size};
 
-    const RED: LinearRgb = LinearRgb::new(1.0, 0.0, 0.0);
-    const BLUE: LinearRgb = LinearRgb::new(0.0, 0.0, 1.0);
-    const WHITE: LinearRgb = LinearRgb::new(1.0, 1.0, 1.0);
-    const GRAY: LinearRgb = LinearRgb::new(0.5, 0.5, 0.5);
-    const BLACK: LinearRgb = LinearRgb::new(0.0, 0.0, 0.0);
+    const LINEAR_RED: LinearRgb = LinearRgb::new(1.0, 0.0, 0.0);
+    const LINEAR_BLUE: LinearRgb = LinearRgb::new(0.0, 0.0, 1.0);
+    const LINEAR_WHITE: LinearRgb = LinearRgb::new(1.0, 1.0, 1.0);
+    const LINEAR_GRAY: LinearRgb = LinearRgb::new(0.5, 0.5, 0.5);
+    const LINEAR_BLACK: LinearRgb = LinearRgb::new(0.0, 0.0, 0.0);
 
     #[test]
     fn test_resample_same_size() {
@@ -110,7 +110,10 @@ mod tests {
         assert_eq!(actual.size(), Size::new(2, 1));
         assert_eq!(
             actual.pixels(),
-            [AlphaColor::opaque(RED), AlphaColor::opaque(BLUE)]
+            [
+                AlphaColor::opaque(LINEAR_RED),
+                AlphaColor::opaque(LINEAR_BLUE)
+            ]
         );
     }
 
@@ -125,7 +128,7 @@ mod tests {
         let actual = AreaAverage.resample(&image, scaling);
 
         // Assert
-        assert_eq!(actual.pixels(), [AlphaColor::opaque(GRAY)]);
+        assert_eq!(actual.pixels(), [AlphaColor::opaque(LINEAR_GRAY)]);
     }
 
     #[test]
@@ -142,7 +145,7 @@ mod tests {
         let actual = AreaAverage.resample(&image, scaling);
 
         // Assert
-        assert_eq!(actual.pixels(), [AlphaColor::new(RED, 0.5).unwrap()]);
+        assert_eq!(actual.pixels(), [AlphaColor::new(LINEAR_RED, 0.5).unwrap()]);
     }
 
     #[test]
@@ -177,7 +180,10 @@ mod tests {
         // Assert
         assert_eq!(
             actual.pixels(),
-            [AlphaColor::opaque(WHITE), AlphaColor::opaque(BLACK)]
+            [
+                AlphaColor::opaque(LINEAR_WHITE),
+                AlphaColor::opaque(LINEAR_BLACK)
+            ]
         );
     }
 }

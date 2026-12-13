@@ -311,13 +311,13 @@ mod tests {
     use crate::{
         assert_approx_eq,
         next::testing::{
-            self,
             color::{BLACK, WHITE, gray},
+            extraction::image,
         },
     };
 
     /// A 2x1 image of an opaque dark pixel and a half-transparent light pixel.
-    fn image() -> ImageBuf<AlphaColor<Color>> {
+    fn image_with_half_transparent_pixel() -> ImageBuf<AlphaColor<Color>> {
         ImageBuf::new(
             Size::new(2, 1),
             vec![
@@ -347,7 +347,7 @@ mod tests {
     fn test_summarize_segments_counts_segments() {
         // Act
         let actual = summarize_unscaled(
-            &image(),
+            &image_with_half_transparent_pixel(),
             &[Some(SegmentId::new(0)), Some(SegmentId::new(1))],
         );
 
@@ -359,7 +359,7 @@ mod tests {
     fn test_summarize_segments_drops_unused_numbers() {
         // Act
         let actual = summarize_unscaled(
-            &image(),
+            &image_with_half_transparent_pixel(),
             &[Some(SegmentId::new(3)), Some(SegmentId::new(1))],
         );
 
@@ -371,7 +371,7 @@ mod tests {
     fn test_summarize_segments_orders_segments_by_number() {
         // Act
         let actual = summarize_unscaled(
-            &image(),
+            &image_with_half_transparent_pixel(),
             &[Some(SegmentId::new(3)), Some(SegmentId::new(1))],
         );
 
@@ -382,7 +382,10 @@ mod tests {
     #[test]
     fn test_summarize_segments_sums_opacity_as_weight() {
         // Act: both pixels in one segment.
-        let actual = summarize_unscaled(&image(), &[Some(SegmentId::new(0)); 2]);
+        let actual = summarize_unscaled(
+            &image_with_half_transparent_pixel(),
+            &[Some(SegmentId::new(0)); 2],
+        );
 
         // Assert
         assert_approx_eq!(actual[0].weight(), 1.5);
@@ -391,7 +394,7 @@ mod tests {
     #[test]
     fn test_summarize_segments_counts_original_pixels_as_weight() {
         // Arrange: 3x1 into 2x1 puts the original pixels 0 and 1 in the first pixel.
-        let image = image();
+        let image = image_with_half_transparent_pixel();
         let scaling = Scaling::new(Size::new(3, 1), image.size());
         let labels = [Some(SegmentId::new(0)), Some(SegmentId::new(1))];
 
@@ -406,7 +409,7 @@ mod tests {
     #[test]
     fn test_summarize_segments_places_position_in_original() {
         // Arrange: 3x1 into 2x1 puts the original pixel 2 in the second pixel.
-        let image = image();
+        let image = image_with_half_transparent_pixel();
         let scaling = Scaling::new(Size::new(3, 1), image.size());
         let labels = [Some(SegmentId::new(0)), Some(SegmentId::new(1))];
 
@@ -420,7 +423,7 @@ mod tests {
     #[test]
     fn test_summarize_segments_estimates_color_from_pixels() {
         // Arrange
-        let image = image();
+        let image = image_with_half_transparent_pixel();
 
         // Act: both pixels in one segment.
         let actual = summarize_unscaled(&image, &[Some(SegmentId::new(0)); 2]);
@@ -438,7 +441,10 @@ mod tests {
     #[test]
     fn test_summarize_segments_weights_centroid_by_opacity() {
         // Act: both pixels in one segment.
-        let actual = summarize_unscaled(&image(), &[Some(SegmentId::new(0)); 2]);
+        let actual = summarize_unscaled(
+            &image_with_half_transparent_pixel(),
+            &[Some(SegmentId::new(0)); 2],
+        );
 
         // Assert: (0.25 * 1.0 + 0.75 * 0.5) / 1.5
         assert_approx_eq!(actual[0].centroid().x(), 0.625 / 1.5);
@@ -447,7 +453,7 @@ mod tests {
     #[test]
     fn test_summarize_segments_positions_segment_on_pixel_of_its_color() {
         // Arrange: the white pixel above the centroid is as near as the black pixel below it.
-        let image = testing::extraction::image(&[
+        let image = image(&[
             [Some(BLACK), Some(WHITE), Some(BLACK)],
             [Some(BLACK), Some(BLACK), Some(BLACK)],
         ]);
@@ -462,7 +468,7 @@ mod tests {
     #[test]
     fn test_summarize_segments_positions_segment_on_its_opaque_pixel() {
         // Arrange: the centroid of the two opaque pixels is the transparent pixel between them.
-        let image = testing::extraction::image(&[[Some(BLACK), None, Some(BLACK)]]);
+        let image = image(&[[Some(BLACK), None, Some(BLACK)]]);
 
         // Act
         let actual = summarize_unscaled(&image, &[Some(SegmentId::new(0)); 3]);
@@ -474,7 +480,7 @@ mod tests {
     #[test]
     fn test_summarize_segments_averages_radial_distance_over_pixels() {
         // Arrange
-        let image = testing::extraction::image(&[[Some(BLACK); 4]]);
+        let image = image(&[[Some(BLACK); 4]]);
         let labels = [Some(SegmentId::new(0)), None, None, Some(SegmentId::new(0))];
 
         // Act
@@ -507,7 +513,7 @@ mod tests {
     #[test]
     fn test_summarize_segments_drops_weightless_segments() {
         // Arrange
-        let image = testing::extraction::image(&[[Some(BLACK), None]]);
+        let image = image(&[[Some(BLACK), None]]);
         let labels = [Some(SegmentId::new(0)), Some(SegmentId::new(1))];
 
         // Act
@@ -520,7 +526,10 @@ mod tests {
     #[test]
     fn test_summarize_segments_skips_unlabeled_pixels() {
         // Act
-        let actual = summarize_unscaled(&image(), &[Some(SegmentId::new(0)), None]);
+        let actual = summarize_unscaled(
+            &image_with_half_transparent_pixel(),
+            &[Some(SegmentId::new(0)), None],
+        );
 
         // Assert
         assert_eq!(actual[0].weight(), 1.0);
@@ -529,7 +538,7 @@ mod tests {
     #[test]
     fn test_summarize_segments_without_labels() {
         // Act
-        let actual = summarize_unscaled(&image(), &[None; 2]);
+        let actual = summarize_unscaled(&image_with_half_transparent_pixel(), &[None; 2]);
 
         // Assert
         assert!(actual.is_empty());
@@ -539,7 +548,7 @@ mod tests {
     #[should_panic(expected = "the number of labels does not match the number of pixels")]
     fn test_summarize_segments_label_count_mismatch() {
         // Act
-        let _ = summarize_unscaled(&image(), &[None]);
+        let _ = summarize_unscaled(&image_with_half_transparent_pixel(), &[None]);
     }
 
     #[test]
