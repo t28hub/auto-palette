@@ -31,20 +31,6 @@ impl SegmentId {
     }
 }
 
-/// An algorithm that assigns each pixel of an image to a segment.
-pub(crate) trait Segmenter {
-    /// Assigns each pixel of `image` to a segment.
-    ///
-    /// # Arguments
-    /// * `image` - The image to split, with at least one opaque pixel.
-    ///
-    /// # Returns
-    /// The segment of each pixel, row by row, or `None` for a pixel in no segment, such as a
-    /// transparent pixel or noise. The numbers need not be contiguous, but stay below the number
-    /// of pixels.
-    fn label(&self, image: &ImageBuf<AlphaColor<Color>>) -> Vec<Option<SegmentId>>;
-}
-
 /// The segmentation algorithm to use.
 #[derive(Debug, Clone)]
 pub(crate) enum SegmentationAlgorithm {
@@ -67,8 +53,17 @@ impl Default for SegmentationAlgorithm {
     }
 }
 
-impl Segmenter for SegmentationAlgorithm {
-    fn label(&self, image: &ImageBuf<AlphaColor<Color>>) -> Vec<Option<SegmentId>> {
+impl SegmentationAlgorithm {
+    /// Assigns each pixel of `image` to a segment.
+    ///
+    /// # Arguments
+    /// * `image` - The image to split, with at least one opaque pixel.
+    ///
+    /// # Returns
+    /// The segment of each pixel, row by row, or `None` for a pixel in no segment, such as a
+    /// transparent pixel or noise. The numbers need not be contiguous, but stay below the number
+    /// of pixels.
+    pub(crate) fn label(&self, image: &ImageBuf<AlphaColor<Color>>) -> Vec<Option<SegmentId>> {
         match self {
             Self::Snic(snic) => snic.label(image),
             Self::KMeans(kmeans) => kmeans.label(image),
