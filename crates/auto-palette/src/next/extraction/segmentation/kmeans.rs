@@ -5,7 +5,7 @@ use crate::next::{
     extraction::{
         clustering::{self, Initialization, Lloyd},
         point::Point,
-        segmentation::{SegmentId, Segmenter, compactness::position_scale},
+        segmentation::{SegmentId, compactness::position_scale},
     },
     image::ImageBuf,
 };
@@ -50,6 +50,27 @@ impl KMeans {
             kmeans,
         })
     }
+
+    /// Assigns each pixel of `image` to a segment.
+    ///
+    /// # Arguments
+    /// * `image` - The image to split, with at least one opaque pixel.
+    ///
+    /// # Returns
+    /// The segment of each pixel, row by row, or `None` for a transparent pixel. The numbers run
+    /// from 0 without gaps.
+    pub(crate) fn label(&self, image: &ImageBuf<AlphaColor<Color>>) -> Vec<Option<SegmentId>> {
+        let count = self.kmeans.count().get() as usize;
+        let scale = position_scale(self.compactness, image.size(), count);
+        let points = Point::of_pixels(image, scale);
+        let mut labels = vec![None; points.len()];
+        for (id, cluster) in (0..).zip(self.kmeans.cluster(&points)) {
+            for &member in cluster.members() {
+                labels[member] = Some(SegmentId::new(id));
+            }
+        }
+        labels
+    }
 }
 
 impl Default for KMeans {
@@ -62,21 +83,6 @@ impl Default for KMeans {
                 Lloyd::default(),
             ),
         }
-    }
-}
-
-impl Segmenter for KMeans {
-    fn label(&self, image: &ImageBuf<AlphaColor<Color>>) -> Vec<Option<SegmentId>> {
-        let count = self.kmeans.count().get() as usize;
-        let scale = position_scale(self.compactness, image.size(), count);
-        let points = Point::of_pixels(image, scale);
-        let mut labels = vec![None; points.len()];
-        for (id, cluster) in (0..).zip(self.kmeans.cluster(&points)) {
-            for &member in cluster.members() {
-                labels[member] = Some(SegmentId::new(id));
-            }
-        }
-        labels
     }
 }
 

@@ -5,7 +5,7 @@ use crate::next::{
     extraction::{
         centroid::Centroid,
         point::Point,
-        segmentation::{SegmentId, Segmenter, compactness::position_scale},
+        segmentation::{SegmentId, compactness::position_scale},
     },
     image::{ImageBuf, Position, Size},
     math::DistanceMetric,
@@ -54,19 +54,16 @@ impl Snic {
             compactness,
         })
     }
-}
 
-impl Default for Snic {
-    fn default() -> Self {
-        Self {
-            segments: Self::DEFAULT_SEGMENTS,
-            compactness: Self::DEFAULT_COMPACTNESS,
-        }
-    }
-}
-
-impl Segmenter for Snic {
-    fn label(&self, image: &ImageBuf<AlphaColor<Color>>) -> Vec<Option<SegmentId>> {
+    /// Assigns each pixel of `image` to a segment.
+    ///
+    /// # Arguments
+    /// * `image` - The image to split, with at least one opaque pixel.
+    ///
+    /// # Returns
+    /// The segment of each pixel, row by row, or `None` for a transparent pixel. The numbers run
+    /// from 0 without gaps.
+    pub(crate) fn label(&self, image: &ImageBuf<AlphaColor<Color>>) -> Vec<Option<SegmentId>> {
         let size = image.size();
         let grid = size.fit(self.segments);
         let scale = position_scale(self.compactness, size, grid.pixel_count());
@@ -84,6 +81,15 @@ impl Segmenter for Snic {
             grow_segments(&points, size, [index], &mut centroids, &mut labels);
         }
         labels
+    }
+}
+
+impl Default for Snic {
+    fn default() -> Self {
+        Self {
+            segments: Self::DEFAULT_SEGMENTS,
+            compactness: Self::DEFAULT_COMPACTNESS,
+        }
     }
 }
 

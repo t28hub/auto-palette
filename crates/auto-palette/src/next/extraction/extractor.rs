@@ -4,7 +4,7 @@ use super::{
     grouping::Grouping,
     saliency::Saliency,
     segment::{Segment, summarize_segments},
-    segmentation::{SegmentationAlgorithm, Segmenter},
+    segmentation::SegmentationAlgorithm,
 };
 use crate::next::{
     color::{AlphaColor, Color},
