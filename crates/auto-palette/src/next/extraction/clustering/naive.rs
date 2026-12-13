@@ -35,14 +35,14 @@ mod tests {
     use super::*;
     use crate::next::testing::{
         color::{BLACK, WHITE},
-        extraction::{point, weightless_point},
+        extraction::{point_from_color, weightless_point_from_color},
     };
 
     #[test]
     fn test_assign() {
         // Arrange
-        let points = [point(BLACK), point(WHITE)];
-        let centers = [point(WHITE), point(BLACK)];
+        let points = [point_from_color(BLACK), point_from_color(WHITE)];
+        let centers = [point_from_color(WHITE), point_from_color(BLACK)];
         let mut assigned = [0; 2];
 
         // Act
@@ -55,8 +55,8 @@ mod tests {
     #[test]
     fn test_assign_skips_weightless_points() {
         // Arrange
-        let points = [weightless_point(BLACK)];
-        let centers = [point(BLACK)];
+        let points = [weightless_point_from_color(BLACK)];
+        let centers = [point_from_color(BLACK)];
         let mut assigned = [0; 1];
 
         // Act

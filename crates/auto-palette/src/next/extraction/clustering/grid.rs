@@ -147,12 +147,12 @@ mod tests {
     #[test]
     fn test_find_near_finds_indices_far_from_origin() {
         // Arrange
-        let far = Vector([2e9, 0.0, 0.0]);
-        let mut grid = Grid::new(1e-10, [far]);
-        grid.insert(0, far);
+        let coordinates = Vector([2e9]);
+        let mut grid = Grid::new(1e-10, [coordinates]);
+        grid.insert(0, coordinates);
 
         // Act
-        let actual: Vec<usize> = grid.find_near(far).collect();
+        let actual: Vec<usize> = grid.find_near(coordinates).collect();
 
         // Assert
         assert_eq!(actual, [0]);

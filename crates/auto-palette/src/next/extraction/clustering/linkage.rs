@@ -294,11 +294,11 @@ mod tests {
     use super::*;
     use crate::next::{
         extraction::{clustering::cluster::Cluster, point::Point},
-        testing::extraction::point_on_x_axis,
+        testing::extraction::point,
     };
 
     /// Creates a node of each point.
-    fn nodes(points: &[Point<3>]) -> Vec<Node<3>> {
+    fn nodes<const N: usize>(points: &[Point<N>]) -> Vec<Node<N>> {
         points
             .iter()
             .enumerate()
@@ -307,7 +307,11 @@ mod tests {
     }
 
     /// Merges the nodes of points and converts the results.
-    fn merge(linkage: Linkage, points: &[Point<3>], threshold: f64) -> Vec<Cluster> {
+    fn merge<const N: usize>(
+        linkage: Linkage,
+        points: &[Point<N>],
+        threshold: f64,
+    ) -> Vec<Cluster> {
         linkage
             .merge(nodes(points), threshold)
             .into_iter()
@@ -319,9 +323,9 @@ mod tests {
     fn test_merge_by_complete_compares_farthest_points() {
         // Arrange: 0.3 is within the threshold of the mean of 0.0 and 0.15, but not of 0.0.
         let points = [
-            point_on_x_axis(0.0, 1.0),  // 1st cluster
-            point_on_x_axis(0.15, 1.0), // 1st cluster
-            point_on_x_axis(0.3, 1.0),  // 2nd cluster
+            point([0.0], 1.0),  // 1st cluster
+            point([0.15], 1.0), // 1st cluster
+            point([0.3], 1.0),  // 2nd cluster
         ];
 
         // Act
@@ -335,10 +339,10 @@ mod tests {
     fn test_merge_by_complete_updates_distances_after_merge() {
         // Arrange: once 1 and 2 merge, 0 is 0.18 from them, so 0 and 3, 0.15 apart, merge first.
         let points = [
-            point_on_x_axis(0.15, 1.0), // 1st cluster
-            point_on_x_axis(0.25, 1.0), // 2nd cluster
-            point_on_x_axis(0.33, 1.0), // 2nd cluster
-            point_on_x_axis(0.0, 1.0),  // 1st cluster
+            point([0.15], 1.0), // 1st cluster
+            point([0.25], 1.0), // 2nd cluster
+            point([0.33], 1.0), // 2nd cluster
+            point([0.0], 1.0),  // 1st cluster
         ];
 
         // Act
@@ -351,11 +355,7 @@ mod tests {
     #[test]
     fn test_merge_by_centroid_compares_means() {
         // Arrange: 0.3 is within the threshold of the mean of 0.0 and 0.15, but not of 0.0.
-        let points = [
-            point_on_x_axis(0.0, 1.0),
-            point_on_x_axis(0.15, 1.0),
-            point_on_x_axis(0.3, 1.0),
-        ];
+        let points = [point([0.0], 1.0), point([0.15], 1.0), point([0.3], 1.0)];
 
         // Act
         let actual = merge(Linkage::Centroid, &points, 0.25);
@@ -367,11 +367,7 @@ mod tests {
     #[test]
     fn test_merge_by_centroid_weighs_mean_by_weight() {
         // Arrange: the heavy middle point pulls the mean of the first pair toward 0.6.
-        let points = [
-            point_on_x_axis(0.0, 1.0),
-            point_on_x_axis(0.3, 3.0),
-            point_on_x_axis(0.6, 1.0),
-        ];
+        let points = [point([0.0], 1.0), point([0.3], 3.0), point([0.6], 1.0)];
 
         // Act
         let actual = merge(Linkage::Centroid, &points, 0.4);
@@ -383,9 +379,9 @@ mod tests {
     #[test]
     fn test_measure_farthest_finds_largest_distance() {
         // Arrange
-        let mut first = Node::of_point(0, point_on_x_axis(0.0, 1.0));
-        first.absorb(Node::of_point(1, point_on_x_axis(0.1, 1.0)));
-        let second = Node::of_point(2, point_on_x_axis(0.3, 1.0));
+        let mut first = Node::of_point(0, point([0.0], 1.0));
+        first.absorb(Node::of_point(1, point([0.1], 1.0)));
+        let second = Node::of_point(2, point([0.3], 1.0));
 
         // Act
         let actual = measure_farthest(&first, &second, 0.5);
@@ -397,8 +393,8 @@ mod tests {
     #[test]
     fn test_measure_farthest_stops_at_limit() {
         // Arrange
-        let first = Node::of_point(0, point_on_x_axis(0.0, 1.0));
-        let second = Node::of_point(1, Point::of_vector(Vector([0.3, 0.4, 0.0]), 1.0));
+        let first = Node::of_point(0, point([0.0, 0.0], 1.0));
+        let second = Node::of_point(1, point([0.3, 0.4], 1.0));
 
         // Act
         let actual = measure_farthest(&first, &second, 0.5);

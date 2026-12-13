@@ -86,48 +86,45 @@ impl<const N: usize> Node<N> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{assert_approx_eq, next::testing::extraction::point_on_x_axis};
+    use crate::{assert_approx_eq, next::testing::extraction::point};
 
     #[test]
     fn test_add_point_adds_weight() {
         // Arrange
-        let mut node = Node::of_point(0, point_on_x_axis(0.2, 1.0));
-        node.absorb(Node::of_point(1, point_on_x_axis(0.4, 1.0)));
+        let mut node = Node::of_point(0, point([0.2], 1.0));
+        node.absorb(Node::of_point(1, point([0.4], 1.0)));
 
         // Act
-        node.add_point(2, point_on_x_axis(0.2, 2.0));
+        node.add_point(2, point([0.2], 2.0));
 
         // Assert
-        let [x, ..] = node.mean().0;
+        let [x] = node.mean().0;
         assert_approx_eq!(x, 0.25);
     }
 
     #[test]
     fn test_add_point_keeps_vectors_distinct() {
         // Arrange
-        let mut node = Node::of_point(0, point_on_x_axis(0.2, 1.0));
+        let mut node = Node::of_point(0, point([0.2], 1.0));
 
         // Act
-        node.add_point(1, point_on_x_axis(0.2, 1.0));
+        node.add_point(1, point([0.2], 1.0));
 
         // Assert
-        assert_eq!(node.vectors(), [Vector([0.2, 0.0, 0.0])]);
+        assert_eq!(node.vectors(), [Vector([0.2])]);
     }
 
     #[test]
     fn test_mean_weighs_points() {
         // Arrange
-        let mut node = Node::of_point(0, point_on_x_axis(0.2, 0.25));
-        node.absorb(Node::of_point(
-            1,
-            Point::of_vector(Vector([0.6, 0.4, 0.0]), 0.75),
-        ));
+        let mut node = Node::of_point(0, point([0.2, 0.0], 0.25));
+        node.absorb(Node::of_point(1, point([0.6, 0.4], 0.75)));
 
         // Act
         let actual = node.mean();
 
         // Assert
-        let [x, y, _] = actual.0;
+        let [x, y] = actual.0;
         assert_approx_eq!(x, 0.5);
         assert_approx_eq!(y, 0.3);
     }

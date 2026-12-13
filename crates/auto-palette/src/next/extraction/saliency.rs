@@ -141,7 +141,7 @@ mod tests {
         assert_approx_eq,
         next::{
             image::NormalizedPosition,
-            testing::{color::gray, extraction::centered_segment},
+            testing::{color::gray, extraction::segment},
         },
     };
 
@@ -149,9 +149,9 @@ mod tests {
     fn test_score_scales_to_most_contrasting_segment() {
         // Arrange
         let segments = [
-            centered_segment(gray(0.5), 1.0),
-            centered_segment(gray(0.5), 1.0),
-            centered_segment(gray(1.0), 1.0),
+            segment(gray(0.5), 1.0),
+            segment(gray(0.5), 1.0),
+            segment(gray(1.0), 1.0),
         ];
 
         // Act
@@ -166,10 +166,7 @@ mod tests {
     #[test]
     fn test_score_zero_for_same_colors() {
         // Arrange
-        let segments = [
-            centered_segment(gray(0.5), 1.0),
-            centered_segment(gray(0.5), 1.0),
-        ];
+        let segments = [segment(gray(0.5), 1.0), segment(gray(0.5), 1.0)];
 
         // Act
         let actual = Saliency::default().score(&segments);
@@ -181,7 +178,7 @@ mod tests {
     #[test]
     fn test_score_zero_for_single_segment() {
         // Act
-        let actual = Saliency::default().score(&[centered_segment(gray(0.5), 1.0)]);
+        let actual = Saliency::default().score(&[segment(gray(0.5), 1.0)]);
 
         // Assert
         assert_eq!(actual, [0.0]);
@@ -190,10 +187,7 @@ mod tests {
     #[test]
     fn test_score_weights_contrast_by_size_of_other_segment() {
         // Arrange
-        let segments = [
-            centered_segment(gray(0.5), 1.0),
-            centered_segment(gray(1.0), 3.0),
-        ];
+        let segments = [segment(gray(0.5), 1.0), segment(gray(1.0), 3.0)];
 
         // Act
         let actual = Saliency::default().score(&segments);
@@ -206,21 +200,21 @@ mod tests {
     #[test]
     fn test_contrast_fades_with_squared_distance() {
         // Arrange
-        let central = centered_segment(gray(0.5), 1.0);
+        let segment = Segment::new(gray(0.5), NormalizedPosition::new(0.5, 0.5), 1.0, 0.0);
         let other = Segment::new(gray(1.0), NormalizedPosition::new(0.7, 0.5), 1.0, 0.0);
 
         // Act
-        let actual = RegionContrast::default().contrast(central, other);
+        let actual = RegionContrast::default().contrast(segment, other);
 
         // Assert: the centroids are 0.2 apart, so the spatial weight is exp(-0.2² / 0.4).
-        let difference = DeltaE::Okr2.difference(central.color(), other.color());
+        let difference = DeltaE::Okr2.difference(segment.color(), other.color());
         assert_approx_eq!(actual, (-0.04_f64 / 0.4).exp() * difference);
     }
 
     #[test]
     fn test_score_lowers_segments_away_from_center() {
         // Arrange
-        let central = centered_segment(gray(0.5), 1.0);
+        let central = Segment::new(gray(0.5), NormalizedPosition::new(0.5, 0.5), 1.0, 0.0);
         let off_center = Segment::new(gray(1.0), NormalizedPosition::new(0.5, 0.5), 1.0, 0.5);
 
         // Act

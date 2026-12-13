@@ -108,7 +108,7 @@ mod tests {
             extraction::clustering::SplitMix64,
             testing::{
                 color::{color, gray},
-                extraction::{centered_segment, cluster_naively},
+                extraction::{cluster_naively, segment},
             },
         },
     };
@@ -122,7 +122,7 @@ mod tests {
                 let a = 0.025 * random.next_f64() - 0.0125;
                 let b = 0.025 * random.next_f64() - 0.0125;
                 let weight = 0.5 + random.next_f64();
-                centered_segment(color(l, a, b), weight)
+                segment(color(l, a, b), weight)
             })
             .collect()
     }
@@ -167,8 +167,8 @@ mod tests {
     fn test_group_merges_colors_up_to_acceptability(#[case] a: f64, #[case] expected: usize) {
         // Arrange: the a difference doubles in ΔEOKr2.
         let segments = [
-            centered_segment(color(0.5, 0.0, 0.0), 1.0),
-            centered_segment(color(0.5, a, 0.0), 1.0),
+            segment(color(0.5, 0.0, 0.0), 1.0),
+            segment(color(0.5, a, 0.0), 1.0),
         ];
 
         // Act
@@ -181,10 +181,7 @@ mod tests {
     #[test]
     fn test_group_sums_weights() {
         // Arrange
-        let segments = [
-            centered_segment(gray(0.5), 1.0),
-            centered_segment(gray(0.505), 3.0),
-        ];
+        let segments = [segment(gray(0.5), 1.0), segment(gray(0.505), 3.0)];
 
         // Act
         let actual = Grouping::default().group(&segments, &[0.0; 2]);
@@ -196,10 +193,7 @@ mod tests {
     #[test]
     fn test_group_averages_saliency_by_weight() {
         // Arrange
-        let segments = [
-            centered_segment(gray(0.5), 1.0),
-            centered_segment(gray(0.505), 3.0),
-        ];
+        let segments = [segment(gray(0.5), 1.0), segment(gray(0.505), 3.0)];
 
         // Act
         let actual = Grouping::default().group(&segments, &[0.2, 0.6]);
@@ -212,9 +206,9 @@ mod tests {
     fn test_group_takes_color_of_medoid() {
         // Arrange
         let segments = [
-            centered_segment(gray(0.5), 1.0),
-            centered_segment(gray(0.505), 1.0),
-            centered_segment(gray(0.51), 1.0),
+            segment(gray(0.5), 1.0),
+            segment(gray(0.505), 1.0),
+            segment(gray(0.51), 1.0),
         ];
 
         // Act
@@ -237,7 +231,7 @@ mod tests {
     #[should_panic(expected = "the number of scores does not match the number of segments")]
     fn test_group_rejects_scores_of_other_count() {
         // Arrange
-        let segments = [centered_segment(gray(0.5), 1.0)];
+        let segments = [segment(gray(0.5), 1.0)];
 
         // Act
         Grouping::default().group(&segments, &[]);

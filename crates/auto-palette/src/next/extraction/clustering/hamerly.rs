@@ -168,17 +168,17 @@ mod tests {
         assert_approx_eq,
         next::testing::{
             color::{BLACK, WHITE, gray},
-            extraction::{point, weightless_point},
+            extraction::{point_from_color, weightless_point_from_color},
         },
     };
 
     #[test]
     fn test_new_rules_out_nothing() {
         // Arrange
-        let points = [point(BLACK), point(WHITE)];
+        let points = [point_from_color(BLACK), point_from_color(WHITE)];
 
         // Act
-        let actual = Hamerly::new(&points, &[point(BLACK)]);
+        let actual = Hamerly::new(&points, &[point_from_color(BLACK)]);
 
         // Assert: one bound per point, which every distance satisfies.
         assert_eq!(actual.bounds.len(), 2);
@@ -191,8 +191,8 @@ mod tests {
     #[test]
     fn test_assign_measures_every_point_first() {
         // Arrange
-        let points = [point(BLACK), point(WHITE)];
-        let centers = [point(WHITE), point(BLACK)];
+        let points = [point_from_color(BLACK), point_from_color(WHITE)];
+        let centers = [point_from_color(WHITE), point_from_color(BLACK)];
         let mut assigned = [0; 2];
 
         // Act
@@ -205,9 +205,9 @@ mod tests {
     #[test]
     fn test_assign_follows_moved_center() {
         // Arrange: gray 0.4 starts nearer black, then white moves to 0.5.
-        let points = [point(gray(0.4))];
-        let before = [point(BLACK), point(WHITE)];
-        let after = [point(BLACK), point(gray(0.5))];
+        let points = [point_from_color(gray(0.4))];
+        let before = [point_from_color(BLACK), point_from_color(WHITE)];
+        let after = [point_from_color(BLACK), point_from_color(gray(0.5))];
         let mut hamerly = Hamerly::new(&points, &before);
         let mut assigned = [0];
         hamerly.assign(&points, &before, &[0.0; 2], &mut assigned);
@@ -222,8 +222,8 @@ mod tests {
     #[test]
     fn test_assign_skips_weightless_points() {
         // Arrange
-        let points = [weightless_point(BLACK)];
-        let centers = [point(BLACK)];
+        let points = [weightless_point_from_color(BLACK)];
+        let centers = [point_from_color(BLACK)];
         let mut hamerly = Hamerly::new(&points, &centers);
 
         // Act
@@ -276,11 +276,11 @@ mod tests {
             upper: 0.45,
             lower: 0.0,
         };
-        let centers = [point(BLACK), point(WHITE)];
+        let centers = [point_from_color(BLACK), point_from_color(WHITE)];
         let mut center = 0;
 
         // Act
-        bounds.reassign(point(gray(0.4)), &centers, 1.0, &mut center);
+        bounds.reassign(point_from_color(gray(0.4)), &centers, 1.0, &mut center);
 
         // Assert: the upper bound is not measured again.
         assert_eq!(center, 0);
@@ -294,11 +294,11 @@ mod tests {
             upper: 0.6,
             lower: 0.7,
         };
-        let centers = [point(BLACK), point(WHITE)];
+        let centers = [point_from_color(BLACK), point_from_color(WHITE)];
         let mut center = 0;
 
         // Act
-        bounds.reassign(point(gray(0.4)), &centers, 1.0, &mut center);
+        bounds.reassign(point_from_color(gray(0.4)), &centers, 1.0, &mut center);
 
         // Assert
         assert_eq!(center, 0);
@@ -312,11 +312,11 @@ mod tests {
             upper: 0.7,
             lower: 0.0,
         };
-        let centers = [point(BLACK), point(WHITE)];
+        let centers = [point_from_color(BLACK), point_from_color(WHITE)];
         let mut center = 0;
 
         // Act
-        bounds.reassign(point(gray(0.4)), &centers, 1.0, &mut center);
+        bounds.reassign(point_from_color(gray(0.4)), &centers, 1.0, &mut center);
 
         // Assert: no search, so the lower bound stays.
         assert_eq!(center, 0);
@@ -328,11 +328,11 @@ mod tests {
     fn test_reassign_searches_point_outside_bounds() {
         // Arrange: gray 0.4 is assigned to white, 0.6 away.
         let mut bounds = Bounds::UNKNOWN;
-        let centers = [point(BLACK), point(WHITE)];
+        let centers = [point_from_color(BLACK), point_from_color(WHITE)];
         let mut center = 1;
 
         // Act
-        bounds.reassign(point(gray(0.4)), &centers, 1.0, &mut center);
+        bounds.reassign(point_from_color(gray(0.4)), &centers, 1.0, &mut center);
 
         // Assert
         assert_eq!(center, 0);
@@ -347,11 +347,11 @@ mod tests {
             upper: 0.5,
             lower: 0.5,
         };
-        let centers = [point(BLACK), point(WHITE)];
+        let centers = [point_from_color(BLACK), point_from_color(WHITE)];
         let mut center = 1;
 
         // Act
-        bounds.reassign(point(gray(0.5)), &centers, 1.0, &mut center);
+        bounds.reassign(point_from_color(gray(0.5)), &centers, 1.0, &mut center);
 
         // Assert: the first center wins the tie, as in `find_nearest`.
         assert_eq!(center, 0);
@@ -361,10 +361,12 @@ mod tests {
     fn test_reassign_one_center() {
         // Arrange: no other center, so the separation is infinite.
         let mut bounds = Bounds::UNKNOWN;
+        let point = point_from_color(WHITE);
+        let centers = [point_from_color(BLACK)];
         let mut center = 0;
 
         // Act
-        bounds.reassign(point(WHITE), &[point(BLACK)], f64::INFINITY, &mut center);
+        bounds.reassign(point, &centers, f64::INFINITY, &mut center);
 
         // Assert: the point stays after the upper bound is measured.
         assert_eq!(center, 0);
@@ -375,7 +377,7 @@ mod tests {
     #[test]
     fn test_find_separations() {
         // Act
-        let actual = find_separations(&[0.0, 0.2, 1.0].map(gray).map(point));
+        let actual = find_separations(&[0.0, 0.2, 1.0].map(gray).map(point_from_color));
 
         // Assert
         assert_approx_eq!(actual[0], 0.2);
@@ -386,7 +388,7 @@ mod tests {
     #[test]
     fn test_find_separations_one_center() {
         // Act
-        let actual = find_separations(&[point(BLACK)]);
+        let actual = find_separations(&[point_from_color(BLACK)]);
 
         // Assert
         assert_eq!(actual, [f64::INFINITY]);
