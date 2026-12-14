@@ -10,7 +10,7 @@
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
     "@types/node": "catalog:",
-    "lefthook": "2.2.2",
+    "lefthook": "2.3.2",
     "markdownlint-cli2": "0.24.2",
     "tombi": "1.9.8",
     "typescript": "catalog:",
