@@ -75,8 +75,8 @@ impl Slic {
     /// * `image` - The image to split, with at least one opaque pixel.
     ///
     /// # Returns
-    /// The segment of each pixel, row by row, or `None` for a transparent pixel. The numbers run
-    /// from 0 without gaps.
+    /// The segment of each pixel, row by row, or `None` for a transparent pixel. The numbers can
+    /// have gaps.
     pub(crate) fn label(&self, image: &ImageBuf<AlphaColor<Color>>) -> Vec<Option<SegmentId>> {
         let size = image.size();
         let grid = size.fit(self.segments);
@@ -94,7 +94,7 @@ impl Slic {
             }
             labels = assigned;
         }
-        renumber(&labels, centers.len())
+        labels
     }
 }
 
@@ -179,17 +179,17 @@ fn add_center(
 /// * `size` - The size of the image.
 /// * `reach` - How far a center reaches along each side, in pixels.
 /// * `centers` - The centers of the segments.
-/// * `labels` - The center of each pixel so far, kept for a pixel that no center reaches.
+/// * `labels` - The segment of each pixel so far, kept for a pixel that no center reaches.
 ///
 /// # Returns
-/// The center of each pixel.
+/// The segment of each pixel, numbered by its center.
 fn assign(
     points: &[Point<5>],
     size: Size,
     reach: Vector<2>,
     centers: &[Center],
-    labels: &[Option<u32>],
-) -> Vec<Option<u32>> {
+    labels: &[Option<SegmentId>],
+) -> Vec<Option<SegmentId>> {
     let mut assigned = labels.to_vec();
     let mut distances = vec![None; points.len()];
     for (id, center) in (0..).zip(centers) {
@@ -202,7 +202,7 @@ fn assign(
                 .distance(points[index], DistanceMetric::SquaredEuclidean);
             if distances[index].is_none_or(|nearest| distance < nearest) {
                 distances[index] = Some(distance);
-                assigned[index] = Some(id);
+                assigned[index] = Some(SegmentId::new(id));
             }
         });
     }
@@ -214,16 +214,21 @@ fn assign(
 /// # Arguments
 /// * `points` - The point of each pixel, with positions scaled.
 /// * `size` - The size of the image.
-/// * `labels` - The center of each pixel.
+/// * `labels` - The segment of each pixel, numbered by its center.
 /// * `centers` - The centers to move.
-fn move_centers(points: &[Point<5>], size: Size, labels: &[Option<u32>], centers: &mut [Center]) {
+fn move_centers(
+    points: &[Point<5>],
+    size: Size,
+    labels: &[Option<SegmentId>],
+    centers: &mut [Center],
+) {
     let mut means = vec![(Centroid::default(), Centroid::default()); centers.len()];
     for (index, &label) in labels.iter().enumerate() {
         let Some(id) = label else {
             continue;
         };
         let point = points[index];
-        let (mean, coordinate_mean) = &mut means[id as usize];
+        let (mean, coordinate_mean) = &mut means[id.index()];
         mean.add(point);
         coordinate_mean.add(Point::of_vector(
             coordinates_of(index, size),
@@ -240,30 +245,6 @@ fn move_centers(points: &[Point<5>], size: Size, labels: &[Option<u32>], centers
             coordinates: coordinates.vector(),
         };
     }
-}
-
-/// Numbers the segments from 0 without gaps, in the order their first pixels appear.
-///
-/// # Arguments
-/// * `labels` - The center of each pixel.
-/// * `count` - The number of centers.
-///
-/// # Returns
-/// The segment of each pixel, row by row.
-fn renumber(labels: &[Option<u32>], count: usize) -> Vec<Option<SegmentId>> {
-    let mut ids = vec![None; count];
-    let mut next = 0;
-    labels
-        .iter()
-        .map(|&label| {
-            let center = label? as usize;
-            if ids[center].is_none() {
-                ids[center] = Some(SegmentId::new(next));
-                next += 1;
-            }
-            ids[center]
-        })
-        .collect()
 }
 
 /// Computes the size of a grid cell in pixels.
@@ -430,19 +411,6 @@ mod tests {
         let first = Some(SegmentId::new(0));
         let second = Some(SegmentId::new(1));
         assert_eq!(actual, [first, None, None, None, None, None, None, second]);
-    }
-
-    #[test]
-    fn test_renumber() {
-        // Arrange: center 1 has no pixels.
-        let labels = [Some(2), None, Some(0), Some(2)];
-
-        // Act
-        let actual = renumber(&labels, 3);
-
-        // Assert
-        let expected = [Some(0), None, Some(1), Some(0)].map(|id| id.map(SegmentId::new));
-        assert_eq!(actual, expected);
     }
 
     #[test]
