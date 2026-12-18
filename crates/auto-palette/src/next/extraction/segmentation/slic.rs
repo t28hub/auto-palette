@@ -1,4 +1,4 @@
-use std::{num::NonZeroU32, ops::Range};
+use std::num::NonZeroU32;
 
 use crate::next::{
     color::{AlphaColor, Color},
@@ -8,7 +8,7 @@ use crate::next::{
         segmentation::{
             SegmentId,
             compactness::{self, position_scale},
-            grid::grid_centers,
+            grid::Grid,
         },
     },
     image::{ImageBuf, Position, Size},
@@ -79,16 +79,15 @@ impl Slic {
     /// have gaps.
     pub(crate) fn label(&self, image: &ImageBuf<AlphaColor<Color>>) -> Vec<Option<SegmentId>> {
         let size = image.size();
-        let grid = size.fit(self.segments);
-        let scale = position_scale(self.compactness, size, grid.pixel_count());
+        let grid = Grid::fit(size, self.segments);
+        let scale = position_scale(self.compactness, size, grid.cell_count());
         let points = Point::of_pixels(image, scale);
-        let reach = cell_size(size, grid);
-        let mut centers = place_centers(&points, size, grid, reach);
+        let mut centers = place_centers(&points, grid);
 
-        let mut labels = assign(&points, size, reach, &centers, &vec![None; points.len()]);
+        let mut labels = assign(&points, grid, &centers, &vec![None; points.len()]);
         for _ in 1..self.max_iterations.get() {
             move_centers(&points, size, &labels, &mut centers);
-            let assigned = assign(&points, size, reach, &centers, &labels);
+            let assigned = assign(&points, grid, &centers, &labels);
             if assigned == labels {
                 break;
             }
@@ -108,7 +107,7 @@ impl Default for Slic {
     }
 }
 
-/// The center of a segment, which the pixels within its reach can join.
+/// The center of a segment, which the pixels in its window can join.
 #[derive(Debug, Clone, Copy)]
 struct Center {
     /// The mean color and scaled position of the pixels in the segment.
@@ -117,22 +116,22 @@ struct Center {
     coordinates: Vector<2>,
 }
 
-/// Places a center at each opaque grid center, then at each opaque pixel out of their reach.
+/// Places a center at each opaque grid center, then at each opaque pixel outside their windows.
 ///
 /// # Arguments
 /// * `points` - The point of each pixel, with positions scaled.
-/// * `size` - The size of the image.
-/// * `grid` - The number of columns and rows of the grid.
-/// * `reach` - How far a center reaches along each side, in pixels.
+/// * `grid` - The grid of cells over the image.
 ///
 /// # Returns
 /// The centers, those on the grid first.
-fn place_centers(points: &[Point<5>], size: Size, grid: Size, reach: Vector<2>) -> Vec<Center> {
+fn place_centers(points: &[Point<5>], grid: Grid) -> Vec<Center> {
     let mut centers = Vec::new();
     let mut reached = vec![false; points.len()];
-    let seeds = grid_centers(size, grid).filter(|&index| !points[index].is_weightless());
+    let seeds = grid
+        .centers()
+        .filter(|&index| !points[index].is_weightless());
     for index in seeds {
-        add_center(index, points, size, reach, &mut centers, &mut reached);
+        add_center(index, points, grid, &mut centers, &mut reached);
     }
 
     // Pixels whose nearby grid centers are transparent get centers of their own.
@@ -140,60 +139,57 @@ fn place_centers(points: &[Point<5>], size: Size, grid: Size, reach: Vector<2>) 
         if reached[index] || points[index].is_weightless() {
             continue;
         }
-        add_center(index, points, size, reach, &mut centers, &mut reached);
+        add_center(index, points, grid, &mut centers, &mut reached);
     }
     centers
 }
 
-/// Adds a center at a pixel and marks the pixels within its reach.
+/// Adds a center at a pixel and marks the pixels in its window.
 ///
 /// # Arguments
 /// * `index` - The index of the pixel, row by row.
 /// * `points` - The point of each pixel, with positions scaled.
-/// * `size` - The size of the image.
-/// * `reach` - How far a center reaches along each side, in pixels.
+/// * `grid` - The grid of cells over the image.
 /// * `centers` - The centers placed so far.
-/// * `reached` - Whether some center reaches each pixel.
+/// * `reached` - Whether each pixel is in the window of some center.
 fn add_center(
     index: usize,
     points: &[Point<5>],
-    size: Size,
-    reach: Vector<2>,
+    grid: Grid,
     centers: &mut Vec<Center>,
     reached: &mut [bool],
 ) {
     let center = Center {
         point: points[index],
-        coordinates: coordinates_of(index, size),
+        coordinates: coordinates_of(index, grid.size()),
     };
-    for pixel in pixels_in_reach(center.coordinates, reach, size) {
+    for pixel in grid.window(center.coordinates) {
         reached[pixel] = true;
     }
     centers.push(center);
 }
 
-/// Assigns each opaque pixel within reach of a center to the closest such center.
+/// Assigns each opaque pixel in the window of a center to the closest such center.
 ///
 /// # Arguments
 /// * `points` - The point of each pixel, with positions scaled.
-/// * `size` - The size of the image.
-/// * `reach` - How far a center reaches along each side, in pixels.
+/// * `grid` - The grid of cells over the image.
 /// * `centers` - The centers of the segments.
-/// * `labels` - The segment of each pixel so far, kept for a pixel that no center reaches.
+/// * `labels` - The segment of each pixel so far, kept for a pixel in no window.
 ///
 /// # Returns
 /// The segment of each pixel, numbered by its center.
 fn assign(
     points: &[Point<5>],
-    size: Size,
-    reach: Vector<2>,
+    grid: Grid,
     centers: &[Center],
     labels: &[Option<SegmentId>],
 ) -> Vec<Option<SegmentId>> {
     let mut assigned = labels.to_vec();
     let mut distances = vec![None; points.len()];
     for (id, center) in (0..).zip(centers) {
-        let opaque = pixels_in_reach(center.coordinates, reach, size)
+        let opaque = grid
+            .window(center.coordinates)
             .filter(|&index| !points[index].is_weightless());
         // `for_each` runs faster than `for` over nested ranges.
         opaque.for_each(|index| {
@@ -247,20 +243,6 @@ fn move_centers(
     }
 }
 
-/// Computes the size of a grid cell in pixels.
-///
-/// # Arguments
-/// * `size` - The size of the image.
-/// * `grid` - The number of columns and rows of the grid.
-///
-/// # Returns
-/// The width and height of each cell, which can be fractional.
-fn cell_size(size: Size, grid: Size) -> Vector<2> {
-    let width = f64::from(size.width) / f64::from(grid.width);
-    let height = f64::from(size.height) / f64::from(grid.height);
-    Vector([width, height])
-}
-
 /// Converts the index of a pixel to its x and y.
 ///
 /// # Arguments
@@ -272,46 +254,6 @@ fn cell_size(size: Size, grid: Size) -> Vector<2> {
 fn coordinates_of(index: usize, size: Size) -> Vector<2> {
     let Position { x, y } = size.position_of(index);
     Vector([f64::from(x), f64::from(y)])
-}
-
-/// Returns the pixels within reach of some coordinates.
-///
-/// # Arguments
-/// * `coordinates` - The x and y at the middle of the reach, in pixels.
-/// * `reach` - How far the reach extends along each side, in pixels.
-/// * `size` - The size of the image.
-///
-/// # Returns
-/// The indices of the pixels inside the image, row by row.
-fn pixels_in_reach(
-    coordinates: Vector<2>,
-    reach: Vector<2>,
-    size: Size,
-) -> impl Iterator<Item = usize> {
-    let [x, y] = coordinates.0;
-    let [across, down] = reach.0;
-    let columns = span(x, across, size.width);
-    let rows = span(y, down, size.height);
-    let width = size.width as usize;
-    rows.flat_map(move |row| {
-        let start = row as usize * width;
-        columns.clone().map(move |column| start + column as usize)
-    })
-}
-
-/// Computes the pixels within reach of a coordinate along one side.
-///
-/// # Arguments
-/// * `center` - The coordinate at the middle of the reach, in pixels.
-/// * `reach` - How far the reach extends to each side, in pixels.
-/// * `pixels` - The number of pixels along the side.
-///
-/// # Returns
-/// The pixels from `center - reach` to `center + reach`, inside the side.
-fn span(center: f64, reach: f64, pixels: u32) -> Range<u32> {
-    let start = (center - reach).ceil().max(0.0) as u32;
-    let end = ((center + reach).floor() as u32 + 1).min(pixels);
-    start..end
 }
 
 #[cfg(test)]
@@ -400,7 +342,7 @@ mod tests {
     }
 
     #[test]
-    fn test_label_pixels_out_of_reach() {
+    fn test_label_pixels_outside_windows() {
         // Arrange: the grid centers 2 and 6 are transparent, and the ends are over a cell apart.
         let image = image(&[[Some(BLACK), None, None, None, None, None, None, Some(BLACK)]]);
 
@@ -411,42 +353,5 @@ mod tests {
         let first = Some(SegmentId::new(0));
         let second = Some(SegmentId::new(1));
         assert_eq!(actual, [first, None, None, None, None, None, None, second]);
-    }
-
-    #[test]
-    fn test_cell_size() {
-        // Act
-        let actual = cell_size(Size::new(5, 3), Size::new(2, 1));
-
-        // Assert
-        assert_eq!(actual, Vector([2.5, 3.0]));
-    }
-
-    #[test]
-    fn test_pixels_in_reach() {
-        // Act
-        let actual: Vec<usize> =
-            pixels_in_reach(Vector([0.0, 0.0]), Vector([1.0, 1.0]), Size::new(3, 3)).collect();
-
-        // Assert
-        assert_eq!(actual, vec![0, 1, 3, 4]);
-    }
-
-    #[rstest]
-    #[case::inside(5.0, 2.0, 10, 3..8)]
-    #[case::before_start(1.0, 2.0, 4, 0..4)]
-    #[case::after_end(3.0, 2.0, 4, 1..4)]
-    #[case::fractional(2.5, 1.5, 10, 1..5)]
-    fn test_span(
-        #[case] center: f64,
-        #[case] reach: f64,
-        #[case] pixels: u32,
-        #[case] expected: Range<u32>,
-    ) {
-        // Act
-        let actual = span(center, reach, pixels);
-
-        // Assert
-        assert_eq!(actual, expected);
     }
 }

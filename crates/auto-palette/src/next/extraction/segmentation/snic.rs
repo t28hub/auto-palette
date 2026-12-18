@@ -8,7 +8,7 @@ use crate::next::{
         segmentation::{
             SegmentId,
             compactness::{self, position_scale},
-            grid::grid_centers,
+            grid::Grid,
         },
     },
     image::{ImageBuf, Position, Size},
@@ -69,12 +69,14 @@ impl Snic {
     /// from 0 without gaps.
     pub(crate) fn label(&self, image: &ImageBuf<AlphaColor<Color>>) -> Vec<Option<SegmentId>> {
         let size = image.size();
-        let grid = size.fit(self.segments);
-        let scale = position_scale(self.compactness, size, grid.pixel_count());
+        let grid = Grid::fit(size, self.segments);
+        let scale = position_scale(self.compactness, size, grid.cell_count());
         let points = Point::of_pixels(image, scale);
         let mut labels = vec![None; points.len()];
         let mut centroids = Vec::new();
-        let seeds = grid_centers(size, grid).filter(|&index| !points[index].is_weightless());
+        let seeds = grid
+            .centers()
+            .filter(|&index| !points[index].is_weightless());
         grow_segments(&points, size, seeds, &mut centroids, &mut labels);
 
         // Pixels cut off from every seed by transparent pixels start segments of their own.
