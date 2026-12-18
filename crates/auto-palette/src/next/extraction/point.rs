@@ -44,7 +44,7 @@ impl<const N: usize> Point<N> {
     ///
     /// # Returns
     /// The distance between the two points.
-    #[inline]
+    #[inline(always)]
     pub(crate) fn distance(self, other: Self, metric: DistanceMetric) -> f64 {
         self.vector.distance(other.vector, metric)
     }
