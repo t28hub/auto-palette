@@ -80,14 +80,14 @@ impl Slic {
         let points = Point::of_pixels(image, scale);
         let mut centers = place_centers(&points, grid);
 
-        let mut labels = assign(&points, grid, &centers, &vec![None; points.len()]);
+        let mut labels = vec![None; points.len()];
+        assign(&points, grid, &centers, &mut labels);
         for _ in 1..self.max_iterations.get() {
             move_centers(&points, size, &labels, &mut centers);
-            let assigned = assign(&points, grid, &centers, &labels);
-            if assigned == labels {
+            let changed = assign(&points, grid, &centers, &mut labels);
+            if !changed {
                 break;
             }
-            labels = assigned;
         }
         labels
     }
@@ -171,18 +171,17 @@ fn add_center(
 /// * `points` - The point of each pixel, with colors and positions scaled.
 /// * `grid` - The grid of cells over the image.
 /// * `centers` - The centers of the segments.
-/// * `labels` - The segment of each pixel so far, kept for a pixel in no window.
+/// * `labels` - The segment of each pixel, numbered by its center, kept for a pixel in no window.
 ///
 /// # Returns
-/// The segment of each pixel, numbered by its center.
+/// `true` if any label changed.
 fn assign(
     points: &[Point<5>],
     grid: Grid,
     centers: &[Center],
-    labels: &[Option<SegmentId>],
-) -> Vec<Option<SegmentId>> {
-    let mut assigned = labels.to_vec();
-    let mut distances = vec![None; points.len()];
+    labels: &mut [Option<SegmentId>],
+) -> bool {
+    let mut nearest_centers = vec![None; points.len()];
     for (id, center) in (0..).zip(centers) {
         let opaque = grid
             .window(center.coordinates)
@@ -192,13 +191,24 @@ fn assign(
             let distance = center
                 .point
                 .distance(points[index], DistanceMetric::SquaredEuclidean);
-            if distances[index].is_none_or(|nearest| distance < nearest) {
-                distances[index] = Some(distance);
-                assigned[index] = Some(SegmentId::new(id));
+            if nearest_centers[index].is_none_or(|(shortest, _)| distance < shortest) {
+                nearest_centers[index] = Some((distance, SegmentId::new(id)));
             }
         });
     }
-    assigned
+
+    // Writes after all windows, so a pixel that ends on its old center is no change.
+    let mut changed = false;
+    for (label, nearest) in labels.iter_mut().zip(nearest_centers) {
+        let Some((_, id)) = nearest else {
+            continue;
+        };
+        if *label != Some(id) {
+            *label = Some(id);
+            changed = true;
+        }
+    }
+    changed
 }
 
 /// Moves each center to the mean of its pixels, leaving a center without pixels in place.
