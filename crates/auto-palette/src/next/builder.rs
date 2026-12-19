@@ -1,11 +1,11 @@
 use std::num::NonZeroU32;
 
-use super::Palette;
 use crate::next::{
     Error,
     ImageRef,
     extraction::{Extractor, Preprocessor},
     image::Scaling,
+    palette::Palette,
 };
 
 /// The options for extracting a [`Palette`].

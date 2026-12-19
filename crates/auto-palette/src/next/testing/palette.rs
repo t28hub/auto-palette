@@ -1,4 +1,4 @@
-use crate::next::{color::Color, image::Position, math::Vector, palette::Swatch};
+use crate::next::{color::Color, image::Position, math::Vector, swatch::Swatch};
 
 /// Creates points on a line.
 ///

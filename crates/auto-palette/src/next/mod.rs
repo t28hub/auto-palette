@@ -2,16 +2,23 @@
 //!
 //! Unstable: not covered by semver, and may change or be removed in any release.
 
+mod builder;
 mod color;
 mod error;
 mod extraction;
 mod image;
 mod math;
 mod palette;
+mod query;
+mod selection;
+mod swatch;
 #[cfg(test)]
 mod testing;
 
+pub use builder::PaletteBuilder;
 pub use color::{Color, Oklab, Oklch, Rgb};
 pub use error::{Error, ErrorKind};
 pub use image::{ImageRef, PixelFormat, Position};
-pub use palette::{Palette, PaletteBuilder, Swatch, SwatchQuery};
+pub use palette::Palette;
+pub use query::SwatchQuery;
+pub use swatch::Swatch;
