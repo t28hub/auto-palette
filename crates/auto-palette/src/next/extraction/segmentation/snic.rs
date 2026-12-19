@@ -5,11 +5,7 @@ use crate::next::{
     extraction::{
         centroid::Centroid,
         point::Point,
-        segmentation::{
-            SegmentId,
-            compactness::{self, position_scale},
-            grid::grid_centers,
-        },
+        segmentation::{SegmentId, compactness, grid::grid_centers},
     },
     image::{ImageBuf, Position, Size},
     math::DistanceMetric,
@@ -70,7 +66,7 @@ impl Snic {
     pub(crate) fn label(&self, image: &ImageBuf<AlphaColor<Color>>) -> Vec<Option<SegmentId>> {
         let size = image.size();
         let grid = size.fit(self.segments);
-        let scale = position_scale(self.compactness, size, grid.pixel_count());
+        let scale = compactness::scale(self.compactness, size, grid.pixel_count());
         let points = Point::of_pixels(image, scale);
         let mut labels = vec![None; points.len()];
         let mut centroids = Vec::new();
@@ -100,7 +96,7 @@ impl Default for Snic {
 /// Grows a segment from each seed, adding the closest waiting pixel until none is waiting.
 ///
 /// # Arguments
-/// * `points` - The point of each pixel, with positions scaled.
+/// * `points` - The point of each pixel, with colors and positions scaled.
 /// * `size` - The size of the image.
 /// * `seeds` - The index of the seed of each new segment, row by row.
 /// * `centroids` - The centroid of each segment.
@@ -132,7 +128,7 @@ fn grow_segments(
 /// # Arguments
 /// * `index` - The index of the pixel, row by row.
 /// * `segment` - The segment to add the pixel to.
-/// * `points` - The point of each pixel, with positions scaled.
+/// * `points` - The point of each pixel, with colors and positions scaled.
 /// * `size` - The size of the image.
 /// * `queue` - The pixels waiting to join a segment.
 /// * `centroids` - The centroid of each segment.
@@ -316,6 +312,24 @@ mod tests {
             (actual[1], actual[3]),
             (Some(SegmentId::new(0)), Some(SegmentId::new(1)))
         );
+    }
+
+    #[test]
+    fn test_label_splits_by_position_with_largest_compactness() {
+        // Arrange: one color, so only positions tell the pixels apart.
+        let image = image(&[[Some(BLACK); 6]]);
+        let snic = Snic {
+            compactness: f64::MAX,
+            ..snic(2)
+        };
+
+        // Act
+        let actual = snic.label(&image);
+
+        // Assert
+        let (left, right) = (actual[0], actual[5]);
+        assert_ne!(left, right);
+        assert_eq!(actual, [left, left, left, right, right, right]);
     }
 
     #[test]

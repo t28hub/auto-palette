@@ -46,6 +46,21 @@ impl KMeans {
         self.count
     }
 
+    /// Scales the tolerance of Lloyd's algorithm for points scaled by `factor`.
+    ///
+    /// # Arguments
+    /// * `factor` - The factor for the points, finite and not negative.
+    ///
+    /// # Returns
+    /// K-means with the same options, and the tolerance times `factor` squared.
+    #[inline]
+    pub(crate) fn scale_tolerance(self, factor: f64) -> Self {
+        Self {
+            lloyd: self.lloyd.scale_tolerance(factor),
+            ..self
+        }
+    }
+
     /// Clusters points.
     ///
     /// # Arguments
