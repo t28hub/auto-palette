@@ -47,6 +47,22 @@ impl Lloyd {
         })
     }
 
+    /// Scales the tolerance for points scaled by `factor`.
+    ///
+    /// # Arguments
+    /// * `factor` - The factor for the points, finite and not negative.
+    ///
+    /// # Returns
+    /// Lloyd's algorithm with the same `max_iterations`, and the tolerance times `factor` squared.
+    #[inline]
+    pub(crate) fn scale_tolerance(self, factor: f64) -> Self {
+        Self {
+            // Multiplies twice, as `factor * factor` alone can underflow.
+            tolerance: self.tolerance * factor * factor,
+            ..self
+        }
+    }
+
     /// Moves each center to the mean of its points until the centers settle.
     ///
     /// # Arguments
@@ -156,6 +172,23 @@ mod tests {
 
         // Assert
         assert!(actual.is_none());
+    }
+
+    #[rstest]
+    #[case::half(0.5, 0.5, 0.125)]
+    #[case::tiny(2f64.powi(1000), 2f64.powi(-540), 2f64.powi(-80))]
+    fn test_scale_tolerance(#[case] tolerance: f64, #[case] factor: f64, #[case] expected: f64) {
+        // Arrange
+        let lloyd = Lloyd::new(Lloyd::DEFAULT_MAX_ITERATIONS, tolerance).unwrap();
+
+        // Act
+        let actual = lloyd.scale_tolerance(factor);
+
+        // Assert
+        assert_eq!(
+            (actual.max_iterations, actual.tolerance),
+            (Lloyd::DEFAULT_MAX_ITERATIONS, expected)
+        );
     }
 
     #[test]

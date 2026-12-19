@@ -5,11 +5,7 @@ use crate::next::{
     extraction::{
         centroid::Centroid,
         point::Point,
-        segmentation::{
-            SegmentId,
-            compactness::{self, position_scale},
-            grid::Grid,
-        },
+        segmentation::{SegmentId, compactness, grid::Grid},
     },
     image::{ImageBuf, Position, Size},
     math::{DistanceMetric, Vector},
@@ -80,7 +76,7 @@ impl Slic {
     pub(crate) fn label(&self, image: &ImageBuf<AlphaColor<Color>>) -> Vec<Option<SegmentId>> {
         let size = image.size();
         let grid = Grid::fit(size, self.segments);
-        let scale = position_scale(self.compactness, size, grid.cell_count());
+        let scale = compactness::scale(self.compactness, size, grid.cell_count());
         let points = Point::of_pixels(image, scale);
         let mut centers = place_centers(&points, grid);
 
@@ -110,7 +106,7 @@ impl Default for Slic {
 /// The center of a segment, which the pixels in its window can join.
 #[derive(Debug, Clone, Copy)]
 struct Center {
-    /// The mean color and scaled position of the pixels in the segment.
+    /// The mean point of the pixels in the segment, with colors and positions scaled.
     point: Point<5>,
     /// The mean x and y of the pixels in the segment, in pixels.
     coordinates: Vector<2>,
@@ -119,7 +115,7 @@ struct Center {
 /// Places a center at each opaque grid center, then at each opaque pixel outside their windows.
 ///
 /// # Arguments
-/// * `points` - The point of each pixel, with positions scaled.
+/// * `points` - The point of each pixel, with colors and positions scaled.
 /// * `grid` - The grid of cells over the image.
 ///
 /// # Returns
@@ -148,7 +144,7 @@ fn place_centers(points: &[Point<5>], grid: Grid) -> Vec<Center> {
 ///
 /// # Arguments
 /// * `index` - The index of the pixel, row by row.
-/// * `points` - The point of each pixel, with positions scaled.
+/// * `points` - The point of each pixel, with colors and positions scaled.
 /// * `grid` - The grid of cells over the image.
 /// * `centers` - The centers placed so far.
 /// * `reached` - Whether each pixel is in the window of some center.
@@ -172,7 +168,7 @@ fn add_center(
 /// Assigns each opaque pixel in the window of a center to the closest such center.
 ///
 /// # Arguments
-/// * `points` - The point of each pixel, with positions scaled.
+/// * `points` - The point of each pixel, with colors and positions scaled.
 /// * `grid` - The grid of cells over the image.
 /// * `centers` - The centers of the segments.
 /// * `labels` - The segment of each pixel so far, kept for a pixel in no window.
@@ -208,7 +204,7 @@ fn assign(
 /// Moves each center to the mean of its pixels, leaving a center without pixels in place.
 ///
 /// # Arguments
-/// * `points` - The point of each pixel, with positions scaled.
+/// * `points` - The point of each pixel, with colors and positions scaled.
 /// * `size` - The size of the image.
 /// * `labels` - The segment of each pixel, numbered by its center.
 /// * `centers` - The centers to move.
@@ -292,19 +288,13 @@ mod tests {
         assert!(actual.is_none());
     }
 
-    #[rstest]
-    #[case::default_compactness(Slic::DEFAULT_COMPACTNESS)]
-    #[case::huge_compactness(f64::MAX)]
-    fn test_label_every_opaque_pixel(#[case] compactness: f64) {
+    #[test]
+    fn test_label_every_opaque_pixel() {
         // Arrange
         let image = image(&[[Some(BLACK), Some(WHITE), Some(BLACK)]; 3]);
-        let slic = Slic {
-            compactness,
-            ..slic(2)
-        };
 
         // Act
-        let actual = slic.label(&image);
+        let actual = slic(2).label(&image);
 
         // Assert
         assert!(actual.iter().all(Option::is_some));
@@ -338,6 +328,23 @@ mod tests {
 
         // Assert
         let expected = [0, 0, 1, 1, 0, 0, 1, 1].map(|id| Some(SegmentId::new(id)));
+        assert_eq!(actual, expected);
+    }
+
+    #[test]
+    fn test_label_splits_by_position_with_largest_compactness() {
+        // Arrange: one color, so only positions tell the pixels apart.
+        let image = image(&[[Some(BLACK); 6]]);
+        let slic = Slic {
+            compactness: f64::MAX,
+            ..slic(2)
+        };
+
+        // Act
+        let actual = slic.label(&image);
+
+        // Assert
+        let expected = [0, 0, 0, 1, 1, 1].map(|id| Some(SegmentId::new(id)));
         assert_eq!(actual, expected);
     }
 

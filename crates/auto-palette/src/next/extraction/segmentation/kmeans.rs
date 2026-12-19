@@ -5,10 +5,7 @@ use crate::next::{
     extraction::{
         clustering::{self, Initialization, Lloyd},
         point::Point,
-        segmentation::{
-            SegmentId,
-            compactness::{self, position_scale},
-        },
+        segmentation::{SegmentId, compactness},
     },
     image::ImageBuf,
 };
@@ -64,10 +61,12 @@ impl KMeans {
     /// from 0 without gaps.
     pub(crate) fn label(&self, image: &ImageBuf<AlphaColor<Color>>) -> Vec<Option<SegmentId>> {
         let count = self.kmeans.count().get() as usize;
-        let scale = position_scale(self.compactness, image.size(), count);
+        let scale = compactness::scale(self.compactness, image.size(), count);
         let points = Point::of_pixels(image, scale);
+        // Shrinks the tolerance with the colors, so that it stays in color units.
+        let kmeans = self.kmeans.scale_tolerance(scale.color);
         let mut labels = vec![None; points.len()];
-        for (id, cluster) in (0..).zip(self.kmeans.cluster(&points)) {
+        for (id, cluster) in (0..).zip(kmeans.cluster(&points)) {
             for &member in cluster.members() {
                 labels[member] = Some(SegmentId::new(id));
             }
@@ -171,6 +170,44 @@ mod tests {
 
         // Assert
         assert_eq!(actual[0], actual[1]);
+    }
+
+    #[test]
+    fn test_label_splits_by_position_with_largest_compactness() {
+        // Arrange: one color, so only positions tell the pixels apart.
+        let image = image(&[[Some(BLACK); 6]]);
+        let kmeans = KMeans {
+            compactness: f64::MAX,
+            ..kmeans(2, Initialization::default())
+        };
+
+        // Act
+        let actual = kmeans.label(&image);
+
+        // Assert
+        let (left, right) = (actual[0], actual[5]);
+        assert_ne!(left, right);
+        assert_eq!(actual, [left, left, left, right, right, right]);
+    }
+
+    #[test]
+    fn test_label_measures_tolerance_in_color_units() {
+        // Arrange: one color in a long row, where stopping early leaves column 6 on the left.
+        let columns = [0, 1, 6, 7, 8, 9, 14];
+        let mut row = [None; 512];
+        for column in columns {
+            row[column] = Some(BLACK);
+        }
+        let image = image(&[row]);
+
+        // Act
+        let labels = kmeans(2, Initialization::default()).label(&image);
+
+        // Assert
+        let actual = columns.map(|column| labels[column]);
+        let (left, right) = (actual[0], actual[6]);
+        assert_ne!(left, right);
+        assert_eq!(actual, [left, left, right, right, right, right, right]);
     }
 
     #[test]
