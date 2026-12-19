@@ -115,7 +115,7 @@ fn cell_center(index: u32, cells: u32, pixels: u32) -> u32 {
 /// The pixels from `center - radius` to `center + radius`, inside the side.
 fn span(center: f64, radius: f64, pixels: u32) -> Range<u32> {
     let start = (center - radius).ceil().max(0.0) as u32;
-    let end = ((center + radius).floor() as u32 + 1).min(pixels);
+    let end = ((center + radius).floor() + 1.0).min(f64::from(pixels)) as u32;
     start..end
 }
 
@@ -217,6 +217,7 @@ mod tests {
     #[case::before_start(1.0, 2.0, 4, 0..4)]
     #[case::after_end(3.0, 2.0, 4, 1..4)]
     #[case::fractional(2.5, 1.5, 10, 1..5)]
+    #[case::largest_side(f64::from(u32::MAX - 1), 2.0, u32::MAX, (u32::MAX - 3)..u32::MAX)]
     fn test_span(
         #[case] center: f64,
         #[case] radius: f64,
