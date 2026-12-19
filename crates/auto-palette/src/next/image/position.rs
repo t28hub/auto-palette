@@ -115,7 +115,7 @@ impl NormalizedPosition {
     ///
     /// # Returns
     /// The distance between the two positions.
-    #[inline]
+    #[inline(always)]
     pub(crate) fn distance(self, other: Self, metric: DistanceMetric) -> f64 {
         Vector([self.x, self.y]).distance(Vector([other.x, other.y]), metric)
     }

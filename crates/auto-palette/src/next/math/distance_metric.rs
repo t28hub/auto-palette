@@ -18,7 +18,7 @@ impl DistanceMetric {
     ///
     /// # Returns
     /// The distance between `a` and `b`.
-    #[inline]
+    #[inline(always)]
     pub(super) fn distance<const N: usize>(self, a: Vector<N>, b: Vector<N>) -> f64 {
         let mut sum = 0.0;
         for i in 0..N {

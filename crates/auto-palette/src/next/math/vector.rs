@@ -15,7 +15,7 @@ impl<const N: usize> Vector<N> {
     ///
     /// # Returns
     /// The distance between the two vectors.
-    #[inline]
+    #[inline(always)]
     pub(crate) fn distance(self, other: Self, metric: DistanceMetric) -> f64 {
         metric.distance(self, other)
     }

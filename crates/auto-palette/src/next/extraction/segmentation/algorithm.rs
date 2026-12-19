@@ -1,4 +1,4 @@
-use super::{kmeans::KMeans, snic::Snic};
+use super::{kmeans::KMeans, slic::Slic, snic::Snic};
 use crate::next::{
     color::{AlphaColor, Color},
     image::ImageBuf,
@@ -45,6 +45,15 @@ pub(crate) enum SegmentationAlgorithm {
         )
     )]
     KMeans(KMeans),
+    /// SLIC ([`Slic`]).
+    #[cfg_attr(
+        not(test),
+        expect(
+            dead_code,
+            reason = "selected by the builder, which is not implemented yet"
+        )
+    )]
+    Slic(Slic),
 }
 
 impl Default for SegmentationAlgorithm {
@@ -67,6 +76,7 @@ impl SegmentationAlgorithm {
         match self {
             Self::Snic(snic) => snic.label(image),
             Self::KMeans(kmeans) => kmeans.label(image),
+            Self::Slic(slic) => slic.label(image),
         }
     }
 }
@@ -100,6 +110,10 @@ mod tests {
     #[case::kmeans(
         SegmentationAlgorithm::KMeans(KMeans::default()),
         KMeans::default().label(&image_with_transparent_pixel())
+    )]
+    #[case::slic(
+        SegmentationAlgorithm::Slic(Slic::default()),
+        Slic::default().label(&image_with_transparent_pixel())
     )]
     fn test_label(
         #[case] segmentation: SegmentationAlgorithm,
