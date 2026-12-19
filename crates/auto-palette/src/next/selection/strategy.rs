@@ -1,5 +1,5 @@
 use super::{objective::Objective, problem::SelectionProblem};
-use crate::next::palette::Swatch;
+use crate::next::swatch::Swatch;
 
 /// A way to pick the swatches that best stand for an image.
 #[derive(Debug, Clone, Copy)]
@@ -170,7 +170,7 @@ mod tests {
     use crate::{
         assert_approx_eq,
         next::{
-            palette::selection::objective::LinHanrahan,
+            selection::objective::LinHanrahan,
             testing::{
                 color::{BLACK, WHITE, color, gray},
                 palette::{points_on_line, swatch},

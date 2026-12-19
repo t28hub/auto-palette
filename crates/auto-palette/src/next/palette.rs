@@ -1,11 +1,12 @@
-mod builder;
-mod query;
-mod selection;
-mod swatch;
-
-use self::selection::{SelectionProblem, Strategy};
-pub use self::{builder::PaletteBuilder, query::SwatchQuery, swatch::Swatch};
-use crate::next::{Error, ImageRef, extraction::Group};
+use crate::next::{
+    Error,
+    ImageRef,
+    builder::PaletteBuilder,
+    extraction::Group,
+    query::SwatchQuery,
+    selection::{SelectionProblem, Strategy},
+    swatch::Swatch,
+};
 
 /// The colors of an image, each with where it is and how much of the image it covers.
 ///
