@@ -16,7 +16,7 @@ mod swatch;
 mod testing;
 
 pub use builder::PaletteBuilder;
-pub use color::{Color, Oklab, Oklch, Rgb};
+pub use color::{Color, Okhsv, Oklab, Oklch, Rgb};
 pub use error::{Error, ErrorKind};
 pub use image::{ImageRef, PixelFormat, Position};
 pub use palette::Palette;
