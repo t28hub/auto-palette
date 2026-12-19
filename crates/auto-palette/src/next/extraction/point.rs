@@ -106,6 +106,20 @@ impl Point<5> {
             .collect()
     }
 
+    /// Copies the point with the color of another point.
+    ///
+    /// # Arguments
+    /// * `other` - The point to take the color from.
+    ///
+    /// # Returns
+    /// The point with the L, a, and b of `other`, and its own position and weight.
+    #[inline]
+    pub(crate) fn with_color_of(self, other: Self) -> Self {
+        let [l, a, b, _, _] = other.vector.0;
+        let [_, _, _, x, y] = self.vector.0;
+        Self::of_vector(Vector([l, a, b, x, y]), self.weight)
+    }
+
     /// Scales the color and the position of the point.
     ///
     /// # Arguments
@@ -269,6 +283,20 @@ mod tests {
 
         // Assert: 1.0 in color plus 0.25 in position.
         assert_approx_eq!(actual, 1.25);
+    }
+
+    #[test]
+    fn test_with_color_of() {
+        // Arrange
+        let point = point([0.5, 0.1, -0.1, 0.3, 0.4], 0.0);
+        let other = point_from_color(color(0.8, -0.2, 0.2));
+
+        // Act
+        let actual = point.with_color_of(other);
+
+        // Assert
+        assert_eq!(actual.vector(), Vector([0.8, -0.2, 0.2, 0.3, 0.4]));
+        assert_eq!(actual.weight(), 0.0);
     }
 
     #[test]

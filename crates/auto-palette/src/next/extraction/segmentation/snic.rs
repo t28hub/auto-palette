@@ -62,25 +62,20 @@ impl Snic {
     ///
     /// # Returns
     /// The segment of each pixel, row by row, or `None` for a transparent pixel. The numbers run
-    /// from 0 without gaps.
+    /// from 0 without gaps, one for each grid cell with an opaque pixel.
     pub(crate) fn label(&self, image: &ImageBuf<AlphaColor<Color>>) -> Vec<Option<SegmentId>> {
         let size = image.size();
         let grid = Grid::fit(size, self.segments);
         let scale = compactness::scale(self.compactness, size, grid.cell_count());
         let points = Point::of_pixels(image, scale);
-        let mut labels = vec![None; points.len()];
-        let mut centroids = Vec::new();
-        let seeds = grid
-            .centers()
-            .filter(|&index| !points[index].is_weightless());
-        grow_segments(&points, size, seeds, &mut centroids, &mut labels);
+        let seeds = grid.find_nearest_to_centers(|index| !points[index].is_weightless());
+        let mut labels = grow_segments(&points, size, &seeds);
 
-        // Pixels cut off from every seed by transparent pixels start segments of their own.
-        for index in 0..points.len() {
-            if labels[index].is_some() || points[index].is_weightless() {
-                continue;
+        // Transparent pixels carry segments across but belong to none.
+        for (label, point) in labels.iter_mut().zip(&points) {
+            if point.is_weightless() {
+                *label = None;
             }
-            grow_segments(&points, size, [index], &mut centroids, &mut labels);
         }
         labels
     }
@@ -100,29 +95,42 @@ impl Default for Snic {
 /// # Arguments
 /// * `points` - The point of each pixel, with colors and positions scaled.
 /// * `size` - The size of the image.
-/// * `seeds` - The index of the seed of each new segment, row by row.
-/// * `centroids` - The centroid of each segment.
-/// * `labels` - The segment of each pixel, or `None` if it has not joined one yet.
-fn grow_segments(
-    points: &[Point<5>],
-    size: Size,
-    seeds: impl IntoIterator<Item = usize>,
-    centroids: &mut Vec<Centroid<5>>,
-    labels: &mut [Option<SegmentId>],
-) {
+/// * `seeds` - The index of the opaque seed of each segment, row by row.
+///
+/// # Returns
+/// The segment of each pixel, row by row, or `None` everywhere if `seeds` is empty.
+fn grow_segments(points: &[Point<5>], size: Size, seeds: &[usize]) -> Vec<Option<SegmentId>> {
+    let mut labels = vec![None; points.len()];
+    let mut centroids = vec![Centroid::default(); seeds.len()];
     let mut queue = BinaryHeap::new();
-    for index in seeds {
-        let segment = centroids.len() as u32;
-        centroids.push(Centroid::default());
-        add_pixel(index, segment, points, size, &mut queue, centroids, labels);
+    for (segment, &index) in (0..).zip(seeds) {
+        add_pixel(
+            index,
+            segment,
+            points,
+            size,
+            &mut queue,
+            &mut centroids,
+            &mut labels,
+        );
     }
+
     while let Some(Candidate { index, segment, .. }) = queue.pop() {
         let index = index as usize;
         if labels[index].is_some() {
             continue;
         }
-        add_pixel(index, segment, points, size, &mut queue, centroids, labels);
+        add_pixel(
+            index,
+            segment,
+            points,
+            size,
+            &mut queue,
+            &mut centroids,
+            &mut labels,
+        );
     }
+    labels
 }
 
 /// Adds a pixel to a segment, queuing its neighbors that have not joined one.
@@ -149,11 +157,15 @@ fn add_pixel(
     centroid.add(points[index]);
     let center = centroid
         .point()
-        .expect("a segment grows only from opaque pixels");
+        .expect("a segment grows from an opaque seed");
     for neighbor in neighbors(index, size) {
-        let point = points[neighbor];
-        if labels[neighbor].is_some() || point.is_weightless() {
+        if labels[neighbor].is_some() {
             continue;
+        }
+        let mut point = points[neighbor];
+        // A transparent pixel has no color, so it takes the segment's and only position counts.
+        if point.is_weightless() {
+            point = point.with_color_of(center);
         }
         let distance = center.distance(point, DistanceMetric::SquaredEuclidean);
         queue.push(Candidate {
@@ -224,11 +236,13 @@ impl Eq for Candidate {}
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
     use rstest::rstest;
 
     use super::*;
     use crate::next::testing::{
-        color::{BLACK, WHITE},
+        color::{BLACK, WHITE, gray},
         extraction::image,
     };
 
@@ -335,9 +349,8 @@ mod tests {
     }
 
     #[test]
-    fn test_label_isolated_pixels() {
-        // Arrange: the only seed is the transparent pixel in the middle, and transparent pixels
-        // cut the corners off from each other.
+    fn test_label_reaches_pixels_across_transparent_pixels() {
+        // Arrange
         let image = image(&[
             [Some(BLACK), None, Some(BLACK)],
             [None, None, None],
@@ -347,9 +360,52 @@ mod tests {
         // Act
         let actual = snic(1).label(&image);
 
-        // Assert: each corner starts a segment of its own.
-        let corners = [actual[0], actual[2], actual[6], actual[8]];
-        assert_eq!(corners, [0, 1, 2, 3].map(|id| Some(SegmentId::new(id))));
+        // Assert
+        let corner = Some(SegmentId::new(0));
+        assert_eq!(
+            actual,
+            [corner, None, corner, None, None, None, corner, None, corner]
+        );
+    }
+
+    #[test]
+    fn test_label_makes_one_segment_per_cell() {
+        // Arrange
+        let image = image(&[
+            [Some(BLACK), None, Some(BLACK), None],
+            [None, Some(BLACK), None, Some(BLACK)],
+            [Some(BLACK), None, Some(BLACK), None],
+            [None, Some(BLACK), None, Some(BLACK)],
+        ]);
+
+        // Act
+        let actual = snic(4).label(&image);
+
+        // Assert
+        let segments: BTreeSet<usize> = actual.iter().flatten().map(|id| id.index()).collect();
+        assert_eq!(segments, BTreeSet::from([0, 1, 2, 3]));
+    }
+
+    #[test]
+    fn test_label_ignores_colors_of_transparent_pixels() {
+        // Arrange
+        // Gray is as far from both seeds but closer to white, and transparent pixels hold black.
+        let image = image(&[[
+            Some(BLACK),
+            None,
+            None,
+            Some(gray(0.6)),
+            None,
+            None,
+            Some(WHITE),
+        ]]);
+
+        // Act
+        let actual = snic(2).label(&image);
+
+        // Assert
+        let (black, white) = (Some(SegmentId::new(0)), Some(SegmentId::new(1)));
+        assert_eq!(actual, [black, None, None, white, None, None, white]);
     }
 
     #[rstest]

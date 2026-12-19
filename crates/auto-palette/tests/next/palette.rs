@@ -98,6 +98,19 @@ fn test_extract_transparent_image() {
     assert!(actual.is_empty());
 }
 
+#[test]
+fn test_extract_scattered_opaque_pixels() {
+    // Arrange
+    let image = load("checkerboard.png");
+
+    // Act
+    let actual = Palette::extract(&image).unwrap();
+
+    // Assert
+    // At most one swatch for each of the 128 segments, though no opaque pixel touches another.
+    assert_eq!(actual.len(), 93);
+}
+
 #[rstest]
 #[case::flag_of_dk("flags/dk.png", &["#c8102e", "#ffffff"])]
 #[case::flag_of_np("flags/np.png", &["#003893", "#dc143c", "#ffffff"])]
