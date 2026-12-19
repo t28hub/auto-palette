@@ -59,6 +59,73 @@ impl Grid {
         })
     }
 
+    /// Finds the pixel nearest to the center of each cell among the pixels that pass a test.
+    ///
+    /// # Arguments
+    /// * `is_candidate` - Whether the pixel at an index, row by row, can be chosen.
+    ///
+    /// # Returns
+    /// The index of the chosen pixel of each cell that has one, row by row.
+    pub(super) fn find_nearest_to_centers(
+        self,
+        is_candidate: impl Fn(usize) -> bool,
+    ) -> Vec<usize> {
+        let mut nearest = Vec::with_capacity(self.cell_count());
+        for row in 0..self.cells.height {
+            for column in 0..self.cells.width {
+                nearest.extend(self.find_nearest_in_cell(column, row, &is_candidate));
+            }
+        }
+        nearest
+    }
+
+    /// Finds the pixel nearest to the center of a cell among the pixels that pass a test.
+    ///
+    /// # Arguments
+    /// * `column` - The column of the cell.
+    /// * `row` - The row of the cell.
+    /// * `is_candidate` - Whether the pixel at an index, row by row, can be chosen.
+    ///
+    /// # Returns
+    /// The index of the chosen pixel, or `None` if no pixel passes.
+    fn find_nearest_in_cell(
+        self,
+        column: u32,
+        row: u32,
+        is_candidate: impl Fn(usize) -> bool,
+    ) -> Option<usize> {
+        let Self { size, cells } = self;
+        let width = size.width as usize;
+        let center_column = cell_center(column, cells.width, size.width) as usize;
+        let center_row = cell_center(row, cells.height, size.height) as usize;
+        let center = center_row * width + center_column;
+        // The pixel that contains the center is among the nearest, and wins ties.
+        if is_candidate(center) {
+            return Some(center);
+        }
+
+        let [cell_width, cell_height] = self.cell_size().0;
+        let center_x = (f64::from(column) + 0.5) * cell_width;
+        let center_y = (f64::from(row) + 0.5) * cell_height;
+        let columns = cell_span(column, cells.width, size.width);
+        let mut nearest = None;
+        for y in cell_span(row, cells.height, size.height) {
+            let dy = f64::from(y) + 0.5 - center_y;
+            for x in columns.clone() {
+                let index = y as usize * width + x as usize;
+                if !is_candidate(index) {
+                    continue;
+                }
+                let dx = f64::from(x) + 0.5 - center_x;
+                let distance = dx * dx + dy * dy;
+                if nearest.is_none_or(|(shortest, _)| distance < shortest) {
+                    nearest = Some((distance, index));
+                }
+            }
+        }
+        nearest.map(|(_, index)| index)
+    }
+
     /// Returns the pixels within one cell of some coordinates along each axis.
     ///
     /// # Arguments
@@ -102,6 +169,34 @@ impl Grid {
 /// The index of the pixel that contains the center of the cell.
 fn cell_center(index: u32, cells: u32, pixels: u32) -> u32 {
     ((2 * u64::from(index) + 1) * u64::from(pixels) / (2 * u64::from(cells))) as u32
+}
+
+/// Computes the pixels whose centers lie in a grid cell along one side.
+///
+/// # Arguments
+/// * `index` - The index of the cell.
+/// * `cells` - The number of cells along the side.
+/// * `pixels` - The number of pixels along the same side.
+///
+/// # Returns
+/// The pixels of the cell, which include the one that contains its center.
+fn cell_span(index: u32, cells: u32, pixels: u32) -> Range<u32> {
+    cell_start(index, cells, pixels)..cell_start(index + 1, cells, pixels)
+}
+
+/// Computes the first pixel whose center lies in a grid cell along one side.
+///
+/// # Arguments
+/// * `index` - The index of the cell, up to `cells` for the end of the side.
+/// * `cells` - The number of cells along the side.
+/// * `pixels` - The number of pixels along the same side.
+///
+/// # Returns
+/// The index of the first pixel `k` with `k + 0.5` at or after `index * pixels / cells`.
+fn cell_start(index: u32, cells: u32, pixels: u32) -> u32 {
+    // Rounds `(2 * index * pixels - cells) / (2 * cells)` up, which never goes below zero.
+    let cells = u64::from(cells);
+    ((2 * u64::from(index) * u64::from(pixels) + cells - 1) / (2 * cells)) as u32
 }
 
 /// Computes the pixels within a distance of a coordinate along one side.
@@ -165,6 +260,40 @@ mod tests {
         assert_eq!(actual, expected);
     }
 
+    #[rstest]
+    #[case::every_pixel(&[], vec![5, 7, 13, 15])]
+    #[case::off_center(&[5], vec![0, 7, 13, 15])]
+    #[case::empty_cell(&[0, 1, 4, 5], vec![7, 13, 15])]
+    fn test_find_nearest_to_centers(#[case] rejected: &[usize], #[case] expected: Vec<usize>) {
+        // Arrange
+        let grid = Grid {
+            size: Size::new(4, 4),
+            cells: Size::new(2, 2),
+        };
+
+        // Act
+        let actual = grid.find_nearest_to_centers(|index| !rejected.contains(&index));
+
+        // Assert
+        assert_eq!(actual, expected);
+    }
+
+    #[test]
+    fn test_find_nearest_to_centers_measures_from_center_of_cell() {
+        // Arrange
+        // The center is the corner of pixels 14, 15, 20, and 21, so 14 is nearer than 22.
+        let grid = Grid {
+            size: Size::new(6, 6),
+            cells: Size::new(1, 1),
+        };
+
+        // Act
+        let actual = grid.find_nearest_to_centers(|index| [14, 22].contains(&index));
+
+        // Assert
+        assert_eq!(actual, [14]);
+    }
+
     #[test]
     fn test_window() {
         // Arrange
@@ -210,6 +339,43 @@ mod tests {
 
         // Assert
         assert_eq!(actual, expected);
+    }
+
+    #[rstest]
+    #[case::three_into_one(0, 1, 3, 0..3)]
+    #[case::four_into_three_first(0, 3, 4, 0..1)]
+    #[case::four_into_three_second(1, 3, 4, 1..3)]
+    #[case::four_into_three_last(2, 3, 4, 3..4)]
+    fn test_cell_span(
+        #[case] index: u32,
+        #[case] cells: u32,
+        #[case] pixels: u32,
+        #[case] expected: Range<u32>,
+    ) {
+        // Act
+        let actual = cell_span(index, cells, pixels);
+
+        // Assert
+        assert_eq!(actual, expected);
+    }
+
+    #[test]
+    fn test_cell_span_holds_cell_center() {
+        // Act
+        let mut misses = Vec::new();
+        for pixels in 1..=64 {
+            for cells in 1..=pixels {
+                for index in 0..cells {
+                    let center = cell_center(index, cells, pixels);
+                    if !cell_span(index, cells, pixels).contains(&center) {
+                        misses.push((index, cells, pixels));
+                    }
+                }
+            }
+        }
+
+        // Assert
+        assert_eq!(misses, []);
     }
 
     #[rstest]
