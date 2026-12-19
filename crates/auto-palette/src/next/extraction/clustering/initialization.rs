@@ -199,6 +199,7 @@ mod tests {
         assert_approx_eq,
         next::{
             color::Color,
+            extraction::point::Scale,
             testing::{
                 color::{BLACK, WHITE, gradient, gray},
                 extraction::image,
@@ -206,8 +207,9 @@ mod tests {
         },
     };
 
-    /// Creates the points of a row of opaque pixels, with positions scaled.
-    fn row<const W: usize>(colors: [Color; W], scale: f64) -> Vec<Point<5>> {
+    /// Creates the points of a row of opaque pixels, with positions times `position_scale`.
+    fn row<const W: usize>(colors: [Color; W], position_scale: f64) -> Vec<Point<5>> {
+        let scale = Scale::new(1.0, position_scale);
         Point::of_pixels(&image(&[colors.map(Some)]), scale)
     }
 

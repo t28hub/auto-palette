@@ -85,15 +85,15 @@ impl Point<5> {
         Self::of_vector(vector, weight)
     }
 
-    /// Creates the points of every pixel of an image, with positions scaled.
+    /// Creates the points of every pixel of an image, with colors and positions scaled.
     ///
     /// # Arguments
     /// * `image` - The image to read the pixels from.
-    /// * `scale` - The factor for positions, which weighs them against colors.
+    /// * `scale` - The factors for colors and positions, which weigh them against each other.
     ///
     /// # Returns
-    /// The color, scaled position, and opacity as the weight of each pixel, row by row.
-    pub(crate) fn of_pixels(image: &ImageBuf<AlphaColor<Color>>, scale: f64) -> Vec<Self> {
+    /// The scaled color, scaled position, and opacity as the weight of each pixel, row by row.
+    pub(crate) fn of_pixels(image: &ImageBuf<AlphaColor<Color>>, scale: Scale) -> Vec<Self> {
         let size = image.size();
         let pixels = image.pixels();
         (0..pixels.len())
@@ -101,22 +101,24 @@ impl Point<5> {
                 let pixel = pixels[index];
                 let normalized = size.position_of(index).normalize(size);
                 let point = Self::new(pixel.color(), normalized, pixel.alpha());
-                point.scale_position(scale)
+                point.scale(scale)
             })
             .collect()
     }
 
-    /// Scales the position of the point.
+    /// Scales the color and the position of the point.
     ///
     /// # Arguments
-    /// * `scale` - The factor for the position.
+    /// * `scale` - The factors for the color and the position.
     ///
     /// # Returns
-    /// The point with the same color and weight, and the position times `scale`.
+    /// The point with the same weight, and the color and the position times their factors.
     #[inline]
-    fn scale_position(self, scale: f64) -> Self {
+    fn scale(self, scale: Scale) -> Self {
         let [l, a, b, x, y] = self.vector.0;
-        Self::of_vector(Vector([l, a, b, x * scale, y * scale]), self.weight)
+        let Scale { color, position } = scale;
+        let vector = Vector([l * color, a * color, b * color, x * position, y * position]);
+        Self::of_vector(vector, self.weight)
     }
 
     /// Returns the normalized position.
@@ -133,6 +135,30 @@ impl Point<5> {
     }
 }
 
+/// The factors for the color and the position of a point, which weigh them against each other.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Scale {
+    /// The factor for L, a, and b.
+    pub(crate) color: f64,
+    /// The factor for x and y.
+    pub(crate) position: f64,
+}
+
+impl Scale {
+    /// Creates a scale from a color factor and a position factor.
+    ///
+    /// # Arguments
+    /// * `color` - The factor for L, a, and b.
+    /// * `position` - The factor for x and y.
+    ///
+    /// # Returns
+    /// A scale with the given `color` and `position` factors.
+    #[inline]
+    pub(crate) const fn new(color: f64, position: f64) -> Self {
+        Self { color, position }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -144,13 +170,16 @@ mod tests {
         },
     };
 
+    /// The scale that keeps colors and positions as they are.
+    const UNSCALED: Scale = Scale::new(1.0, 1.0);
+
     #[test]
     fn test_of_pixels_reads_color_position_and_opacity() {
         // Arrange
         let image = image(&[[Some(BLACK), Some(WHITE)]]);
 
         // Act
-        let actual = Point::of_pixels(&image, 1.0);
+        let actual = Point::of_pixels(&image, UNSCALED);
 
         // Assert: the white pixel.
         let [lightness, ..] = actual[1].vector().0;
@@ -168,7 +197,7 @@ mod tests {
         let image = image(&[[Some(BLACK), None]]);
 
         // Act
-        let actual = Point::of_pixels(&image, 1.0);
+        let actual = Point::of_pixels(&image, UNSCALED);
 
         // Assert: one point per pixel, in row order.
         let weights: Vec<f64> = actual.iter().map(|point| point.weight()).collect();
@@ -213,19 +242,20 @@ mod tests {
     }
 
     #[test]
-    fn test_scale_position() {
+    fn test_scale() {
         // Arrange
         let point = Point::new(
             color(0.5, 0.1, -0.1),
             NormalizedPosition::new(0.3, 0.4),
             1.0,
         );
+        let scale = Scale::new(2.0, 0.5);
 
         // Act
-        let actual = point.scale_position(2.0);
+        let actual = point.scale(scale);
 
         // Assert
-        assert_eq!(actual.vector(), Vector([0.5, 0.1, -0.1, 0.6, 0.8]));
+        assert_eq!(actual.vector(), Vector([1.0, 0.2, -0.2, 0.15, 0.2]));
     }
 
     #[test]
