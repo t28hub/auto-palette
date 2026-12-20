@@ -6,7 +6,7 @@
 //! these conversions.
 //!
 //! ```text
-//! Rgb → LinearRgb ⇄ Oklab ⇄ Oklch
+//! Rgb → LinearRgb ⇄ Oklab ⇄ Oklch → Okhsv
 //! Rgb ← Srgb ⇄ LinearRgb
 //! ```
 
@@ -14,10 +14,12 @@ mod alpha_color;
 mod delta_e;
 mod gamut;
 mod linear_rgb;
+mod okhsv;
 mod oklab;
 mod oklch;
 mod rgb;
 mod srgb;
+mod toe;
 
 pub(crate) use self::{
     alpha_color::AlphaColor,
@@ -26,9 +28,9 @@ pub(crate) use self::{
     linear_rgb::LinearRgb,
     srgb::Srgb,
 };
-pub use self::{oklab::Oklab, oklch::Oklch, rgb::Rgb};
+pub use self::{okhsv::Okhsv, oklab::Oklab, oklch::Oklch, rgb::Rgb};
 
-/// A color, read as RGB, OKLab, or OKLCh.
+/// A color, read as RGB, OKLab, OKLCh, or Okhsv.
 #[derive(Debug, Clone, Copy)]
 pub struct Color(
     /// The color in OKLab, always with finite values.
@@ -87,6 +89,16 @@ impl Color {
         Oklch::from(self.0)
     }
 
+    /// Converts the color to Okhsv.
+    ///
+    /// # Returns
+    /// The color in Okhsv.
+    #[inline]
+    #[must_use]
+    pub fn to_okhsv(self) -> Okhsv {
+        Okhsv::from(self.to_oklch())
+    }
+
     /// Converts the color to 8-bit sRGB.
     ///
     /// A color too vivid for sRGB becomes less vivid while its lightness and hue look the same,
@@ -116,7 +128,7 @@ mod tests {
     use rstest::rstest;
 
     use super::*;
-    use crate::next::testing::color::gray;
+    use crate::{assert_approx_eq, next::testing::color::gray};
 
     #[test]
     fn test_from_oklab_keeps_values() {
@@ -204,6 +216,19 @@ mod tests {
 
         // Assert
         assert_eq!(actual, Oklch::new(0.5, 0.0, 0.0));
+    }
+
+    #[test]
+    fn test_to_okhsv() {
+        // Arrange
+        let color = gray(0.5);
+
+        // Act
+        let actual = color.to_okhsv();
+
+        // Assert
+        assert_eq!(actual.s, 0.0);
+        assert_approx_eq!(actual.v, 0.421_140_562_6, 1e-9);
     }
 
     #[test]
