@@ -14,7 +14,7 @@ use crate::next::{color::Color, mood::Mood};
 /// let palette = Palette::extract(image)?;
 ///
 /// // Up to 6 vivid colors.
-/// let query = SwatchQuery::new(6).mood(Mood::saturation(0.5..));
+/// let query = SwatchQuery::new(6).mood(Mood::VIVID);
 /// let swatches = palette.select_swatches(query);
 /// assert_eq!(swatches.len(), 1);
 /// assert_eq!(swatches[0].color().to_hex_string(), "#ff0000");
