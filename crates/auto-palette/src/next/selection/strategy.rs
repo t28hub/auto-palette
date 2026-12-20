@@ -198,7 +198,7 @@ mod tests {
             swatch(color(0.5, 0.0, 0.1), 0.2),
         ];
         let saliencies = [0.0, blue_saliency, red_saliency];
-        SelectionProblem::of_swatches(swatches, &saliencies, count)
+        SelectionProblem::of_swatches(swatches, &saliencies, &[1.0; 3], count)
     }
 
     /// Creates the problem of picking 3 among two similar blues and two small colors far from both.
@@ -210,7 +210,7 @@ mod tests {
             swatch(color(0.3, -0.08, 0.06), 0.05),
         ];
         let saliencies = [0.5; 4];
-        SelectionProblem::of_swatches(swatches, &saliencies, 3)
+        SelectionProblem::of_swatches(swatches, &saliencies, &[1.0; 4], 3)
     }
 
     /// Reads the b value of each swatch.
@@ -279,7 +279,8 @@ mod tests {
             swatches.push(swatch(color(0.95, 0.0, b), 0.005));
         }
         let saliencies = vec![0.5; swatches.len()];
-        let problem = SelectionProblem::of_swatches(swatches, &saliencies, 1);
+        let degrees = vec![1.0; swatches.len()];
+        let problem = SelectionProblem::of_swatches(swatches, &saliencies, &degrees, 1);
 
         // Act
         let actual = Strategy::default().apply(&problem);

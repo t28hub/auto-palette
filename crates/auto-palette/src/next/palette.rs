@@ -125,8 +125,9 @@ impl Palette {
     /// differ from each other. Each picked color also stands for the colors nearest to it that were
     /// not picked, so the ratios add up to 1.0.
     ///
-    /// With a condition in a [`SwatchQuery`], picks only among the colors that meet it, and the
-    /// ratios are shares of the part of the image with those colors.
+    /// With a condition in a [`SwatchQuery`], picks only among the colors that meet it, leaning
+    /// toward those that meet it better, and the ratios are shares of the part of the image with
+    /// those colors.
     ///
     /// # Arguments
     /// * `query` - The largest number of swatches, none for 0, or a [`SwatchQuery`].
@@ -139,14 +140,17 @@ impl Palette {
         let query = query.into();
         let mut swatches = Vec::with_capacity(self.len());
         let mut saliencies = Vec::with_capacity(self.len());
+        let mut degrees = Vec::with_capacity(self.len());
         for (&swatch, &saliency) in self.swatches.iter().zip(&self.saliencies) {
-            if query.matches(swatch.color()) {
-                swatches.push(swatch);
-                saliencies.push(saliency);
-            }
+            let Some(degree) = query.measure(swatch.color()) else {
+                continue;
+            };
+            swatches.push(swatch);
+            saliencies.push(saliency);
+            degrees.push(degree);
         }
 
-        let problem = SelectionProblem::of_swatches(swatches, &saliencies, query.count());
+        let problem = SelectionProblem::of_swatches(swatches, &saliencies, &degrees, query.count());
         Strategy::default().apply(&problem)
     }
 }
@@ -157,11 +161,17 @@ mod tests {
     use crate::{
         assert_approx_eq,
         next::{
+            color::{Color, LinearRgb, Rgb},
             image::Position,
             mood::Mood,
             testing::color::{BLACK, WHITE, gray},
         },
     };
+
+    /// Creates a color from its sRGB values.
+    fn rgb(r: u8, g: u8, b: u8) -> Color {
+        Color::from_linear_rgb(LinearRgb::from(Rgb::new(r, g, b)))
+    }
 
     /// Creates groups of black that cover 2 pixels and white that covers 6.
     fn black_and_white() -> Vec<Group> {
@@ -305,6 +315,51 @@ mod tests {
 
         // Assert
         assert_eq!(actual.len(), 0);
+    }
+
+    #[test]
+    fn test_select_swatches_prefers_color_meeting_mood_better() {
+        // Arrange
+        // The dark red comes first, so a tie would pick it.
+        let groups = vec![
+            Group::new(rgb(0xa0, 0x00, 0x00), Position::new(0, 0), 1.0, 0.5),
+            Group::new(rgb(0xff, 0x00, 0x00), Position::new(1, 0), 1.0, 0.5),
+        ];
+        let palette = Palette::of_groups(groups);
+        let query = SwatchQuery::new(1).mood(Mood::VIVID);
+
+        // Act
+        let actual = palette.select_swatches(query);
+
+        // Assert
+        let colors: Vec<String> = actual
+            .iter()
+            .map(|swatch| swatch.color().to_hex_string())
+            .collect();
+        assert_eq!(colors, ["#ff0000"]);
+    }
+
+    #[test]
+    fn test_select_swatches_keeps_distinct_hue_meeting_mood() {
+        // Arrange
+        // Two similar pinks, and a lavender that covers a quarter but meets the mood less.
+        let groups = vec![
+            Group::new(rgb(0xff, 0xc2, 0xc2), Position::new(0, 0), 18.0, 0.5),
+            Group::new(rgb(0xff, 0xd2, 0xd2), Position::new(1, 0), 18.0, 0.5),
+            Group::new(rgb(0xe6, 0xe6, 0xff), Position::new(2, 0), 12.0, 0.5),
+        ];
+        let palette = Palette::of_groups(groups);
+        let query = SwatchQuery::new(2).mood(Mood::PASTEL);
+
+        // Act
+        let actual = palette.select_swatches(query);
+
+        // Assert
+        let colors: Vec<String> = actual
+            .iter()
+            .map(|swatch| swatch.color().to_hex_string())
+            .collect();
+        assert_eq!(colors, ["#ffc2c2", "#e6e6ff"]);
     }
 
     #[test]

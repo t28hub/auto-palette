@@ -14,7 +14,7 @@ use crate::next::{color::Color, mood::Mood};
 /// let palette = Palette::extract(image)?;
 ///
 /// // Up to 6 vivid colors.
-/// let query = SwatchQuery::new(6).mood(Mood::saturation(0.5..));
+/// let query = SwatchQuery::new(6).mood(Mood::VIVID);
 /// let swatches = palette.select_swatches(query);
 /// assert_eq!(swatches.len(), 1);
 /// assert_eq!(swatches[0].color().to_hex_string(), "#ff0000");
@@ -63,22 +63,22 @@ impl SwatchQuery {
         self.count
     }
 
-    /// Checks whether a color meets the condition.
+    /// Measures how well a color meets the condition, if well enough to be selected.
     ///
     /// # Arguments
-    /// * `color` - The color to check.
+    /// * `color` - The color to measure.
     ///
     /// # Returns
-    /// `true` if `color` meets it to a degree of 0.5 or more, or if there is no condition.
-    pub(crate) fn matches(&self, color: Color) -> bool {
+    /// The degree, 1.0 without a condition, or `None` if `color` meets it to less than 0.5.
+    pub(crate) fn measure(&self, color: Color) -> Option<f64> {
         /// The degree at which a color is as much inside a condition as outside it.
         const CROSSOVER: f64 = 0.5;
 
         let Some(mood) = &self.mood else {
-            return true;
+            return Some(1.0);
         };
         let degree = mood.score(color);
-        degree >= CROSSOVER
+        (degree >= CROSSOVER).then_some(degree)
     }
 }
 
@@ -100,26 +100,26 @@ mod tests {
     #[rstest]
     #[case::black(BLACK)]
     #[case::white(WHITE)]
-    fn test_new_matches_any_color(#[case] color: Color) {
+    fn test_new_measures_any_color_fully(#[case] color: Color) {
         // Arrange
         let query = SwatchQuery::new(6);
 
         // Act
-        let actual = query.matches(color);
+        let actual = query.measure(color);
 
         // Assert
-        assert!(actual);
+        assert_eq!(actual, Some(1.0));
     }
 
     #[rstest]
-    #[case::black(BLACK, false)]
-    #[case::white(WHITE, true)]
-    fn test_mood_matches_colors_meeting_mood(#[case] color: Color, #[case] expected: bool) {
+    #[case::black(BLACK, None)]
+    #[case::white(WHITE, Some(1.0))]
+    fn test_mood_measures_colors_meeting_mood(#[case] color: Color, #[case] expected: Option<f64>) {
         // Arrange
         let query = SwatchQuery::new(6).mood(Mood::value(0.5..));
 
         // Act
-        let actual = query.matches(color);
+        let actual = query.measure(color);
 
         // Assert
         assert_eq!(actual, expected);
@@ -133,10 +133,10 @@ mod tests {
             .mood(Mood::value(0.5..));
 
         // Act
-        let actual = query.matches(WHITE);
+        let actual = query.measure(WHITE);
 
         // Assert
-        assert!(actual);
+        assert_eq!(actual, Some(1.0));
     }
 
     #[test]
