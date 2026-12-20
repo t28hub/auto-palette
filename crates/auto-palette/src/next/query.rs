@@ -1,14 +1,12 @@
-use std::ops::{Bound, RangeBounds};
+use crate::next::{color::Color, mood::Mood};
 
-use crate::next::color::Color;
-
-/// The number of swatches to select and the conditions on their colors.
+/// The number of swatches to select and a condition on their colors.
 ///
-/// A number of swatches converts into a query without conditions.
+/// A number of swatches converts into a query without a condition.
 ///
 /// # Examples
 /// ```
-/// use auto_palette::next::{ImageRef, Palette, SwatchQuery};
+/// use auto_palette::next::{ImageRef, Mood, Palette, SwatchQuery};
 ///
 /// // A red pixel beside a white one.
 /// let pixels = [255, 0, 0, 255, 255, 255, 255, 255];
@@ -16,20 +14,18 @@ use crate::next::color::Color;
 /// let palette = Palette::extract(image)?;
 ///
 /// // Up to 6 vivid colors.
-/// let query = SwatchQuery::new(6).chroma(0.1..);
+/// let query = SwatchQuery::new(6).mood(Mood::saturation(0.5..));
 /// let swatches = palette.select_swatches(query);
 /// assert_eq!(swatches.len(), 1);
 /// assert_eq!(swatches[0].color().to_hex_string(), "#ff0000");
 /// # Ok::<(), auto_palette::next::Error>(())
 /// ```
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct SwatchQuery {
     /// The largest number of swatches.
     count: usize,
-    /// The range of the OKLCh lightness of the colors.
-    lightness: (Bound<f64>, Bound<f64>),
-    /// The range of the OKLCh chroma of the colors.
-    chroma: (Bound<f64>, Bound<f64>),
+    /// The condition on the colors, if any.
+    mood: Option<Mood>,
 }
 
 impl SwatchQuery {
@@ -39,40 +35,22 @@ impl SwatchQuery {
     /// * `count` - The largest number of swatches, none for 0.
     ///
     /// # Returns
-    /// A query without conditions on the colors.
+    /// A query without a condition on the colors.
     #[must_use]
     pub const fn new(count: usize) -> Self {
-        Self {
-            count,
-            lightness: (Bound::Unbounded, Bound::Unbounded),
-            chroma: (Bound::Unbounded, Bound::Unbounded),
-        }
+        Self { count, mood: None }
     }
 
-    /// Sets the range of the lightness of the colors.
+    /// Sets the condition on the colors, in place of any set before.
     ///
     /// # Arguments
-    /// * `range` - The range of the OKLCh lightness, from 0.0 for black to 1.0 for white.
+    /// * `mood` - The condition, which [`Mood::and`] can make from several.
     ///
     /// # Returns
-    /// The query, selecting only colors whose lightness is in `range`.
+    /// The query, selecting only colors that meet `mood` to a degree of 0.5 or more.
     #[must_use]
-    pub fn lightness(mut self, range: impl RangeBounds<f64>) -> Self {
-        self.lightness = bounds(&range);
-        self
-    }
-
-    /// Sets the range of the chroma of the colors.
-    ///
-    /// # Arguments
-    /// * `range` - The range of the OKLCh chroma, from 0.0 for a gray to about 0.32 for the most
-    ///   vivid sRGB colors.
-    ///
-    /// # Returns
-    /// The query, selecting only colors whose chroma is in `range`.
-    #[must_use]
-    pub fn chroma(mut self, range: impl RangeBounds<f64>) -> Self {
-        self.chroma = bounds(&range);
+    pub fn mood(mut self, mood: Mood) -> Self {
+        self.mood = Some(mood);
         self
     }
 
@@ -85,16 +63,22 @@ impl SwatchQuery {
         self.count
     }
 
-    /// Checks whether a color meets the conditions of the query.
+    /// Checks whether a color meets the condition.
     ///
     /// # Arguments
     /// * `color` - The color to check.
     ///
     /// # Returns
-    /// `true` if the lightness and the chroma of `color` are in their ranges.
+    /// `true` if `color` meets it to a degree of 0.5 or more, or if there is no condition.
     pub(crate) fn matches(&self, color: Color) -> bool {
-        let oklch = color.to_oklch();
-        self.lightness.contains(&oklch.l) && self.chroma.contains(&oklch.c)
+        /// The degree at which a color is as much inside a condition as outside it.
+        const CROSSOVER: f64 = 0.5;
+
+        let Some(mood) = &self.mood else {
+            return true;
+        };
+        let degree = mood.score(color);
+        degree >= CROSSOVER
     }
 }
 
@@ -106,33 +90,16 @@ impl From<usize> for SwatchQuery {
     }
 }
 
-/// Copies the bounds of a range, so the query does not depend on the type of the range.
-///
-/// # Arguments
-/// * `range` - The range to copy.
-///
-/// # Returns
-/// The start and end bounds of `range`.
-fn bounds(range: &impl RangeBounds<f64>) -> (Bound<f64>, Bound<f64>) {
-    (range.start_bound().cloned(), range.end_bound().cloned())
-}
-
 #[cfg(test)]
 mod tests {
     use rstest::rstest;
 
     use super::*;
-    use crate::next::testing::color::{BLACK, WHITE, color, gray};
-
-    /// Creates a color of the chroma, with lightness 0.5.
-    fn colored(chroma: f64) -> Color {
-        color(0.5, chroma, 0.0)
-    }
+    use crate::next::testing::color::{BLACK, WHITE};
 
     #[rstest]
     #[case::black(BLACK)]
     #[case::white(WHITE)]
-    #[case::vivid(colored(0.2))]
     fn test_new_matches_any_color(#[case] color: Color) {
         // Arrange
         let query = SwatchQuery::new(6);
@@ -145,13 +112,11 @@ mod tests {
     }
 
     #[rstest]
-    #[case::below(gray(0.2), false)]
-    #[case::start(gray(0.4), true)]
-    #[case::inside(gray(0.5), true)]
-    #[case::end(gray(0.6), false)]
-    fn test_lightness_matches_colors_in_range(#[case] color: Color, #[case] expected: bool) {
+    #[case::black(BLACK, false)]
+    #[case::white(WHITE, true)]
+    fn test_mood_matches_colors_meeting_mood(#[case] color: Color, #[case] expected: bool) {
         // Arrange
-        let query = SwatchQuery::new(6).lightness(0.4..0.6);
+        let query = SwatchQuery::new(6).mood(Mood::value(0.5..));
 
         // Act
         let actual = query.matches(color);
@@ -160,19 +125,18 @@ mod tests {
         assert_eq!(actual, expected);
     }
 
-    #[rstest]
-    #[case::gray(colored(0.0), false)]
-    #[case::start(colored(0.1), true)]
-    #[case::vivid(colored(0.2), true)]
-    fn test_chroma_matches_colors_in_range(#[case] color: Color, #[case] expected: bool) {
+    #[test]
+    fn test_mood_replaces_earlier_mood() {
         // Arrange
-        let query = SwatchQuery::new(6).chroma(0.1..);
+        let query = SwatchQuery::new(6)
+            .mood(Mood::value(..0.5))
+            .mood(Mood::value(0.5..));
 
         // Act
-        let actual = query.matches(color);
+        let actual = query.matches(WHITE);
 
         // Assert
-        assert_eq!(actual, expected);
+        assert!(actual);
     }
 
     #[test]
