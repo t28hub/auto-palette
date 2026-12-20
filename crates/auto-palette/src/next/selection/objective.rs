@@ -32,7 +32,9 @@ impl Objective {
 /// The recoloring error weighted by importance minus the diversity of the picked colors.
 ///
 /// These are the two features that best predicted the color themes people picked in ["Modeling
-/// How People Extract Color Themes from Images"][paper] (Lin and Hanrahan, CHI 2013).
+/// How People Extract Color Themes from Images"][paper] (Lin and Hanrahan, CHI 2013). Each pick's
+/// part of the diversity is weighted by how well it meets the mood, so the lean toward the mood
+/// scales with the distances between the colors.
 ///
 /// [paper]: http://vis.stanford.edu/files/2013-ColorThemes-CHI.pdf
 #[derive(Debug, Clone, Copy)]
@@ -84,13 +86,14 @@ impl LinHanrahan {
             return error;
         }
 
-        // Each pick counts its distance to the nearest other pick.
+        // Each pick counts its distance to the nearest other pick, times its degree.
+        let degrees = problem.degrees();
         let spread: f64 = picked
             .iter()
             .map(|&candidate| {
                 let distances = problem.distances_from(candidate);
                 let others = picked.iter().filter(|&&other| other != candidate);
-                find_nearest_distance(distances, others)
+                degrees[candidate] * find_nearest_distance(distances, others)
             })
             .sum();
         let coefficient = self.diversity_coefficient * (problem.count() - 1) as f64;
@@ -117,7 +120,13 @@ fn find_nearest_distance<'a>(distances: &[f64], picked: impl Iterator<Item = &'a
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{assert_approx_eq, next::testing::palette::points_on_line};
+    use crate::{
+        assert_approx_eq,
+        next::testing::{
+            color::{BLACK, WHITE},
+            palette::{points_on_line, swatch},
+        },
+    };
 
     #[test]
     fn test_evaluate_weights_error_by_importance() {
@@ -169,5 +178,19 @@ mod tests {
 
         // Assert: no error, and each pick is 1.0 from the other.
         assert_approx_eq!(actual, -1.0);
+    }
+
+    #[test]
+    fn test_evaluate_weights_diversity_by_degree() {
+        // Arrange
+        let swatches = vec![swatch(BLACK, 0.5), swatch(WHITE, 0.5)];
+        let problem = SelectionProblem::of_swatches(swatches, &[0.5; 2], &[1.0, 0.5], 2);
+
+        // Act
+        let actual = LinHanrahan::new(1.0).evaluate(&problem, &[0, 1]);
+
+        // Assert
+        // No error, and the picks 1.0 apart count fully and by half.
+        assert_approx_eq!(actual, -0.75);
     }
 }

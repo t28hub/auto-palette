@@ -4,7 +4,7 @@ use std::path::Path;
 
 use auto_palette::{
     assert_approx_eq,
-    next::{Palette, Swatch},
+    next::{Mood, Palette, Swatch, SwatchQuery},
 };
 use image::RgbaImage;
 use rstest::rstest;
@@ -158,6 +158,24 @@ where
         let pixel = format!("#{r:02x}{g:02x}{b:02x}");
         assert_eq!(pixel, color);
     }
+}
+
+#[rstest]
+#[case::dark(Mood::DARK, &["#2e2f27", "#4e625a", "#504f38", "#50672c", "#696249", "#6e2a22"])]
+#[case::light(Mood::LIGHT, &["#ce9297", "#d2ceb1", "#d4c9d8", "#dfabb0", "#e8c6bc", "#f8f4dc"])]
+#[case::muted(Mood::MUTED, &["#2e2f27", "#5c939a", "#679145", "#696249", "#8b3730", "#b4b591"])]
+#[case::pastel(Mood::PASTEL, &["#d4c9d8", "#dac7cd", "#dfabb0", "#e8c6bc", "#f8f4dc"])]
+#[case::vivid(Mood::VIVID, &["#d9af1b", "#e24641", "#e2b40d", "#e4bc1d", "#ecba0c", "#f9c506"])]
+fn test_select_swatches_by_mood(#[case] mood: Mood, #[case] expected: &[&str]) {
+    // Arrange
+    let palette = Palette::extract(&load("parrots_rgba8.png")).unwrap();
+    let query = SwatchQuery::new(6).mood(mood);
+
+    // Act
+    let actual = palette.select_swatches(query);
+
+    // Assert
+    assert_eq!(format_sorted_hex_strings(&actual), expected);
 }
 
 #[test]
