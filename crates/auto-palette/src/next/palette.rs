@@ -125,7 +125,7 @@ impl Palette {
     /// differ from each other. Each picked color also stands for the colors nearest to it that were
     /// not picked, so the ratios add up to 1.0.
     ///
-    /// With conditions in a [`SwatchQuery`], picks only among the colors that meet them, and the
+    /// With a condition in a [`SwatchQuery`], picks only among the colors that meet it, and the
     /// ratios are shares of the part of the image with those colors.
     ///
     /// # Arguments
@@ -133,7 +133,7 @@ impl Palette {
     ///
     /// # Returns
     /// The swatches, the largest ratio first, fewer than the count if fewer colors matter enough,
-    /// and none if no color meets the conditions.
+    /// and none if no color meets the condition.
     #[must_use]
     pub fn select_swatches(&self, query: impl Into<SwatchQuery>) -> Vec<Swatch> {
         let query = query.into();
@@ -158,6 +158,7 @@ mod tests {
         assert_approx_eq,
         next::{
             image::Position,
+            mood::Mood,
             testing::color::{BLACK, WHITE, gray},
         },
     };
@@ -262,7 +263,7 @@ mod tests {
     fn test_select_swatches_keeps_matching_colors() {
         // Arrange
         let palette = Palette::of_groups(black_and_white());
-        let query = SwatchQuery::new(6).lightness(0.5..);
+        let query = SwatchQuery::new(6).mood(Mood::value(0.5..));
 
         // Act
         let actual = palette.select_swatches(query);
@@ -282,7 +283,7 @@ mod tests {
         let mut groups = black_and_white();
         groups.push(Group::new(gray, Position::new(2, 0), 2.0, 0.5));
         let palette = Palette::of_groups(groups);
-        let query = SwatchQuery::new(6).lightness(0.4..);
+        let query = SwatchQuery::new(6).mood(Mood::value(0.4..));
 
         // Act
         let actual = palette.select_swatches(query);
@@ -297,7 +298,7 @@ mod tests {
     fn test_select_swatches_without_matching_colors() {
         // Arrange
         let palette = Palette::of_groups(black_and_white());
-        let query = SwatchQuery::new(6).chroma(0.1..);
+        let query = SwatchQuery::new(6).mood(Mood::saturation(0.1..));
 
         // Act
         let actual = palette.select_swatches(query);
