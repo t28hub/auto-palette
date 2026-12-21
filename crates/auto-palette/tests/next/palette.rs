@@ -178,6 +178,25 @@ fn test_select_swatches_by_mood(#[case] mood: Mood, #[case] expected: &[&str]) {
     assert_eq!(format_sorted_hex_strings(&actual), expected);
 }
 
+#[rstest]
+#[case::black("colors/black.png", "#000000")]
+#[case::gray("colors/gray.png", "#808080")]
+#[case::white("colors/white.png", "#ffffff")]
+fn test_select_swatches_of_gray_without_saturation<P>(#[case] path: P, #[case] expected: &str)
+where
+    P: AsRef<Path>,
+{
+    // Arrange
+    let palette = Palette::extract(&load(path)).unwrap();
+    let query = SwatchQuery::new(6).mood(Mood::saturation(..=0.0));
+
+    // Act
+    let actual = palette.select_swatches(query);
+
+    // Assert
+    assert_eq!(format_sorted_hex_strings(&actual), [expected]);
+}
+
 #[test]
 fn test_extract_position_scaled_by_fraction() {
     // Arrange: a transparent 257x256 image but for an opaque white column 2, scaled by a fraction.
