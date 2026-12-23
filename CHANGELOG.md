@@ -16,6 +16,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Keep CLI JSON output parseable by sending extraction timing to stderr.
+
 ### Security
 
 ## [v0.9.2](https://github.com/t28hub/auto-palette/compare/v0.9.1...v0.9.2) - 2025-09-08
