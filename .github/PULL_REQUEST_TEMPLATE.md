@@ -1,30 +1,17 @@
 <!-- markdownlint-disable-file first-line-heading -->
+<!-- See CONTRIBUTING.md for the setup and checks. -->
 ## Description
 
-<!-- Describe the changes in this pull request. -->
+<!-- Describe what changes and why. For a breaking change, explain how to migrate. -->
 
 ## Related Issue
 
-<!-- If this pull request is related to an issue, please link to the issue here. -->
-
-## Type of Change
-
-<!-- What type of change does this pull request introduce? Please check the one that applies. -->
-
-- [ ] Breaking change (fix or feature that would cause existing functionality to change)
-- [ ] New feature (non-breaking change which adds functionality)
-- [ ] Bug fix (non-breaking change which fixes an issue)
-- [ ] Refactoring (no functional changes, no api changes)
-- [ ] Build related changes
-- [ ] Documentation content changes
-- [ ] Other (please describe)
+<!-- Link the issue, such as "Closes #123", or write "None". -->
 
 ## Checklist
 
-<!-- Please check the following items before submitting a pull request. -->
+<!-- Check the items you have done, and ~~strike through~~ the ones that do not apply. -->
 
-- [ ] My changes are consistent with the project's coding style.
-- [ ] I have read the [CONTRIBUTING](/CONTRIBUTING.md) guidelines.
-- [ ] I have updated the documentation accordingly.
 - [ ] I have added tests to cover my changes.
-- [ ] All new and existing tests passed.
+- [ ] I have updated the documentation accordingly.
+- [ ] I have added user-visible changes to the Unreleased section of `CHANGELOG.md`.
