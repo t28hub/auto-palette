@@ -1,6 +1,7 @@
 use std::sync::LazyLock;
 
 use super::{AlphaColor, Oklab, Rgb, Srgb};
+use crate::next::math::{Matrix, Vector};
 
 /// A color in linear sRGB.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -71,25 +72,73 @@ fn decode(value: f64) -> f64 {
     decoded.copysign(value)
 }
 
-/// Converts with the inverse matrices from
-/// [the original OKLab post](https://bottosson.github.io/posts/oklab/).
+/// The matrix from OKLab to the cube roots of the cone responses L, M, and S.
+///
+/// `OKLabtoLMS` of [CSS Color 4](https://www.w3.org/TR/css-color-4/#color-conversion-code).
+const OKLAB_TO_LMS: Matrix<3, 3> = Matrix([
+    [1.0, 0.396_337_777_376_174_9, 0.215_803_757_309_913_6],
+    [1.0, -0.105_561_345_815_658_6, -0.063_854_172_825_813_3],
+    [1.0, -0.089_484_177_529_811_9, -1.291_485_548_019_409_2],
+]);
+
+/// The matrix from the cone responses L, M, and S to linear sRGB.
+///
+/// The product of `XYZ_to_lin_sRGB` and `LMStoXYZ` of
+/// [CSS Color 4](https://www.w3.org/TR/css-color-4/#color-conversion-code).
+const LMS_TO_LINEAR_RGB: Matrix<3, 3> = Matrix([
+    [
+        4.076_741_636_075_957,
+        -3.307_711_539_258_061_6,
+        0.230_969_903_182_104_4,
+    ],
+    [
+        -1.268_437_973_285_031_7,
+        2.609_757_349_287_688_7,
+        -0.341_319_376_002_657_3,
+    ],
+    [
+        -0.004_196_076_138_675_6,
+        -0.703_418_617_935_936_2,
+        1.707_614_694_074_611_7,
+    ],
+]);
+
+/// Converts through the cone responses L, M, and S.
 ///
 /// Colors outside the sRGB gamut have values below 0.0 or above 1.0.
 impl From<Oklab> for LinearRgb {
     #[inline]
-    fn from(Oklab { l, a, b }: Oklab) -> Self {
-        let l_cbrt = l + 0.396_337_777_4 * a + 0.215_803_757_3 * b;
-        let m_cbrt = l - 0.105_561_345_8 * a - 0.063_854_172_8 * b;
-        let s_cbrt = l - 0.089_484_177_5 * a - 1.291_485_548_0 * b;
-        let l = l_cbrt * l_cbrt * l_cbrt;
-        let m = m_cbrt * m_cbrt * m_cbrt;
-        let s = s_cbrt * s_cbrt * s_cbrt;
-        Self::new(
-            4.076_741_662_1 * l - 3.307_711_591_3 * m + 0.230_969_929_2 * s,
-            -1.268_438_004_6 * l + 2.609_757_401_1 * m - 0.341_319_396_5 * s,
-            -0.004_196_086_3 * l - 0.703_418_614_7 * m + 1.707_614_701_0 * s,
-        )
+    fn from(oklab: Oklab) -> Self {
+        let [l, m, s] = compute_lms_cbrt(oklab);
+        convert_lms([l * l * l, m * m * m, s * s * s])
     }
+}
+
+/// Computes the cube roots of the cone responses L, M, and S.
+///
+/// # Arguments
+/// * `oklab` - The color in OKLab.
+///
+/// # Returns
+/// The cube roots of L, M, and S.
+#[inline]
+pub(super) fn compute_lms_cbrt(Oklab { l, a, b }: Oklab) -> [f64; 3] {
+    let Vector(lms) = OKLAB_TO_LMS * Vector([l, a, b]);
+    lms
+}
+
+/// Converts the cone responses L, M, and S to linear sRGB.
+///
+/// # Arguments
+/// * `lms` - The cone responses.
+///
+/// # Returns
+/// The color in linear sRGB.
+#[inline]
+pub(super) fn convert_lms([l, m, s]: [f64; 3]) -> LinearRgb {
+    // Each row sums to 1.0, so taking S out and adding it back keeps the channels of a gray equal.
+    let Vector([r, g, b]) = LMS_TO_LINEAR_RGB * Vector([l - s, m - s, 0.0]);
+    LinearRgb::new(s + r, s + g, s + b)
 }
 
 /// Decodes the color to linear sRGB and scales the alpha to 0.0 to 1.0.
@@ -159,6 +208,21 @@ mod tests {
         assert_approx_eq!(actual.r, expected.r, 1e-5);
         assert_approx_eq!(actual.g, expected.g, 1e-5);
         assert_approx_eq!(actual.b, expected.b, 1e-5);
+    }
+
+    #[rstest]
+    #[case::middle(0.6)]
+    #[case::white(1.0)]
+    fn test_from_oklab_gray_with_equal_channels(#[case] l: f64) {
+        // Arrange
+        let oklab = Oklab::new(l, 0.0, 0.0);
+        let value = l * l * l;
+
+        // Act
+        let actual = LinearRgb::from(oklab);
+
+        // Assert
+        assert_eq!(actual, LinearRgb::new(value, value, value));
     }
 
     #[rstest]

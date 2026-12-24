@@ -27,6 +27,7 @@ use super::{
     Oklab,
     Oklch,
     Srgb,
+    linear_rgb::{compute_lms_cbrt, convert_lms},
     toe::{apply_toe, remove_toe},
 };
 
@@ -151,8 +152,11 @@ fn find_max_saturation(a: f64, b: f64) -> f64 {
     /// The steps of Halley's method, more than ok_color.h's one that puts blues at s = 1.012.
     const HALLEY_STEPS: usize = 3;
 
-    // The polynomial of the channel that falls first and its row in `LinearRgb::from(Oklab)`.
-    let (coefficients, row) = if -1.881_703_28 * a - 0.809_364_93 * b > 1.0 {
+    /// Reads one channel of a color.
+    type Channel = fn(LinearRgb) -> f64;
+
+    // The channel that falls below 0.0 first and the polynomial that estimates where it does.
+    let (coefficients, channel): (_, Channel) = if -1.881_703_28 * a - 0.809_364_93 * b > 1.0 {
         (
             [
                 1.190_862_77,
@@ -161,7 +165,7 @@ fn find_max_saturation(a: f64, b: f64) -> f64 {
                 0.755_151_97,
                 0.567_712_45,
             ],
-            [4.076_741_662_1, -3.307_711_591_3, 0.230_969_929_2],
+            |rgb| rgb.r,
         )
     } else if 1.814_441_04 * a - 1.194_452_76 * b > 1.0 {
         (
@@ -172,7 +176,7 @@ fn find_max_saturation(a: f64, b: f64) -> f64 {
                 0.125_410_70,
                 0.145_032_04,
             ],
-            [-1.268_438_004_6, 2.609_757_401_1, -0.341_319_396_5],
+            |rgb| rgb.g,
         )
     } else {
         (
@@ -183,26 +187,21 @@ fn find_max_saturation(a: f64, b: f64) -> f64 {
                 -0.505_596_06,
                 0.006_921_67,
             ],
-            [-0.004_196_086_3, -0.703_418_614_7, 1.707_614_701_0],
+            |rgb| rgb.b,
         )
     };
     let [k0, k1, k2, k3, k4] = coefficients;
     let mut saturation = k0 + k1 * a + k2 * b + k3 * a * a + k4 * a * b;
 
     // The rates at which the cube roots of LMS change with the saturation.
-    let slopes = [
-        0.396_337_777_4 * a + 0.215_803_757_3 * b,
-        -0.105_561_345_8 * a - 0.063_854_172_8 * b,
-        -0.089_484_177_5 * a - 1.291_485_548_0 * b,
-    ];
+    let [k_l, k_m, k_s] = compute_lms_cbrt(Oklab::new(0.0, a, b));
     for _ in 0..HALLEY_STEPS {
-        let (mut f, mut f1, mut f2) = (0.0, 0.0, 0.0);
-        for (weight, slope) in row.into_iter().zip(slopes) {
-            let cube_root = 1.0 + saturation * slope;
-            f += weight * cube_root * cube_root * cube_root;
-            f1 += weight * 3.0 * slope * cube_root * cube_root;
-            f2 += weight * 6.0 * slope * slope * cube_root;
-        }
+        let [l, m, s] = compute_lms_cbrt(Oklab::new(1.0, saturation * a, saturation * b));
+
+        // The value of the channel and its first and second derivatives.
+        let f = channel(convert_lms([l * l * l, m * m * m, s * s * s]));
+        let f1 = 3.0 * channel(convert_lms([k_l * l * l, k_m * m * m, k_s * s * s]));
+        let f2 = 6.0 * channel(convert_lms([k_l * k_l * l, k_m * k_m * m, k_s * k_s * s]));
         saturation -= f * f1 / (f1 * f1 - 0.5 * f * f2);
     }
     saturation
@@ -252,36 +251,52 @@ mod tests {
 
         // Assert
         assert_approx_eq!(actual.h, oklch.h, 1e-5);
-        assert_approx_eq!(actual.s, 1.0, 1e-6);
-        assert_approx_eq!(actual.v, 1.0, 1e-6);
+        assert_approx_eq!(actual.s, 1.0, 1e-12);
+        assert_approx_eq!(actual.v, 1.0, 1e-12);
+    }
+
+    #[rstest]
+    #[case::green(Rgb::new(0, 128, 0), 1.0, 0.527_036_908_3)]
+    #[case::indigo(Rgb::new(75, 0, 130), 1.0, 0.503_341_804_3)]
+    #[case::violet(Rgb::new(238, 130, 238), 0.604_872_539_0, 0.938_953_087_5)]
+    fn test_from_oklch_named_color(#[case] rgb: Rgb, #[case] s: f64, #[case] v: f64) {
+        // Arrange
+        let oklch = Color::from_linear_rgb(LinearRgb::from(rgb)).to_oklch();
+
+        // Act
+        let actual = Okhsv::from(oklch);
+
+        // Assert
+        assert_approx_eq!(actual.s, s, 1e-9);
+        assert_approx_eq!(actual.v, v, 1e-9);
     }
 
     #[test]
     fn test_from_oklch_blue_near_edge() {
         // Arrange
         // One step of Halley's method gives this blue a saturation of 1.005.
-        let oklch = Color::from_linear_rgb(LinearRgb::from(Rgb::new(0x01, 0x39, 0xfb))).to_oklch();
+        let oklch = Color::from_linear_rgb(LinearRgb::from(Rgb::new(1, 57, 251))).to_oklch();
 
         // Act
         let actual = Okhsv::from(oklch);
 
         // Assert
-        assert_approx_eq!(actual.s, 0.993_496_509_4, 1e-9);
-        assert_approx_eq!(actual.v, 0.984_389_056_7, 1e-9);
+        assert_approx_eq!(actual.s, 0.993_496_586_3, 1e-9);
+        assert_approx_eq!(actual.v, 0.984_389_095_2, 1e-9);
     }
 
     #[test]
     fn test_from_oklch_blue_where_estimate_misses() {
         // Arrange
-        // Without the clamp, the saturation of this blue is 1.074.
-        let oklch = Oklch::new(0.45, 0.311_819_008_5, 264.052_020_5);
+        // Without the clamp, the saturation of this blue is 1.000_000_000_6.
+        let oklch = Color::from_linear_rgb(LinearRgb::from(Rgb::new(0, 30, 157))).to_oklch();
 
         // Act
         let actual = Okhsv::from(oklch);
 
         // Assert
         assert_eq!(actual.s, 1.0);
-        assert_approx_eq!(actual.v, 0.994_045_151_6, 1e-9);
+        assert_approx_eq!(actual.v, 0.605_354_817_9, 1e-9);
     }
 
     #[rstest]
@@ -314,8 +329,8 @@ mod tests {
     }
 
     #[rstest]
-    #[case::swatch(color(0.768_223, 0.105_683, 0.153_655), 0.981_150_939_8, 1.0)]
-    #[case::far_outside(color(0.5, -0.136_808, 0.375_877), 1.0, 0.441_333_394_7)]
+    #[case::swatch(color(0.768_223, 0.105_683, 0.153_655), 0.981_150_688_3, 1.0)]
+    #[case::far_outside(color(0.5, -0.136_808, 0.375_877), 1.0, 0.441_333_383_0)]
     fn test_from_oklch_brings_color_inside_gamut(
         #[case] color: Color,
         #[case] s: f64,

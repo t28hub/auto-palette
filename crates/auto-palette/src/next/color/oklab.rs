@@ -28,18 +28,27 @@ impl Oklab {
     }
 }
 
-/// Converts with the matrices from
-/// [the original OKLab post](https://bottosson.github.io/posts/oklab/).
+/// Converts through the cone responses L, M, and S, with the matrices of
+/// [CSS Color 4](https://www.w3.org/TR/css-color-4/#color-conversion-code).
+///
+/// Each row works on offsets from one component, so its weights sum to exactly 1.0 or 0.0, and a
+/// gray gets a and b of exactly 0.0.
 impl From<LinearRgb> for Oklab {
     #[inline]
     fn from(LinearRgb { r, g, b }: LinearRgb) -> Self {
-        let l = (0.412_221_470_8 * r + 0.536_332_536_3 * g + 0.051_445_992_9 * b).cbrt();
-        let m = (0.211_903_498_2 * r + 0.680_699_545_1 * g + 0.107_396_956_6 * b).cbrt();
-        let s = (0.088_302_461_9 * r + 0.281_718_837_6 * g + 0.629_978_700_5 * b).cbrt();
+        // The product of `XYZtoLMS` and `lin_sRGB_to_XYZ`, without the weights of red.
+        let (g_offset, b_offset) = (g - r, b - r);
+        let l = r + 0.536_332_537_261_734_8 * g_offset + 0.051_445_993_267_502_2 * b_offset;
+        let m = r + 0.680_699_550_645_234_4 * g_offset + 0.107_396_953_536_940_6 * b_offset;
+        let s = r + 0.281_718_839_136_121_5 * g_offset + 0.629_978_701_673_822_2 * b_offset;
+        let (l, m, s) = (l.cbrt(), m.cbrt(), s.cbrt());
+
+        // `LMStoOKLab`, without the weights of M.
+        let (l_offset, s_offset) = (l - m, s - m);
         Self::new(
-            0.210_454_255_3 * l + 0.793_617_785_0 * m - 0.004_072_046_8 * s,
-            1.977_998_495_1 * l - 2.428_592_205_0 * m + 0.450_593_709_9 * s,
-            0.025_904_037_1 * l + 0.782_771_766_2 * m - 0.808_675_766_0 * s,
+            m + 0.210_454_268_309_314 * l_offset - 0.004_072_043_011_619_3 * s_offset,
+            1.977_998_532_431_168_4 * l_offset + 0.450_593_709_617_411 * s_offset,
+            0.025_904_042_465_547_8 * l_offset - 0.808_675_754_923_077_4 * s_offset,
         )
     }
 }
@@ -85,6 +94,30 @@ mod tests {
         assert_approx_eq!(actual.l, expected.l, 1e-5);
         assert_approx_eq!(actual.a, expected.a, 1e-5);
         assert_approx_eq!(actual.b, expected.b, 1e-5);
+    }
+
+    #[rstest]
+    #[case::dark(0.001)]
+    #[case::middle(0.215_860_500_2)]
+    #[case::white(1.0)]
+    fn test_from_linear_rgb_gray_without_chroma(#[case] value: f64) {
+        // Arrange
+        let rgb = LinearRgb::new(value, value, value);
+
+        // Act
+        let actual = Oklab::from(rgb);
+
+        // Assert
+        assert_eq!((actual.a, actual.b), (0.0, 0.0));
+    }
+
+    #[test]
+    fn test_from_linear_rgb_white_lightness() {
+        // Act
+        let actual = Oklab::from(LinearRgb::new(1.0, 1.0, 1.0));
+
+        // Assert
+        assert_eq!(actual.l, 1.0);
     }
 
     #[test]
