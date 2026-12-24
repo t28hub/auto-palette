@@ -1,0 +1,21 @@
+core:
+  - changed-files:
+      - any-glob-to-any-file: 'crates/auto-palette/**'
+
+cli:
+  - changed-files:
+      - any-glob-to-any-file: 'crates/auto-palette-cli/**'
+
+wasm:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'crates/auto-palette-wasm/**'
+          - 'packages/auto-palette-wasm/**'
+
+github_actions:
+  - changed-files:
+      - any-glob-to-any-file: '.github/workflows/**'
+
+documentation:
+  - changed-files:
+      - any-glob-to-all-files: '**/*.md'

@@ -1,0 +1,24 @@
+name: Label
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  label:
+    # The token is read-only on pull requests from forks, so labeling them would fail.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Label by changed files
+        uses: actions/labeler@v7.0.0
+        with:
+          sync-labels: true

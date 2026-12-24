@@ -5,7 +5,7 @@ Note: This project is released with a [CODE_OF_CONDUCT](CODE_OF_CONDUCT.md). By 
 
 ## Issues
 
-Use [GitHub Issues](https://github.com/t28hub/auto-palette/issues) for bugs and enhancements.  
+Use [GitHub Issues](https://github.com/t28hub/auto-palette/issues) for bugs, enhancements, and questions.  
 Please search existing issues before filing a new one.
 
 ## Pull Requests
