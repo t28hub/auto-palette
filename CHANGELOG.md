@@ -8,15 +8,31 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Add the `ExtractionError`, `SelectionError`, and `UnsupportedError` types, whose `kind()` tells the causes apart. (#255)
+- Add `Error::Image`, so `?` converts an `ImageError` into `Error`. (#255)
+
 ### Changed
+
+- Raise the minimum supported Rust version from 1.86 to 1.88. (#295)
+- Replace `Error::PaletteExtractionError` with `Error::Extraction`, and `Error::SwatchSelectionError` with `Error::Selection`. (#255)
+- Merge `Error::UnsupportedAlgorithm` and `Error::UnsupportedTheme` into `Error::Unsupported`. (#255)
+- Mark `Error` and `ImageError` as `#[non_exhaustive]`, so a `match` on them needs a wildcard arm. (#255)
+- Make `PaletteBuilder::algorithm` generic, so an inferred argument needs a type, such as `parse::<Algorithm>()`. (#251)
+- Update to Rust edition 2024. (#357)
+- Refactor the internal segmentation module to use config structs and shared input and error types. (#251, #253)
 
 ### Deprecated
 
 ### Removed
 
+- Remove the `ImageResult` type alias, use `Result<T, ImageError>` instead. (#255)
+- Remove AVIF, OpenEXR, Radiance HDR, and farbfeld from the CLI. None of them worked before. (#312)
+
 ### Fixed
 
 ### Security
+
+- Upgrade Vite and drop `rimraf` to resolve vulnerabilities in npm development dependencies. (#293)
 
 ## [v0.9.2](https://github.com/t28hub/auto-palette/compare/v0.9.1...v0.9.2) - 2025-09-08
 
