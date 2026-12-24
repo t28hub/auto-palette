@@ -96,12 +96,17 @@ fn main() -> anyhow::Result<()> {
         .print(&context, &swatches)
         .unwrap();
 
-    println!(
+    let summary = format!(
         "Extracted {} swatch(es) in {}.{:03} seconds",
         palette.len(),
         instant.elapsed().as_secs(),
         instant.elapsed().subsec_millis()
     );
+    if args.output_format == args::OutputFormat::Json {
+        eprintln!("{summary}");
+    } else {
+        println!("{summary}");
+    }
 
     Ok(())
 }

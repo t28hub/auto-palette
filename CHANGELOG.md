@@ -30,6 +30,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Keep CLI JSON output parseable by sending extraction timing to stderr.
+
 ### Security
 
 - Upgrade Vite and drop `rimraf` to resolve vulnerabilities in npm development dependencies. (#293)
