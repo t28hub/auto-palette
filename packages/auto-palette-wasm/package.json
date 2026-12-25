@@ -14,12 +14,15 @@
     "name": "Tatsuya Maki",
     "url": "https://github.com/t28hub"
   },
+  "files": [
+    "dist"
+  ],
   "main": "dist/index.cjs",
   "module": "dist/index.mjs",
   "types": "dist/index.d.cts",
   "exports": {
     "./package.json": "./package.json",
-    "./auto-palette_bg.wasm": "./dist/auto-palette_bg.wasm",
+    "./auto-palette_bg.wasm": "./dist/auto_palette_bg.wasm",
     ".": {
       "import": {
         "types": "./dist/index.d.mts",

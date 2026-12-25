@@ -1,10 +1,11 @@
 import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { type Algorithm, initialize, Palette, type Theme } from '@auto-palette/wasm';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { loadImageData } from './utils/image';
 
-const WASM_PATH = './dist/auto_palette_bg.wasm';
+const WASM_PATH = createRequire(import.meta.url).resolve('@auto-palette/wasm/auto-palette_bg.wasm');
 const IMAGE_PATH = resolve(process.cwd(), '../../gfx/laura-clugston-pwW2iV9TZao-unsplash.jpg');
 
 describe('@auto-palette/wasm', () => {
