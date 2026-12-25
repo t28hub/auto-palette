@@ -8,7 +8,6 @@ edition.workspace    = true
 rust-version         = "1.88.0"
 description          = "🎨 A Rust library that extracts prominent color palettes from images automatically."
 readme               = "./README.md"
-homepage.workspace   = true
 repository.workspace = true
 license.workspace    = true
 keywords             = ["color", "color-extraction", "color-palette", "image", "palette"]

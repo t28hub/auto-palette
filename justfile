@@ -72,13 +72,19 @@ format-check-toml:
 
 # Lint all files
 [group('lint')]
-lint: lint-rust lint-js lint-markdown
+lint: lint-rust lint-doc lint-js lint-markdown
 
 # Lint Rust files
 [group('lint')]
 lint-rust:
   cargo clippy --package auto-palette -- -D warnings
   cargo clippy --all-features -- -D warnings
+
+# Lint Rust documentation
+[group('lint')]
+lint-doc:
+  RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --package auto-palette
+  RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --all-features
 
 # Lint JavaScript and TypeScript files
 [group('lint')]

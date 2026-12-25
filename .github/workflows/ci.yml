@@ -92,6 +92,9 @@ jobs:
       - name: Lint with clippy
         run: just lint-rust
 
+      - name: Lint Rust documentation
+        run: just lint-doc
+
       - name: Check for unused dependencies
         run: just udeps
 

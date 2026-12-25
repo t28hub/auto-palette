@@ -23,10 +23,11 @@ use crate::next::{
 ///     255, 0, 0, 255, // Red
 ///     0, 0, 255, 255, // Blue
 /// ];
-/// let image = ImageRef::from_rgba8(&pixels, 2, 1).unwrap();
+/// let image = ImageRef::from_rgba8(&pixels, 2, 1)?;
 /// assert_eq!(image.width(), 2);
 /// assert_eq!(image.height(), 1);
 /// assert_eq!(image.format(), PixelFormat::Rgba8);
+/// # Ok::<(), auto_palette::next::Error>(())
 /// ```
 #[derive(Clone, Copy)]
 pub struct ImageRef<'a> {

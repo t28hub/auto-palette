@@ -29,7 +29,7 @@ pre-push:
   jobs:
     - name: lint rust
       glob: "**/*.rs"
-      run: just lint-rust
+      run: just lint-rust lint-doc
 
     - name: lint js
       glob: "**/*.{js,ts}"
