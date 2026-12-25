@@ -33,6 +33,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Keep CLI JSON output parseable by sending extraction timing to stderr. (#432)
 - Fix the `@auto-palette/wasm/auto-palette_bg.wasm` export, which pointed to a file that does not exist. (#435)
 - Exclude the sources, tests, and build settings from the `@auto-palette/wasm` npm package. (#435)
+- Accept grayscale and 16-bit images in the CLI, which used to exit without any message. (#438)
+- Report an error instead of panicking when the CLI cannot write its output. (#438)
 
 ### Security
 

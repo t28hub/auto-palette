@@ -1,8 +1,13 @@
-use std::{borrow::Cow, io::Cursor};
+use std::{
+    borrow::Cow,
+    io::{self, Cursor},
+    path::Path,
+    process,
+};
 
 use arboard::Clipboard;
-use assert_cmd::Command;
-use image::io::Reader as ImageReader;
+use assert_cmd::{Command, assert::OutputAssertExt, cargo::CommandCargoExt};
+use image::{DynamicImage, ImageBuffer, ImageReader, Luma, LumaA, Rgb, Rgba};
 use predicates::prelude::*;
 use rstest::rstest;
 
@@ -37,6 +42,52 @@ fn test_cli() {
                 .and(predicate::str::contains("Extracted 6 swatch(es) in")),
         );
     assert.success();
+}
+
+#[rstest]
+#[case::luma8("luma8.png", ImageBuffer::from_pixel(64, 64, Luma([128u8])), "#808080")]
+#[case::luma_alpha8("luma_alpha8.png", ImageBuffer::from_pixel(64, 64, LumaA([128u8, 255])), "#808080")]
+#[case::rgb8("rgb8.png", ImageBuffer::from_pixel(64, 64, Rgb([255u8, 0, 0])), "#FF0000")]
+#[case::rgba8("rgba8.png", ImageBuffer::from_pixel(64, 64, Rgba([255u8, 0, 0, 255])), "#FF0000")]
+#[case::luma16("luma16.png", ImageBuffer::from_pixel(64, 64, Luma([32896u16])), "#808080")]
+#[case::luma_alpha16("luma_alpha16.png", ImageBuffer::from_pixel(64, 64, LumaA([32896u16, 65535])), "#808080")]
+#[case::rgb16("rgb16.png", ImageBuffer::from_pixel(64, 64, Rgb([65535u16, 0, 0])), "#FF0000")]
+#[case::rgba16("rgba16.png", ImageBuffer::from_pixel(64, 64, Rgba([65535u16, 0, 0, 65535])), "#FF0000")]
+fn test_color_type(
+    #[case] file_name: &str,
+    #[case] image: impl Into<DynamicImage>,
+    #[case] expected: &str,
+) {
+    let path = Path::new(env!("CARGO_TARGET_TMPDIR")).join(file_name);
+    image.into().save(&path).unwrap();
+
+    let assert = auto_palette()
+        .arg(&path)
+        .arg("--algorithm")
+        .arg("kmeans")
+        .assert()
+        .stdout(predicate::str::contains(expected));
+    assert.success();
+}
+
+#[rstest]
+#[case::swatches("../../gfx/olympic_logo.png")]
+#[case::summary("../../gfx/colors/transparent.png")]
+fn test_closed_stdout(#[case] path: &str) {
+    let (reader, writer) = io::pipe().unwrap();
+    drop(reader);
+
+    let assert = process::Command::cargo_bin("auto-palette-cli")
+        .unwrap()
+        .arg(path)
+        .arg("--algorithm")
+        .arg("kmeans")
+        .stdout(writer)
+        .assert()
+        .stderr(predicate::str::contains(
+            "Error: failed to write the output",
+        ));
+    assert.code(1);
 }
 
 #[test]
