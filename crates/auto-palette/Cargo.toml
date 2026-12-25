@@ -14,6 +14,14 @@ license.workspace    = true
 keywords             = ["color", "color-extraction", "color-palette", "image", "palette"]
 categories           = ["algorithms", "graphics", "mathematics", "multimedia::images"]
 
+[features]
+default       = ["image"]
+image         = ["dep:image"]
+# Conversions from `image` 0.25 for the 1.0.0 API; enables the same dependency as `image` for now.
+image-0_25    = ["dep:image"]
+unstable-next = []
+wasm          = ["dep:serde"]
+
 [[example]]
 name              = "simple"
 path              = "examples/simple.rs"
@@ -46,14 +54,6 @@ divan      = { workspace = true }
 image      = { workspace = true, features = ["jpeg", "png"] }
 rstest     = { workspace = true }
 serde_test = { workspace = true }
-
-[features]
-default       = ["image"]
-image         = ["dep:image"]
-# Conversions from `image` 0.25 for the 1.0.0 API; enables the same dependency as `image` for now.
-image-0_25    = ["dep:image"]
-unstable-next = []
-wasm          = ["dep:serde"]
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ["cfg(coverage,coverage_nightly)"] }
