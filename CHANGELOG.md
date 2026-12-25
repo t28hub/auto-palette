@@ -4,13 +4,22 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased](https://github.com/t28hub/auto-palette/compare/v0.9.2...HEAD)
+## [Unreleased](https://github.com/t28hub/auto-palette/compare/v0.9.3...HEAD)
 ### Added
 ### Changed
 ### Deprecated
 ### Removed
 ### Fixed
 ### Security
+
+## [v0.9.3](https://github.com/t28hub/auto-palette/compare/v0.9.2...v0.9.3) - 2026-12-25
+### Removed
+- Remove AVIF, OpenEXR, Radiance HDR, and farbfeld from the CLI. None of them worked before. (#312)
+
+### Fixed
+- Keep CLI JSON output parseable by sending extraction timing to stderr. (#432)
+- Accept grayscale and 16-bit images in the CLI, which used to exit without any message. (#438)
+- Report an error instead of panicking when the CLI cannot write its output. (#438)
 
 ## [v0.9.2](https://github.com/t28hub/auto-palette/compare/v0.9.1...v0.9.2) - 2025-09-08
 ### Added
@@ -148,7 +157,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Initial release.
 
 
-[Unreleased]: https://github.com/t28hub/auto-palette/compare/v0.9.2...HEAD
+[Unreleased]: https://github.com/t28hub/auto-palette/compare/v0.9.3...HEAD
+[v0.9.3]: https://github.com/t28hub/auto-palette/compare/v0.9.2...v0.9.3
 [v0.9.2]: https://github.com/t28hub/auto-palette/compare/v0.9.1...v0.9.2
 [v0.9.1]: https://github.com/t28hub/auto-palette/compare/v0.9.0...v0.9.1
 [v0.9.0]: https://github.com/t28hub/auto-palette/compare/v0.8.2...v0.9.0
