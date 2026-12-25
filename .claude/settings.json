@@ -1,23 +1,27 @@
 {
-  "attribution": {
-    "commit": "",
-    "pr": ""
-  },
   "permissions": {
-    "allow": [],
+    "allow": [
+      "Bash(cargo +nightly fmt *)",
+      "Bash(cargo build *)",
+      "Bash(cargo check *)",
+      "Bash(cargo clippy *)",
+      "Bash(cargo doc *)",
+      "Bash(cargo nextest run *)",
+      "Bash(cargo test *)",
+      "Bash(just check)",
+      "Bash(just format*)",
+      "Bash(just lint*)",
+      "Bash(just test*)"
+    ],
     "ask": ["Bash(git push *)", "Bash(git * push *)", "Bash(git * push)"],
     "deny": [
-      "Bash(rm *)",
-      "Bash(sudo *)",
-      "Bash(curl *)",
-      "Bash(wget *)",
-      "Bash(git rebase *)",
-      "Bash(git rm *)",
-      "Bash(pnpm publish *)",
       "Bash(cargo publish *)",
-      "Read(/.env)",
-      "Read(/.env.*)",
-      "Read(/secrets/**)",
+      "Bash(pnpm publish *)",
+      "Bash(pnpm * publish *)",
+      "Bash(pnpm * publish)",
+      "Read(.env)",
+      "Read(.env.*)",
+      "Read(**/secrets/**)",
       "Read(*.local.*)"
     ]
   },
