@@ -228,3 +228,19 @@ fn test_help() {
         .stdout(predicate::str::contains(env!("CARGO_PKG_DESCRIPTION")));
     assert.success();
 }
+
+#[test]
+fn test_json_output() {
+    let assert = auto_palette()
+        .arg("../../gfx/olympic_logo.png")
+        .arg("--algorithm")
+        .arg("dbscan++")
+        .arg("--output-format")
+        .arg("json")
+        .assert()
+        .success();
+
+    let value: serde_json::Value = serde_json::from_slice(&assert.get_output().stdout).unwrap();
+    assert!(!value["swatches"].as_array().unwrap().is_empty());
+    assert.stderr(predicate::str::contains("swatch(es) in"));
+}
