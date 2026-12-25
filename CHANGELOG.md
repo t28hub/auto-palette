@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Remove AVIF, OpenEXR, Radiance HDR, and farbfeld from the CLI. None of them worked before. (#312)
 
 ### Fixed
+- Stop K-means and SLIC from adding a false black to theme results, or panicking in debug builds. (#253)
 - Keep CLI JSON output parseable by sending extraction timing to stderr. (#432)
 - Accept grayscale and 16-bit images in the CLI, which used to exit without any message. (#438)
 - Report an error instead of panicking when the CLI cannot write its output. (#438)

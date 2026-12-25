@@ -237,10 +237,13 @@ where
 
     /// Builds the `LabelImage` from the current state of the builder.
     ///
+    /// Empty segments are excluded from the result.
+    ///
     /// # Returns
     /// A new `LabelImage` instance containing the width, height, labels, and segments.
     #[must_use]
-    pub fn build(self) -> LabelImage<T> {
+    pub fn build(mut self) -> LabelImage<T> {
+        self.segments.retain(|_, segment| !segment.is_empty());
         LabelImage {
             width: self.width,
             height: self.height,
@@ -572,5 +575,25 @@ mod tests {
         assert_eq!(actual.width(), 480);
         assert_eq!(actual.height(), 320);
         assert_eq!(actual.segments.len(), 2);
+    }
+
+    #[test]
+    fn test_builder_build_filters_empty() {
+        // Arrange
+        let mut builder = LabelImage::<f64>::builder(480, 320);
+
+        let label1 = 0usize;
+        builder.get_mut(&label1); // Create empty segment
+
+        let label2 = 1usize;
+        let segment2 = builder.get_mut(&label2);
+        segment2.insert(0, &[1.0; LABXY_CHANNELS]);
+
+        // Act
+        let actual = builder.build();
+
+        // Assert
+        let labels: Vec<_> = actual.segments().map(SegmentMetadata::label).collect();
+        assert_eq!(labels, vec![label2]);
     }
 }
