@@ -1,4 +1,7 @@
-use std::{process, time::Instant};
+use std::{
+    io::{self, Write},
+    time::Instant,
+};
 
 use anyhow::Context;
 use auto_palette::{Algorithm, ImageData, Palette, Rgba, Theme};
@@ -53,19 +56,15 @@ fn main() -> anyhow::Result<()> {
         )
     };
 
-    let Ok(image_data) = ImageData::try_from(&resized) else {
-        process::exit(1);
-    };
+    let image_data = ImageData::from(&resized.into_rgba8());
 
     let instant = Instant::now();
     let algorithm = Algorithm::from(context.args().algorithm);
-    let Ok(palette) = Palette::<f64>::builder()
+    let palette = Palette::<f64>::builder()
         .algorithm(algorithm)
         .filter(|pixel: &Rgba| pixel[3] != 0)
         .build(&image_data)
-    else {
-        process::exit(1);
-    };
+        .context("failed to extract the palette")?;
 
     let count = context.args().count;
     if count < 1 {
@@ -94,7 +93,7 @@ fn main() -> anyhow::Result<()> {
         .args()
         .output_format
         .print(&context, &swatches)
-        .unwrap();
+        .context("failed to write the output")?;
 
     let summary = format!(
         "Extracted {} swatch(es) in {}.{:03} seconds",
@@ -105,7 +104,7 @@ fn main() -> anyhow::Result<()> {
     if args.output_format == args::OutputFormat::Json {
         eprintln!("{summary}");
     } else {
-        println!("{summary}");
+        writeln!(io::stdout(), "{summary}").context("failed to write the output")?;
     }
 
     Ok(())
