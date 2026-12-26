@@ -148,6 +148,49 @@ impl Color {
     pub fn to_hex_string(self) -> String {
         self.to_string()
     }
+
+    /// Checks whether the color is too light for white text, so that black text is easier to read.
+    ///
+    /// # Returns
+    /// `true` if white text on [`Color::to_rgb`] has a contrast ratio below 4.5, the minimum that
+    /// [WCAG] sets for text.
+    ///
+    /// # Examples
+    /// ```
+    /// use auto_palette::next::{ImageRef, Palette};
+    ///
+    /// let image = ImageRef::from_rgb8(&[255, 255, 0], 1, 1)?;
+    /// let palette = Palette::extract(image)?;
+    ///
+    /// let background = palette.swatches()[0].color();
+    /// let text = if background.is_light() {
+    ///     "black"
+    /// } else {
+    ///     "white"
+    /// };
+    /// assert_eq!(text, "black");
+    /// # Ok::<(), auto_palette::next::Error>(())
+    /// ```
+    ///
+    /// [WCAG]: https://www.w3.org/TR/WCAG22/#contrast-minimum
+    #[must_use]
+    pub fn is_light(self) -> bool {
+        /// The minimum contrast ratio of WCAG for text.
+        const MIN_CONTRAST: f64 = 4.5;
+
+        let luminance = LinearRgb::from(self.to_rgb()).compute_luminance();
+        let white_contrast = (1.0 + 0.05) / (luminance + 0.05);
+        white_contrast < MIN_CONTRAST
+    }
+
+    /// Checks whether the color is dark enough for white text.
+    ///
+    /// # Returns
+    /// `true` if [`Color::is_light`] is `false`.
+    #[must_use]
+    pub fn is_dark(self) -> bool {
+        !self.is_light()
+    }
 }
 
 /// Same as [`Color::to_hex_string`].
@@ -312,6 +355,38 @@ mod tests {
 
         // Assert
         assert_eq!(actual, "#ff00ab");
+    }
+
+    #[rstest]
+    #[case::white(Rgb::new(255, 255, 255), true)]
+    #[case::yellow(Rgb::new(255, 255, 0), true)]
+    #[case::darkest_light_gray(Rgb::new(119, 119, 119), true)]
+    #[case::lightest_dark_gray(Rgb::new(118, 118, 118), false)]
+    #[case::blue(Rgb::new(0, 0, 255), false)]
+    #[case::black(Rgb::new(0, 0, 0), false)]
+    fn test_is_light(#[case] rgb: Rgb, #[case] expected: bool) {
+        // Arrange
+        let color = Color::from_linear_rgb(LinearRgb::from(rgb));
+
+        // Act
+        let actual = color.is_light();
+
+        // Assert
+        assert_eq!(actual, expected);
+    }
+
+    #[rstest]
+    #[case::white(Rgb::new(255, 255, 255), false)]
+    #[case::black(Rgb::new(0, 0, 0), true)]
+    fn test_is_dark(#[case] rgb: Rgb, #[case] expected: bool) {
+        // Arrange
+        let color = Color::from_linear_rgb(LinearRgb::from(rgb));
+
+        // Act
+        let actual = color.is_dark();
+
+        // Assert
+        assert_eq!(actual, expected);
     }
 
     #[test]
