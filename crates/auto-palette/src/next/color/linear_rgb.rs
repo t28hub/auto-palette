@@ -28,6 +28,17 @@ impl LinearRgb {
     pub(crate) const fn new(r: f64, g: f64, b: f64) -> Self {
         Self { r, g, b }
     }
+
+    /// Computes the [relative luminance] of WCAG.
+    ///
+    /// # Returns
+    /// The luminance, from 0.0 for black to 1.0 for white.
+    ///
+    /// [relative luminance]: https://www.w3.org/TR/WCAG22/#dfn-relative-luminance
+    #[inline]
+    pub(crate) fn compute_luminance(self) -> f64 {
+        0.2126 * self.r + 0.7152 * self.g + 0.0722 * self.b
+    }
 }
 
 /// Decodes a gamma-encoded 8-bit sRGB color.
@@ -155,6 +166,20 @@ mod tests {
 
     use super::*;
     use crate::assert_approx_eq;
+
+    #[rstest]
+    #[case::black(LinearRgb::new(0.0, 0.0, 0.0), 0.0)]
+    #[case::white(LinearRgb::new(1.0, 1.0, 1.0), 1.0)]
+    #[case::red(LinearRgb::new(1.0, 0.0, 0.0), 0.2126)]
+    #[case::green(LinearRgb::new(0.0, 1.0, 0.0), 0.7152)]
+    #[case::blue(LinearRgb::new(0.0, 0.0, 1.0), 0.0722)]
+    fn test_compute_luminance(#[case] rgb: LinearRgb, #[case] expected: f64) {
+        // Act
+        let actual = rgb.compute_luminance();
+
+        // Assert
+        assert_approx_eq!(actual, expected);
+    }
 
     #[rstest]
     #[case::black(0, 0.0)]
