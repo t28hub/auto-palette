@@ -7,12 +7,13 @@
 //!
 //! ```text
 //! Rgb → LinearRgb ⇄ Oklab ⇄ Oklch → Okhsv
-//! Rgb ← Srgb ⇄ LinearRgb
+//! Hsl ← Rgb ← Srgb ⇄ LinearRgb
 //! ```
 
 mod alpha_color;
 mod delta_e;
 mod gamut;
+mod hsl;
 mod linear_rgb;
 mod okhsv;
 mod oklab;
@@ -30,9 +31,9 @@ pub(crate) use self::{
     linear_rgb::LinearRgb,
     srgb::Srgb,
 };
-pub use self::{okhsv::Okhsv, oklab::Oklab, oklch::Oklch, rgb::Rgb};
+pub use self::{hsl::Hsl, okhsv::Okhsv, oklab::Oklab, oklch::Oklch, rgb::Rgb};
 
-/// A color, read as RGB, OKLab, OKLCh, or Okhsv.
+/// A color, read as RGB, HSL, OKLab, OKLCh, or Okhsv.
 ///
 /// # Examples
 /// ```
@@ -44,6 +45,7 @@ pub use self::{okhsv::Okhsv, oklab::Oklab, oklch::Oklch, rgb::Rgb};
 /// let color = palette.swatches()[0].color();
 /// assert_eq!(color.to_string(), "#ff0000");
 /// assert_eq!(color.to_rgb().to_string(), "rgb(255, 0, 0)");
+/// assert_eq!(color.to_hsl().to_string(), "hsl(0 100% 50%)");
 /// assert_eq!(color.to_oklch().to_string(), "oklch(0.62796 0.25768 29.23)");
 /// # Ok::<(), auto_palette::next::Error>(())
 /// ```
@@ -126,6 +128,16 @@ impl Color {
     pub fn to_rgb(self) -> Rgb {
         let srgb = GamutMapping::default().map(self.to_oklch());
         Rgb::from(srgb)
+    }
+
+    /// Converts the color to HSL.
+    ///
+    /// # Returns
+    /// The values of [`Color::to_rgb`] in HSL.
+    #[inline]
+    #[must_use]
+    pub fn to_hsl(self) -> Hsl {
+        Hsl::from(self.to_rgb())
     }
 
     /// Formats the color as a hexadecimal string.
@@ -264,6 +276,30 @@ mod tests {
 
         // Assert: still a green.
         assert_eq!(actual, Rgb::new(0, 194, 72));
+    }
+
+    #[test]
+    fn test_to_hsl() {
+        // Arrange
+        let color = Color::from_linear_rgb(LinearRgb::from(Rgb::new(0, 255, 0)));
+
+        // Act
+        let actual = color.to_hsl();
+
+        // Assert
+        assert_eq!(actual, Hsl::new(120.0, 1.0, 0.5));
+    }
+
+    #[test]
+    fn test_to_hsl_without_hue_for_color_rounded_to_gray() {
+        // Arrange
+        let color = Color::from_oklab(Oklab::new(0.6, 0.0002, 0.0));
+
+        // Act
+        let actual = color.to_hsl();
+
+        // Assert
+        assert_eq!([actual.h, actual.s], [0.0, 0.0]);
     }
 
     #[test]
