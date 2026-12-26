@@ -21,6 +21,8 @@ mod rgb;
 mod srgb;
 mod toe;
 
+use std::fmt;
+
 pub(crate) use self::{
     alpha_color::AlphaColor,
     delta_e::DeltaE,
@@ -31,6 +33,20 @@ pub(crate) use self::{
 pub use self::{okhsv::Okhsv, oklab::Oklab, oklch::Oklch, rgb::Rgb};
 
 /// A color, read as RGB, OKLab, OKLCh, or Okhsv.
+///
+/// # Examples
+/// ```
+/// use auto_palette::next::{ImageRef, Palette};
+///
+/// let image = ImageRef::from_rgb8(&[255, 0, 0], 1, 1)?;
+/// let palette = Palette::extract(image)?;
+///
+/// let color = palette.swatches()[0].color();
+/// assert_eq!(color.to_string(), "#ff0000");
+/// assert_eq!(color.to_rgb().to_string(), "rgb(255, 0, 0)");
+/// assert_eq!(color.to_oklch().to_string(), "oklch(0.62796 0.25768 29.23)");
+/// # Ok::<(), auto_palette::next::Error>(())
+/// ```
 #[derive(Debug, Clone, Copy)]
 pub struct Color(
     /// The color in OKLab, always with finite values.
@@ -118,8 +134,15 @@ impl Color {
     /// The values of [`Color::to_rgb`] as `#rrggbb` in lowercase.
     #[must_use]
     pub fn to_hex_string(self) -> String {
+        self.to_string()
+    }
+}
+
+/// Same as [`Color::to_hex_string`].
+impl fmt::Display for Color {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let Rgb { r, g, b } = self.to_rgb();
-        format!("#{r:02x}{g:02x}{b:02x}")
+        write!(f, "#{r:02x}{g:02x}{b:02x}")
     }
 }
 
@@ -250,6 +273,18 @@ mod tests {
 
         // Act
         let actual = color.to_hex_string();
+
+        // Assert
+        assert_eq!(actual, "#ff00ab");
+    }
+
+    #[test]
+    fn test_display() {
+        // Arrange
+        let color = Color::from_linear_rgb(LinearRgb::from(Rgb::new(255, 0, 171)));
+
+        // Act
+        let actual = color.to_string();
 
         // Assert
         assert_eq!(actual, "#ff00ab");

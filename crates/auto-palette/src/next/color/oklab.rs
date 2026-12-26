@@ -1,4 +1,7 @@
+use std::fmt;
+
 use super::{Color, LinearRgb, Oklch};
+use crate::next::math::round;
 
 /// A color in OKLab, a color space where equal distances look like equal differences.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -25,6 +28,16 @@ impl Oklab {
     #[inline]
     pub(crate) const fn new(l: f64, a: f64, b: f64) -> Self {
         Self { l, a, b }
+    }
+}
+
+/// Formats the color as `oklab()` in CSS, with up to 5 decimal places.
+impl fmt::Display for Oklab {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let l = round(self.l, 5);
+        let a = round(self.a, 5);
+        let b = round(self.b, 5);
+        write!(f, "oklab({l} {a} {b})")
     }
 }
 
@@ -76,6 +89,21 @@ mod tests {
 
     use super::*;
     use crate::{assert_approx_eq, next::testing::color::color};
+
+    #[rstest]
+    #[case::without_trailing_zeros(Oklab::new(0.54, -0.1, -0.02), "oklab(0.54 -0.1 -0.02)")]
+    #[case::without_decimal_points(Oklab::new(1.0, 0.0, 0.0), "oklab(1 0 0)")]
+    #[case::rounded(
+        Oklab::new(0.627_955_4, 0.224_863_1, 0.125_846_3),
+        "oklab(0.62796 0.22486 0.12585)"
+    )]
+    fn test_display(#[case] oklab: Oklab, #[case] expected: &str) {
+        // Act
+        let actual = oklab.to_string();
+
+        // Assert
+        assert_eq!(actual, expected);
+    }
 
     #[rstest]
     #[case::black(LinearRgb::new(0.0, 0.0, 0.0), Oklab::new(0.0, 0.0, 0.0))]

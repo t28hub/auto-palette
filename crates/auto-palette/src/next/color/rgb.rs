@@ -1,3 +1,5 @@
+use std::fmt;
+
 use super::Srgb;
 
 /// A color in 8-bit sRGB, the usual RGB of hex codes such as `#ff00ab`.
@@ -28,6 +30,13 @@ impl Rgb {
     }
 }
 
+/// Formats the color as `rgb()` in CSS, such as `rgb(255, 0, 171)`.
+impl fmt::Display for Rgb {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "rgb({}, {}, {})", self.r, self.g, self.b)
+    }
+}
+
 /// Rounds each channel to 8 bits, clamping values outside the gamut.
 impl From<Srgb> for Rgb {
     #[inline]
@@ -53,6 +62,18 @@ mod tests {
     use rstest::rstest;
 
     use super::*;
+
+    #[test]
+    fn test_display() {
+        // Arrange
+        let rgb = Rgb::new(218, 165, 32);
+
+        // Act
+        let actual = rgb.to_string();
+
+        // Assert
+        assert_eq!(actual, "rgb(218, 165, 32)");
+    }
 
     #[rstest]
     #[case::black(0.0, 0)]
