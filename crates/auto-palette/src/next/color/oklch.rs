@@ -1,4 +1,7 @@
+use std::fmt;
+
 use super::{Color, Oklab};
+use crate::next::math::round;
 
 /// A color in OKLCh, OKLab as lightness, chroma, and hue.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -28,6 +31,17 @@ impl Oklch {
     }
 }
 
+/// Formats the color as `oklch()` in CSS, with up to 5 decimal places, or 2 for the hue.
+impl fmt::Display for Oklch {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let l = round(self.l, 5);
+        let c = round(self.c, 5);
+        // Rounding can bring a hue up to 360.0.
+        let h = round(self.h, 2) % 360.0;
+        write!(f, "oklch({l} {c} {h})")
+    }
+}
+
 /// Converts the a and b axes to chroma and hue.
 impl From<Oklab> for Oklch {
     #[inline]
@@ -54,6 +68,22 @@ mod tests {
 
     use super::*;
     use crate::{assert_approx_eq, next::testing::color::color};
+
+    #[rstest]
+    #[case::without_trailing_zeros(Oklch::new(0.5643, 0.09, 123.4), "oklch(0.5643 0.09 123.4)")]
+    #[case::without_decimal_points(Oklch::new(1.0, 0.0, 0.0), "oklch(1 0 0)")]
+    #[case::rounded(
+        Oklch::new(0.627_955_4, 0.257_683_3, 29.233_834),
+        "oklch(0.62796 0.25768 29.23)"
+    )]
+    #[case::hue_rounded_to_full_turn(Oklch::new(0.5, 0.1, 359.996), "oklch(0.5 0.1 0)")]
+    fn test_display(#[case] oklch: Oklch, #[case] expected: &str) {
+        // Act
+        let actual = oklch.to_string();
+
+        // Assert
+        assert_eq!(actual, expected);
+    }
 
     #[rstest]
     #[case::red(
