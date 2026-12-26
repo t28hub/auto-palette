@@ -37,7 +37,7 @@ Using `auto-palette` in your Rust project, add it to your `Cargo.toml`.
 
 ```toml
 [dependencies]
-auto-palette = "0.9.2"
+auto-palette = "0.9.3"
 ```
 
 > [!NOTE]
@@ -94,7 +94,7 @@ This method requires the `image` feature to be enabled. The `image` feature is e
 
 ```toml
 [dependencies]
-auto-palette = { version = "0.9.2", features = ["image"] }
+auto-palette = { version = "0.9.3", features = ["image"] }
 image        = { version = "0.25.6", features = ["jpeg"] } # if you want to load jpeg images
 ```
 
