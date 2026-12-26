@@ -4,7 +4,7 @@ use std::path::Path;
 
 use auto_palette::{
     assert_approx_eq,
-    next::{Mood, Palette, Swatch, SwatchQuery},
+    next::{Mood, Palette, Segmentation, Swatch, SwatchQuery},
 };
 use image::RgbaImage;
 use rstest::rstest;
@@ -130,6 +130,28 @@ where
 
     // Assert
     assert_eq!(format_sorted_hex_strings(&actual), expected);
+}
+
+#[rstest]
+#[case::kmeans(Segmentation::KMeans)]
+#[case::slic(Segmentation::Slic)]
+#[case::snic(Segmentation::Snic)]
+fn test_extract_flag_colors_with_segmentation(#[case] segmentation: Segmentation) {
+    // Arrange
+    let image = load("flags/za.png");
+    let builder = Palette::builder().segmentation(segmentation);
+
+    // Act
+    let actual = builder.extract(&image).unwrap();
+
+    // Assert
+    let swatches = actual.select_swatches(6);
+    assert_eq!(
+        format_sorted_hex_strings(&swatches),
+        [
+            "#000000", "#001489", "#007749", "#e03c31", "#ffb81c", "#ffffff"
+        ]
+    );
 }
 
 #[rstest]

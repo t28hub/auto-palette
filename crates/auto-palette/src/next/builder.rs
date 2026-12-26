@@ -3,6 +3,7 @@ use std::num::NonZeroU32;
 use crate::next::{
     Error,
     ImageRef,
+    Segmentation,
     extraction::{Extractor, Preprocessor},
     image::Scaling,
     palette::Palette,
@@ -61,6 +62,21 @@ impl PaletteBuilder {
         self
     }
 
+    /// Sets the algorithm that groups the pixels into segments.
+    ///
+    /// The default is [`Segmentation::Snic`].
+    ///
+    /// # Arguments
+    /// * `segmentation` - The algorithm to use.
+    ///
+    /// # Returns
+    /// The builder with `segmentation`.
+    #[must_use]
+    pub fn segmentation(mut self, segmentation: Segmentation) -> Self {
+        self.extractor = self.extractor.with_segmentation(segmentation.into());
+        self
+    }
+
     /// Extracts the colors of an image with the options.
     ///
     /// # Arguments
@@ -96,6 +112,8 @@ impl Default for PaletteBuilder {
 
 #[cfg(test)]
 mod tests {
+    use rstest::rstest;
+
     use super::*;
 
     /// A red pixel beside a blue one.
@@ -124,6 +142,25 @@ mod tests {
 
         // Assert
         assert_eq!(actual.len(), 2);
+    }
+
+    #[rstest]
+    #[case::kmeans(Segmentation::KMeans, 2)]
+    #[case::slic(Segmentation::Slic, 1)]
+    #[case::snic(Segmentation::Snic, 1)]
+    fn test_extract_with_segmentation(#[case] segmentation: Segmentation, #[case] expected: usize) {
+        // Arrange
+        // A red pixel in a white 64x64 image, which only k-means keeps apart from the white.
+        let mut pixels = [255; 64 * 64 * 4];
+        pixels[1..3].fill(0);
+        let image = ImageRef::from_rgba8(&pixels, 64, 64).unwrap();
+        let builder = PaletteBuilder::default().segmentation(segmentation);
+
+        // Act
+        let actual = builder.extract(image).unwrap();
+
+        // Assert
+        assert_eq!(actual.len(), expected);
     }
 
     #[test]
