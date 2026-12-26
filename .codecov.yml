@@ -2,14 +2,15 @@ coverage:
   status:
     project:
       default:
-        target: 90%
-        threshold: 1%
-        base: auto
+        target: auto
+        threshold: 0.5%
+        removed_code_behavior: off
     patch:
       default:
-        target: 75%
-        threshold: 5%
-        base: auto
+        target: 90%
+
+comment:
+  require_changes: true
 
 codecov:
   require_ci_to_pass: true
