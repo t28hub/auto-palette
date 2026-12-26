@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased](https://github.com/t28hub/auto-palette/compare/v0.9.2...HEAD)
+## [Unreleased](https://github.com/t28hub/auto-palette/compare/v0.9.3...HEAD)
 
 ### Added
 
@@ -26,19 +26,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Removed
 
 - Remove the `ImageResult` type alias, use `Result<T, ImageError>` instead. (#255)
-- Remove AVIF, OpenEXR, Radiance HDR, and farbfeld from the CLI. None of them worked before. (#312)
 
 ### Fixed
 
-- Keep CLI JSON output parseable by sending extraction timing to stderr. (#432)
 - Fix the `@auto-palette/wasm/auto-palette_bg.wasm` export, which pointed to a file that does not exist. (#435)
 - Exclude the sources, tests, and build settings from the `@auto-palette/wasm` npm package. (#435)
-- Accept grayscale and 16-bit images in the CLI, which used to exit without any message. (#438)
-- Report an error instead of panicking when the CLI cannot write its output. (#438)
 
 ### Security
 
 - Upgrade Vite and drop `rimraf` to resolve vulnerabilities in npm development dependencies. (#293)
+
+## [v0.9.3](https://github.com/t28hub/auto-palette/compare/v0.9.2...v0.9.3) - 2026-12-26
+
+### Removed
+
+- Remove AVIF, OpenEXR, Radiance HDR, and farbfeld from the CLI. None of them worked before. (#312)
+
+### Fixed
+
+- Stop K-means and SLIC from adding a false black to theme results, or panicking in debug builds. (#253)
+- Keep CLI JSON output parseable by sending extraction timing to stderr. (#432)
+- Accept grayscale and 16-bit images in the CLI, which used to exit without any message. (#438)
+- Report an error instead of panicking when the CLI cannot write its output. (#438)
 
 ## [v0.9.2](https://github.com/t28hub/auto-palette/compare/v0.9.1...v0.9.2) - 2025-09-08
 
