@@ -60,6 +60,11 @@ Please follow these steps:
    - Use clear descriptions, link issues (e.g., "Closes #123").
    - Follow Conventional Commits (e.g., `feat(wasm): add browser e2e`).
 
+8. If the pull request changes code, check that CodeRabbit reviewed it before merging
+
+   The check passes even when it says "Review rate limited".
+   In that case, wait as long as CodeRabbit's comment says, comment `@coderabbitai review`, and wait for "Review completed".
+
 ## Code Style
 
 - Rust: [rustfmt](https://github.com/rust-lang/rustfmt) with repo config (`.rustfmt.toml`) and clippy.
