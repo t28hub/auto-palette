@@ -62,8 +62,9 @@ Please follow these steps:
 
 8. If the pull request changes code, check that CodeRabbit reviewed it before merging
 
-   The check passes even when it says "Review rate limited".
-   In that case, wait as long as CodeRabbit's comment says, comment `@coderabbitai review`, and wait for "Review completed".
+   CodeRabbit reviews a pull request once, and its check passes even when it says "Review rate limited".
+   If the review was rate limited, or later commits need another one, comment `@coderabbitai review` and wait for "Review completed".
+   When rate limited, first wait as long as CodeRabbit's comment says.
 
 ## Code Style
 
