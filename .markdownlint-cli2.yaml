@@ -19,3 +19,9 @@ overrides:
     combine: merge
     config:
       first-line-heading: false
+  # CodeRabbit takes the name from the front matter and the body as the instructions.
+  - filter:
+      - '.coderabbit/**'
+    combine: merge
+    config:
+      first-line-heading: false
