@@ -12,7 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 ### Security
 
-## [v0.9.3](https://github.com/t28hub/auto-palette/compare/v0.9.2...v0.9.3) - 2026-12-25
+## [v0.9.3](https://github.com/t28hub/auto-palette/compare/v0.9.2...v0.9.3) - 2026-12-26
 ### Removed
 - Remove AVIF, OpenEXR, Radiance HDR, and farbfeld from the CLI. None of them worked before. (#312)
 
