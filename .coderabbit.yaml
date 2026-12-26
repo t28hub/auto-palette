@@ -15,6 +15,10 @@ reviews:
   suggested_reviewers: false
 
   auto_review:
+    # Review each PR once to save the review limit for other PRs. Keep incremental
+    # reviews on, so that a later push can get a rate-limited PR its first review.
+    auto_incremental_review: true
+    auto_pause_after_reviewed_commits: 1
     # Dependency bumps are a large share of PRs and use up the review limit.
     ignore_usernames:
       - "dependabot[bot]"
