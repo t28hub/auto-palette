@@ -25,6 +25,20 @@ pub(crate) struct Extractor {
 }
 
 impl Extractor {
+    /// Sets the segmentation algorithm.
+    ///
+    /// # Arguments
+    /// * `segmentation` - The algorithm that splits the prepared image into segments.
+    ///
+    /// # Returns
+    /// The extractor with `segmentation`.
+    pub(crate) fn with_segmentation(self, segmentation: SegmentationAlgorithm) -> Self {
+        Self {
+            segmentation,
+            ..self
+        }
+    }
+
     /// Extracts the prominent colors of a prepared image.
     ///
     /// # Arguments

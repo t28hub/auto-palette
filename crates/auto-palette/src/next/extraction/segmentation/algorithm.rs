@@ -1,5 +1,6 @@
 use super::{kmeans::KMeans, slic::Slic, snic::Snic};
 use crate::next::{
+    Segmentation,
     color::{AlphaColor, Color},
     image::ImageBuf,
 };
@@ -34,31 +35,27 @@ impl SegmentId {
 /// The segmentation algorithm to use.
 #[derive(Debug, Clone)]
 pub(crate) enum SegmentationAlgorithm {
-    /// SNIC ([`Snic`]).
-    Snic(Snic),
     /// K-means ([`KMeans`]).
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "selected by the builder, which is not implemented yet"
-        )
-    )]
     KMeans(KMeans),
     /// SLIC ([`Slic`]).
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "selected by the builder, which is not implemented yet"
-        )
-    )]
     Slic(Slic),
+    /// SNIC ([`Snic`]).
+    Snic(Snic),
 }
 
 impl Default for SegmentationAlgorithm {
     fn default() -> Self {
-        Self::Snic(Snic::default())
+        Self::from(Segmentation::default())
+    }
+}
+
+impl From<Segmentation> for SegmentationAlgorithm {
+    fn from(segmentation: Segmentation) -> Self {
+        match segmentation {
+            Segmentation::KMeans => Self::KMeans(KMeans::default()),
+            Segmentation::Slic => Self::Slic(Slic::default()),
+            Segmentation::Snic => Self::Snic(Snic::default()),
+        }
     }
 }
 
@@ -74,9 +71,9 @@ impl SegmentationAlgorithm {
     /// of pixels.
     pub(crate) fn label(&self, image: &ImageBuf<AlphaColor<Color>>) -> Vec<Option<SegmentId>> {
         match self {
-            Self::Snic(snic) => snic.label(image),
             Self::KMeans(kmeans) => kmeans.label(image),
             Self::Slic(slic) => slic.label(image),
+            Self::Snic(snic) => snic.label(image),
         }
     }
 }
@@ -86,11 +83,23 @@ mod tests {
     use rstest::rstest;
 
     use super::*;
-    use crate::next::testing::{color::BLACK, extraction::image};
+    use crate::next::{
+        image::Size,
+        testing::{
+            color::{BLACK, gradient},
+            extraction::image,
+        },
+    };
 
     /// A 2x1 image of an opaque pixel and a transparent pixel.
     fn image_with_transparent_pixel() -> ImageBuf<AlphaColor<Color>> {
         image(&[[Some(BLACK), None]])
+    }
+
+    /// A 16x16 gradient, which each algorithm splits in its own way.
+    fn gradient_image() -> ImageBuf<AlphaColor<Color>> {
+        let pixels = gradient::<256>().map(AlphaColor::opaque);
+        ImageBuf::new(Size::new(16, 16), pixels.to_vec())
     }
 
     #[test]
@@ -103,10 +112,21 @@ mod tests {
     }
 
     #[rstest]
-    #[case::snic(
-        SegmentationAlgorithm::Snic(Snic::default()),
-        Snic::default().label(&image_with_transparent_pixel())
-    )]
+    #[case::kmeans(Segmentation::KMeans, KMeans::default().label(&gradient_image()))]
+    #[case::slic(Segmentation::Slic, Slic::default().label(&gradient_image()))]
+    #[case::snic(Segmentation::Snic, Snic::default().label(&gradient_image()))]
+    fn test_from_segmentation(
+        #[case] segmentation: Segmentation,
+        #[case] expected: Vec<Option<SegmentId>>,
+    ) {
+        // Act
+        let actual = SegmentationAlgorithm::from(segmentation);
+
+        // Assert
+        assert_eq!(actual.label(&gradient_image()), expected);
+    }
+
+    #[rstest]
     #[case::kmeans(
         SegmentationAlgorithm::KMeans(KMeans::default()),
         KMeans::default().label(&image_with_transparent_pixel())
@@ -114,6 +134,10 @@ mod tests {
     #[case::slic(
         SegmentationAlgorithm::Slic(Slic::default()),
         Slic::default().label(&image_with_transparent_pixel())
+    )]
+    #[case::snic(
+        SegmentationAlgorithm::Snic(Snic::default()),
+        Snic::default().label(&image_with_transparent_pixel())
     )]
     fn test_label(
         #[case] segmentation: SegmentationAlgorithm,

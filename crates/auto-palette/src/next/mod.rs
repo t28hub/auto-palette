@@ -11,6 +11,7 @@ mod math;
 mod mood;
 mod palette;
 mod query;
+mod segmentation;
 mod selection;
 mod swatch;
 #[cfg(test)]
@@ -23,4 +24,5 @@ pub use image::{ImageRef, PixelFormat, Position};
 pub use mood::Mood;
 pub use palette::Palette;
 pub use query::SwatchQuery;
+pub use segmentation::Segmentation;
 pub use swatch::Swatch;
