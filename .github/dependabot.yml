@@ -4,6 +4,11 @@ updates:
     directory: '/'
     schedule:
       interval: 'weekly'
+    groups:
+      wasm-bindgen:
+        patterns:
+          - 'wasm-bindgen*'
+          - 'web-sys'
     assignees:
       - 't28hub'
 
@@ -18,5 +23,11 @@ updates:
     directory: '/'
     schedule:
       interval: 'weekly'
+    open-pull-requests-limit: 10
+    groups:
+      vitest:
+        patterns:
+          - 'vitest'
+          - '@vitest/*'
     assignees:
       - 't28hub'
