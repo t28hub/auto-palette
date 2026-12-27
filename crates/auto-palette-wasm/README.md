@@ -1,14 +1,8 @@
 # `auto-palette-wasm`
 
-> A WebAssembly binding for [`auto-palette`](https://crates.io/crates/auto-palette), allowing it to automatically extract color palettes from images.
+> 🎨 WebAssembly bindings for [`auto-palette`](https://crates.io/crates/auto-palette), a library for extracting prominent color palettes from images.
 
 ## Development
-
-### Run unit tests
-
-```sh
-cargo nextest run --tests --package auto-palette-wasm
-```
 
 ### Run wasm-pack tests
 

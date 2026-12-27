@@ -6,7 +6,7 @@ edition.workspace    = true
 # `cargo msrv` does not support `rust-version.workspace` yet.
 # https://github.com/foresterre/cargo-msrv/issues/590
 rust-version         = "1.88.0"
-description          = "🎨 CLI tool to extract a prominent color palette from an image."
+description          = "🎨 A CLI tool for extracting prominent color palettes from images."
 readme               = "./README.md"
 repository.workspace = true
 license.workspace    = true

@@ -1,6 +1,6 @@
 {
   "name": "@auto-palette/wasm",
-  "description": "WebAssembly module for auto-palette, extract prominent color palette from your image automatically",
+  "description": "WebAssembly bindings for auto-palette, a library for extracting prominent color palettes from images.",
   "version": "0.1.0",
   "license": "MIT",
   "homepage": "https://github.com/t28hub/auto-palette",
