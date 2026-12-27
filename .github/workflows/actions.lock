@@ -13,7 +13,7 @@ workflows:
         - 'pnpm/action-setup@v6.1.1'
         - 'swatinem/rust-cache@v2.9.3'
         - 'taiki-e/install-action@v2.91.7'
-    '.github/workflows/codsspeed.yml':
+    '.github/workflows/codspeed.yml':
         - 'actions/checkout@v7.0.1'
         - 'codspeedhq/action@v5.8.3'
         - 'moonrepo/setup-rust@v1.3.0'
