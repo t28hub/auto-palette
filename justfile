@@ -11,6 +11,9 @@ alias t := test
 # Keep in sync with WASM_PACK_VERSION in .github/workflows/ci.yml
 wasm_pack_version := "0.15.1"
 
+# Keep in sync with ZIZMOR_VERSION in .github/workflows/ci.yml
+zizmor_version := "1.33.1"
+
 # Install all necessary tools and dependencies
 [group('setup')]
 setup:
@@ -18,7 +21,7 @@ setup:
   rustup target add wasm32-unknown-unknown
   cargo install cargo-binstall
   cargo binstall --no-confirm cargo-nextest cargo-llvm-cov cargo-audit cargo-udeps cargo-hack wasm-bindgen-cli
-  cargo binstall --no-confirm wasm-pack@{{wasm_pack_version}}
+  cargo binstall --no-confirm wasm-pack@{{wasm_pack_version}} zizmor@{{zizmor_version}}
   pnpm install
 
 
@@ -72,7 +75,7 @@ format-check-toml:
 
 # Lint all files
 [group('lint')]
-lint: lint-rust lint-doc lint-js lint-markdown
+lint: lint-rust lint-doc lint-js lint-markdown lint-workflows
 
 # Lint Rust files
 [group('lint')]
@@ -95,6 +98,11 @@ lint-js:
 [group('lint')]
 lint-markdown:
   pnpm exec markdownlint-cli2 "**/*.md"
+
+# Lint GitHub Actions workflows and the Dependabot configuration
+[group('lint')]
+lint-workflows:
+  zizmor --offline --strict-collection .github
 
 
 # Run all checks

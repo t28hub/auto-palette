@@ -72,6 +72,7 @@ Please follow these steps:
 - TOML: [Tombi](https://github.com/tombi-toml/tombi) (`.tombi.toml`).
 - JavaScript/TypeScript/JSON: [Biome](https://biomejs.dev/) (`biome.json`).
 - Markdown: [markdownlint](https://github.com/DavidAnson/markdownlint-cli2) (`.markdownlint-cli2.yaml`).
+- GitHub Actions: [zizmor](https://github.com/zizmorcore/zizmor).
 
 ### Cargo Features
 

@@ -25,6 +25,8 @@ env:
   JUST_VERSION: 1.59.0
   # Keep in sync with wasm_pack_version in justfile
   WASM_PACK_VERSION: 0.15.1
+  # Keep in sync with zizmor_version in justfile
+  ZIZMOR_VERSION: 1.33.1
   CARGO_TERM_COLOR: always
   CARGO_PROFILE_DEV_DEBUG: line-tables-only
 
@@ -35,6 +37,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install Rust toolchain
         # Not @stable or @nightly: those branches are rebuilt, which breaks the lockfile pin.
@@ -43,10 +47,10 @@ jobs:
           toolchain: nightly
           components: rustfmt
 
-      - name: Install just
+      - name: Install just and zizmor
         uses: taiki-e/install-action@v2.91.7
         with:
-          tool: just@${{ env.JUST_VERSION }}
+          tool: just@${{ env.JUST_VERSION }}, zizmor@${{ env.ZIZMOR_VERSION }}
 
       - name: Setup pnpm with ${{ env.PNPM_VERSION }} version
         uses: pnpm/action-setup@v6.1.1
@@ -71,12 +75,17 @@ jobs:
       - name: Lint .md files
         run: just lint-markdown
 
+      - name: Lint GitHub Actions workflows
+        run: just lint-workflows
+
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@master
@@ -105,6 +114,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install just and cargo-audit
         uses: taiki-e/install-action@v2.91.7
@@ -120,6 +131,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@master
@@ -178,6 +191,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@master
@@ -231,6 +246,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
 
       # Extract outside the checkout, so the artifact cannot overwrite .git.
       - name: Download the coverage report
@@ -256,6 +273,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@master
@@ -283,6 +302,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@master
@@ -314,6 +335,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@master
@@ -335,6 +358,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@master
@@ -361,6 +386,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup pnpm with ${{ env.PNPM_VERSION }} version
         uses: pnpm/action-setup@v6.1.1
