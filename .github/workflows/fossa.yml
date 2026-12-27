@@ -18,6 +18,8 @@ jobs:
     steps:
       - name: Checkout the repository
         uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Run FOSSA scan
         uses: fossas/fossa-action@v2.0.0
