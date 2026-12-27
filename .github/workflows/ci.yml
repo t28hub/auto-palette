@@ -203,13 +203,14 @@ jobs:
         if: matrix.os == 'ubuntu-latest'
         run: just coverage --codecov --output-path codecov.json
 
-      - name: Upload coverage reports to Codecov
+      - name: Save the coverage report
         if: matrix.os == 'ubuntu-latest'
-        uses: codecov/codecov-action@v7.1.1
+        uses: actions/upload-artifact@v7.0.2
         with:
-          token: ${{ secrets.CODECOV_TOKEN }}
-          files: codecov.json
-          fail_ci_if_error: true
+          name: coverage
+          path: codecov.json
+          if-no-files-found: error
+          overwrite: true
 
       - name: Run doc tests
         if: matrix.os == 'ubuntu-latest'
@@ -218,6 +219,32 @@ jobs:
       - name: Run examples
         if: matrix.os == 'ubuntu-latest'
         run: just examples
+
+  # Separate from test-lib to keep the OIDC token away from the code under test.
+  upload-coverage:
+    needs: test-lib
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+
+      # Extract outside the checkout, so the artifact cannot overwrite .git.
+      - name: Download the coverage report
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: coverage
+          path: ${{ runner.temp }}/coverage
+
+      - name: Upload the coverage report to Codecov
+        uses: codecov/codecov-action@v7.1.1
+        with:
+          use_oidc: true
+          files: ${{ runner.temp }}/coverage/codecov.json
+          fail_ci_if_error: true
 
   test-cli:
     name: "test auto-palette-cli crate on ${{ matrix.os }}"
