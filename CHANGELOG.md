@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Replace `Error::PaletteExtractionError` with `Error::Extraction`, and `Error::SwatchSelectionError` with `Error::Selection`. (#255)
 - Merge `Error::UnsupportedAlgorithm` and `Error::UnsupportedTheme` into `Error::Unsupported`. (#255)
 - Mark `Error` and `ImageError` as `#[non_exhaustive]`, so a `match` on them needs a wildcard arm. (#255)
+- `Error` no longer implements `UnwindSafe` and `RefUnwindSafe`, because `Error::Image` can hold an error from the `image` crate. (#255)
 - Make `PaletteBuilder::algorithm` generic, so an inferred argument needs a type, such as `parse::<Algorithm>()`. (#251)
 - Pick SNIC seeds by squared distances, as SLIC does, which slightly changes its palettes. (#251)
 - Update to Rust edition 2024. (#357)
