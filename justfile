@@ -20,7 +20,7 @@ setup:
   rustup toolchain install nightly --component rustfmt
   rustup target add wasm32-unknown-unknown
   cargo install cargo-binstall
-  cargo binstall --no-confirm cargo-nextest cargo-llvm-cov cargo-audit cargo-udeps cargo-hack wasm-bindgen-cli
+  cargo binstall --no-confirm cargo-nextest cargo-llvm-cov cargo-audit cargo-udeps cargo-hack cargo-semver-checks wasm-bindgen-cli
   cargo binstall --no-confirm wasm-pack@{{wasm_pack_version}} zizmor@{{zizmor_version}}
   pnpm install
 
@@ -128,6 +128,11 @@ udeps:
 [group('check')]
 msrv:
   cargo hack check --rust-version --workspace --all-features
+
+# Check that the version of auto-palette fits its API changes since the last release
+[group('check')]
+semver:
+  cargo semver-checks --package auto-palette
 
 
 # Run all tests
