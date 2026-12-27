@@ -16,7 +16,8 @@ export default defineConfig({
       provider: 'v8',
       include: ['src/**/*.ts'],
       exclude: ['**/*.test.ts', '**/*.d.ts'],
-      reporter: ['lcov', 'html', 'json', 'text'],
+      // Codecov needs paths from the repository root.
+      reporter: [['lcov', { projectRoot: resolve(__dirname, '../..') }], 'html', 'json', 'text'],
       reportsDirectory: 'coverage',
       thresholds: {
         statements: 95,
