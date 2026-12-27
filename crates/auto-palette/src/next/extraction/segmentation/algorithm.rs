@@ -1,4 +1,4 @@
-use super::{kmeans::KMeans, slic::Slic, snic::Snic};
+use super::{dbscan::Dbscan, kmeans::KMeans, slic::Slic, snic::Snic};
 use crate::next::{
     Segmentation,
     color::{AlphaColor, Color},
@@ -35,6 +35,8 @@ impl SegmentId {
 /// The segmentation algorithm to use.
 #[derive(Debug, Clone)]
 pub(crate) enum SegmentationAlgorithm {
+    /// DBSCAN ([`Dbscan`]).
+    Dbscan(Dbscan),
     /// K-means ([`KMeans`]).
     KMeans(KMeans),
     /// SLIC ([`Slic`]).
@@ -52,6 +54,7 @@ impl Default for SegmentationAlgorithm {
 impl From<Segmentation> for SegmentationAlgorithm {
     fn from(segmentation: Segmentation) -> Self {
         match segmentation {
+            Segmentation::Dbscan => Self::Dbscan(Dbscan::default()),
             Segmentation::KMeans => Self::KMeans(KMeans::default()),
             Segmentation::Slic => Self::Slic(Slic::default()),
             Segmentation::Snic => Self::Snic(Snic::default()),
@@ -71,6 +74,7 @@ impl SegmentationAlgorithm {
     /// of pixels.
     pub(crate) fn label(&self, image: &ImageBuf<AlphaColor<Color>>) -> Vec<Option<SegmentId>> {
         match self {
+            Self::Dbscan(dbscan) => dbscan.label(image),
             Self::KMeans(kmeans) => kmeans.label(image),
             Self::Slic(slic) => slic.label(image),
             Self::Snic(snic) => snic.label(image),
@@ -112,6 +116,7 @@ mod tests {
     }
 
     #[rstest]
+    #[case::dbscan(Segmentation::Dbscan, Dbscan::default().label(&gradient_image()))]
     #[case::kmeans(Segmentation::KMeans, KMeans::default().label(&gradient_image()))]
     #[case::slic(Segmentation::Slic, Slic::default().label(&gradient_image()))]
     #[case::snic(Segmentation::Snic, Snic::default().label(&gradient_image()))]
@@ -127,6 +132,10 @@ mod tests {
     }
 
     #[rstest]
+    #[case::dbscan(
+        SegmentationAlgorithm::Dbscan(Dbscan::default()),
+        Dbscan::default().label(&image_with_transparent_pixel())
+    )]
     #[case::kmeans(
         SegmentationAlgorithm::KMeans(KMeans::default()),
         KMeans::default().label(&image_with_transparent_pixel())

@@ -1,11 +1,11 @@
-use std::{cmp::Ordering, collections::BinaryHeap, num::NonZeroU32};
+use std::{collections::BinaryHeap, num::NonZeroU32};
 
 use crate::next::{
     color::{AlphaColor, Color},
     extraction::{
         centroid::Centroid,
         point::Point,
-        segmentation::{SegmentId, compactness, grid::Grid},
+        segmentation::{SegmentId, candidate::Candidate, compactness, grid::Grid},
     },
     image::{ImageBuf, Position, Size},
     math::DistanceMetric,
@@ -197,43 +197,6 @@ fn neighbors(index: usize, size: Size) -> impl Iterator<Item = usize> {
     .flatten()
 }
 
-/// A pixel waiting to join a segment, the closest first in a heap.
-#[derive(Debug, Clone, Copy)]
-struct Candidate {
-    /// The index of the pixel, row by row.
-    index: u32,
-    /// The segment to join.
-    segment: u32,
-    /// The squared distance to the centroid of the segment.
-    distance: f64,
-}
-
-impl Ord for Candidate {
-    fn cmp(&self, other: &Self) -> Ordering {
-        // In priority order, not field order: the closest pixel first, ties to the lowest index.
-        // Non-negative floats sort like their bits, which compare faster.
-        (other.distance.to_bits(), other.index, other.segment).cmp(&(
-            self.distance.to_bits(),
-            self.index,
-            self.segment,
-        ))
-    }
-}
-
-impl PartialOrd for Candidate {
-    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
-        Some(self.cmp(other))
-    }
-}
-
-impl PartialEq for Candidate {
-    fn eq(&self, other: &Self) -> bool {
-        self.cmp(other) == Ordering::Equal
-    }
-}
-
-impl Eq for Candidate {}
-
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeSet;
@@ -419,42 +382,5 @@ mod tests {
 
         // Assert
         assert_eq!(actual, expected);
-    }
-
-    /// Creates a candidate of a pixel.
-    fn candidate(index: u32, segment: u32, distance: f64) -> Candidate {
-        Candidate {
-            index,
-            segment,
-            distance,
-        }
-    }
-
-    #[test]
-    fn test_candidates_pop_closest_first() {
-        // Arrange
-        let mut queue = BinaryHeap::from([candidate(0, 0, 0.2), candidate(1, 0, 0.1)]);
-
-        // Act
-        let actual = queue.pop().unwrap();
-
-        // Assert
-        assert_eq!(actual, candidate(1, 0, 0.1));
-    }
-
-    #[test]
-    fn test_candidates_pop_lowest_index_then_segment_on_tie() {
-        // Arrange
-        let mut queue = BinaryHeap::from([
-            candidate(2, 0, 0.1),
-            candidate(1, 1, 0.1),
-            candidate(1, 0, 0.1),
-        ]);
-
-        // Act
-        let actual = queue.pop().unwrap();
-
-        // Assert
-        assert_eq!(actual, candidate(1, 0, 0.1));
     }
 }

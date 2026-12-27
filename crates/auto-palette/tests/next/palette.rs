@@ -133,6 +133,7 @@ where
 }
 
 #[rstest]
+#[case::dbscan(Segmentation::Dbscan)]
 #[case::kmeans(Segmentation::KMeans)]
 #[case::slic(Segmentation::Slic)]
 #[case::snic(Segmentation::Snic)]

@@ -19,6 +19,10 @@
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum Segmentation {
+    /// Density-Based Spatial Clustering of Applications with Noise.
+    ///
+    /// Fast, but can miss the smallest areas of color.
+    Dbscan,
     /// K-means clustering.
     ///
     /// The slowest, but finds the smallest areas of color.

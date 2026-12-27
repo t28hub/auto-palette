@@ -1,5 +1,7 @@
 mod algorithm;
+mod candidate;
 mod compactness;
+mod dbscan;
 mod grid;
 mod kmeans;
 mod slic;

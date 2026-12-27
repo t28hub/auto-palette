@@ -145,6 +145,7 @@ mod tests {
     }
 
     #[rstest]
+    #[case::dbscan(Segmentation::Dbscan, 1)]
     #[case::kmeans(Segmentation::KMeans, 2)]
     #[case::slic(Segmentation::Slic, 1)]
     #[case::snic(Segmentation::Snic, 1)]
