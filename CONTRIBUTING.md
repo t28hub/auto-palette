@@ -85,7 +85,7 @@ Please follow these steps:
 
 1. Move the Unreleased entries in `CHANGELOG.md` to a dated section.
 2. Sync the workspace and internal dependency versions in `Cargo.toml` with the dependency examples in `README.md` and `crates/auto-palette/README.md`.
-3. Format, lint, and run the default tests, then push a `vX.Y.Z` tag to trigger [publishing](.github/workflows/release.yml).
+3. Format, lint, run the default tests, and check the version with `just semver`, then push a `vX.Y.Z` tag to trigger [publishing](.github/workflows/release.yml).
 4. Verify the publication on crates.io, create a GitHub release with the changelog highlights, and open a new Unreleased section.
 
 ## License

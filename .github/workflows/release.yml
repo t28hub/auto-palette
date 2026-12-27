@@ -14,7 +14,31 @@ permissions:
   contents: read
 
 jobs:
+  semver:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Rust toolchain
+        # Not @stable or @nightly: those branches are rebuilt, which breaks the lockfile pin.
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: stable
+
+      - name: Install cargo-semver-checks
+        uses: taiki-e/install-action@v2.91.7
+        with:
+          tool: cargo-semver-checks
+
+      - name: Check the version against the API changes
+        run: cargo semver-checks --package auto-palette
+
   publish:
+    needs: semver
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: release
@@ -28,7 +52,6 @@ jobs:
           persist-credentials: false
 
       - name: Install Rust toolchain
-        # Not @stable or @nightly: those branches are rebuilt, which breaks the lockfile pin.
         uses: dtolnay/rust-toolchain@master
         with:
           toolchain: stable
