@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased](https://github.com/t28hub/auto-palette/compare/v0.9.3...HEAD)
+## [Unreleased](https://github.com/t28hub/auto-palette/compare/v0.9.4...HEAD)
 
 ### Added
 
@@ -33,11 +33,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Fix the `@auto-palette/wasm/auto-palette_bg.wasm` export, which pointed to a file that does not exist. (#435)
 - Exclude the sources, tests, and build settings from the `@auto-palette/wasm` npm package. (#435)
-- Return an error from `Color::from_str` for non-ASCII characters, which caused a panic, and for `+` signs, which were accepted. (#474)
 
 ### Security
 
 - Upgrade Vite and drop `rimraf` to resolve vulnerabilities in npm development dependencies. (#293)
+
+## [v0.9.4](https://github.com/t28hub/auto-palette/compare/v0.9.3...v0.9.4) - 2026-12-28
+
+### Fixed
+
+- Return an error from `Color::from_str` for non-ASCII characters, which caused a panic, and for `+` signs, which were accepted. (#474)
 
 ## [v0.9.3](https://github.com/t28hub/auto-palette/compare/v0.9.2...v0.9.3) - 2026-12-26
 
