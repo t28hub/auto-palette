@@ -10,6 +10,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Deprecated
 ### Removed
 ### Fixed
+- Return an error from `Color::from_str` for non-ASCII characters, which caused a panic, and for `+` signs, which were accepted. (#474)
+
 ### Security
 
 ## [v0.9.3](https://github.com/t28hub/auto-palette/compare/v0.9.2...v0.9.3) - 2026-12-26
