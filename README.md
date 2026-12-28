@@ -40,8 +40,6 @@
 > [!NOTE]
 > This project is pre-1.0, so minor releases may include breaking changes.
 
-The [`auto-palette`](https://www.npmjs.com/package/auto-palette) package on npm is a separate TypeScript implementation, developed in [auto-palette-ts](https://github.com/t28hub/auto-palette-ts).
-
 ## Rust Library
 
 To use `auto-palette` in your Rust project, add it to your `Cargo.toml`, along with `image` and the image formats you need.
