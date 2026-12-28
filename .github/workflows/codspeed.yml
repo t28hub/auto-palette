@@ -40,15 +40,25 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup rust toolchain, cache and cargo-codspeed binary
-        uses: moonrepo/setup-rust@v1.3.0
+      - name: Install Rust toolchain
+        # Not @stable or @nightly: those branches are rebuilt, which breaks the lockfile pin.
+        uses: dtolnay/rust-toolchain@master
         with:
-          channel: stable
-          cache-target: release
-          bins: cargo-codspeed
+          toolchain: stable
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2.9.3
+        with:
+          cache-bin: false
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Install cargo-codspeed
+        uses: taiki-e/install-action@v2.91.7
+        with:
+          tool: cargo-codspeed
 
       - name: Build the benchmark target(s)
-        run: cargo codspeed build
+        run: cargo codspeed build --package auto-palette
 
       - name: Run the benchmarks
         uses: CodSpeedHQ/action@v5.8.3
