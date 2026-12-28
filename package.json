@@ -1,6 +1,6 @@
 {
   "name": "@auto-palette/monorepo",
-  "description": "Monorepo for auto-palette, extract prominent color palette from your image automatically",
+  "description": "Monorepo for auto-palette, which extracts prominent color palettes from images",
   "private": true,
   "version": "0.0.0",
   "license": "MIT",

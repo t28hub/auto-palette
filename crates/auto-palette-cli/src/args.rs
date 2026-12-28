@@ -22,7 +22,7 @@ pub struct Options {
     #[arg(
         value_name = "PATH",
         help = "Path to the image file, or supply --clipboard",
-        long_help = "Path to the image file (PNG, JPEG, GIF, BMP, ICO, and TIFF), or supply --clipboard",
+        long_help = "Path to the image file (BMP, DDS, GIF, ICO, JPEG, PNG, PNM, QOI, TGA, TIFF, or WebP), or supply --clipboard",
         required = false,
         value_hint = ValueHint::FilePath,
     )]
@@ -82,12 +82,12 @@ pub struct Options {
 
     #[arg(
         long,
-        help = "Disable image resizing before extracting the color palette.",
-        long_help = "Disable image resizing before extracting the color palette. This potentially improve the accuracy of the results by preserving the original image resolution."
+        help = "Extract colors from the original image without resizing it",
+        long_help = "Extract colors from the original image without resizing it. This may improve accuracy, but takes longer on large images."
     )]
     pub no_resize: bool,
 
-    #[arg(long, help = "Read image from system clipboard instead of a file.")]
+    #[arg(long, help = "Read the image from the clipboard instead of a file")]
     pub clipboard: bool,
 }
 
@@ -95,29 +95,26 @@ pub struct Options {
 #[derive(Debug, Default, Copy, Clone, PartialEq, Eq, ValueEnum)]
 pub enum AlgorithmOption {
     #[default]
-    #[clap(
-        name = "dbscan",
-        help = "Highest colour accuracy; slower on large images."
-    )]
+    #[clap(name = "dbscan", help = "Most accurate; slower on large images.")]
     Dbscan,
     #[clap(
         name = "dbscan++",
-        help = "Improved speed with similar accuracy to DBSCAN; faster on large images."
+        help = "Faster than DBSCAN on large images, with similar accuracy."
     )]
     DbscanPlusPlus,
     #[clap(
         name = "kmeans",
-        help = "Improved speed than DBSCAN, but less accurate; suitable for large images."
+        help = "Faster than DBSCAN, but less accurate; suitable for large images."
     )]
     Kmeans,
     #[clap(
         name = "slic",
-        help = "Improved speed with similar accuracy to KMeans; faster on large images."
+        help = "Faster than KMeans on large images, with similar accuracy."
     )]
     Slic,
     #[clap(
         name = "snic",
-        help = "Improved speed than SLIC, but less accurate; suitable for large images."
+        help = "Faster than SLIC, but less accurate; suitable for large images."
     )]
     Snic,
 }

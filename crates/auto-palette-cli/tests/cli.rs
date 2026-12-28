@@ -134,7 +134,7 @@ fn test_using_clipboard_as_input() {
 #[test]
 fn test_missing_input() {
     let assert = auto_palette().assert().stderr(predicate::str::contains(
-        "🎨 CLI tool to extract a prominent color palette from an image.",
+        "🎨 A CLI tool for extracting prominent color palettes from images.",
     ));
     assert.failure();
 }

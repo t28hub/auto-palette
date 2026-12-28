@@ -1,6 +1,6 @@
 # `auto-palette-cli`
 
-> 🎨 A CLI tool to extract color palettes from images using the [`auto-palette`](https://crates.io/crates/auto-palette) crate.
+> 🎨 A CLI tool for extracting prominent color palettes from images, built on the [`auto-palette`](https://crates.io/crates/auto-palette) library.
 
 [![Build](https://img.shields.io/github/actions/workflow/status/t28hub/auto-palette/ci.yml?style=flat-square)](https://github.com/t28hub/auto-palette/actions/workflows/ci.yml)
 [![License](https://img.shields.io/crates/l/auto-palette-cli?style=flat-square)](https://crates.io/crates/auto-palette-cli)
@@ -8,12 +8,11 @@
 
 ## Features
 
-- Extract prominent color palettes from images.
-- Supports multiple color extraction algorithms: `dbscan`, `dbscan++`, `kmeans`, `slic`, and `snic`. (default: `dbscan`).
-- Flexible theme selection for color swatches: `colorful`, `vivid`, `muted`, `light`, and `dark`.
-- Supports multiple color formats (`hex`, `rgb`, `cmyk`, `hsl`, `hsv`, `lab`, `luv`, `lchab`, `lchuv`, `oklab`, `oklch`, `xyz`). (default: `hex`).
-- Multiple output formats: `json`, `text`, and `table`. (default: `text`).
-- Clipboard support for instant palette extraction.
+- Extracts prominent colors from an image file or the clipboard.
+- Selects colors by theme: `colorful`, `vivid`, `muted`, `light`, or `dark`.
+- Supports multiple extraction algorithms: `dbscan` (default), `dbscan++`, `kmeans`, `slic`, and `snic`.
+- Prints colors as `hex` (default), `rgb`, `cmyk`, `hsl`, `hsv`, `lab`, `luv`, `lchab`, `lchuv`, `oklab`, `oklch`, or `xyz`.
+- Writes the results as `text` (default), `table`, or `json`.
 
 ## Installation
 
@@ -23,19 +22,19 @@ cargo install auto-palette-cli
 
 ## Quick Start
 
-Extract a simple 5 color palette from an image:
+Extract a 5-color palette from an image:
 
 ```sh
 auto-palette path/to/your_image.jpg
 ```
 
-Extract a 5 color palette from an image using the `vivid` theme and `rgb` color format with `table` output format:
+Extract 5 colors with the `dbscan++` algorithm and the `vivid` theme, and print them as RGB values in a table:
 
 ```sh
 auto-palette path/to/your_image.jpg -n 5 -a dbscan++ -t vivid -c rgb -o table
 ```
 
-Extract a color palette from clipboard image:
+Extract a color palette from an image on the clipboard:
 
 ```sh
 auto-palette --clipboard
@@ -45,7 +44,7 @@ auto-palette --clipboard
 
 ```sh
 $ auto-palette -h
-🎨 CLI tool to extract a prominent color palette from an image.
+🎨 A CLI tool for extracting prominent color palettes from images.
 
 Usage: auto-palette [OPTIONS] [PATH]
 
@@ -58,8 +57,8 @@ Options:
   -n, --count <N>               Number of swatches [default: 5]
   -c, --color-space <SPACE>     Output color space [default: hex] [possible values: hex, rgb, cmyk, hsl, hsv, lab, luv, lchab, lchuv, oklab, oklch, xyz]
   -o, --output-format <FORMAT>  Output format [default: text] [possible values: json, text, table]
-      --no-resize               Disable image resizing before extracting the color palette.
-      --clipboard               Read image from system clipboard instead of a file.
+      --no-resize               Extract colors from the original image without resizing it
+      --clipboard               Read the image from the clipboard instead of a file
   -h, --help                    Print help (see more with '--help')
   -V, --version                 Print version
 ```
@@ -68,7 +67,7 @@ Options:
 
 ### Basic usage
 
-Here is an example of extracting the color palette from an image:
+Extract a color palette with the default options:
 
 ```sh
 $ auto-palette path/to/your_image.jpg
@@ -81,7 +80,7 @@ $ auto-palette path/to/your_image.jpg
 
 ### Advanced usage
 
-Here is an example of extracting the color palette from an image using the `vivid` theme, the `rgb` color format, and the `table` output format:
+Extract 6 colors with the `vivid` theme, and print them as RGB values in a table:
 
 ```sh
 $ auto-palette path/to/your_image.jpg -t vivid -n 6 -c rgb -o table
@@ -113,4 +112,4 @@ cargo nextest run --tests --all-features --package auto-palette-cli
 
 ## License
 
-This project is distributed under the MIT license. See the [LICENSE](../../LICENSE) file for more details.
+This project is distributed under the MIT License. See the [LICENSE](../../LICENSE) file for details.

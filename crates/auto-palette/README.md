@@ -1,6 +1,6 @@
 # auto-palette
 
-> 🎨 A Rust library for automatically extracting prominent color palettes from images.
+> 🎨 A Rust library for extracting prominent color palettes from images.
 
 [![Build](https://img.shields.io/github/actions/workflow/status/t28hub/auto-palette/ci.yml?style=flat-square)](https://github.com/t28hub/auto-palette/actions/workflows/ci.yml)
 [![License](https://img.shields.io/crates/l/auto-palette?style=flat-square)](https://crates.io/crates/auto-palette)
@@ -24,11 +24,10 @@
 > [!NOTE]
 > Photo by <a href="https://unsplash.com/@laurahclugston?utm_content=creditCopyText&utm_medium=referral&utm_source=unsplash">Laura Clugston</a> on <a href="https://unsplash.com/photos/multi-colored-hot-air-balloon-pwW2iV9TZao?utm_content=creditCopyText&utm_medium=referral&utm_source=unsplash">Unsplash</a>
 
-* Automatically extracts prominent color palettes from images.
-* Provides detailed information on color, position, and population.
-* Supports multiple extraction algorithms: `DBSCAN`, `DBSCAN++`, `KMeans`, `SLIC`, and `SNIC`.
-* Supports numerous color spaces: `RGB`, `HSL`, `LAB` and more.
-* Theme-based swatch selection: `Colorful`, `Vivid`, `Muted`, `Light`, and `Dark`.
+* Extracts prominent colors, each with its position and pixel count.
+* Selects colors by theme: `Colorful`, `Vivid`, `Muted`, `Light`, or `Dark`.
+* Supports multiple extraction algorithms: `DBSCAN` (default), `DBSCAN++`, `KMeans`, `SLIC`, and `SNIC`.
+* Converts colors to `RGB`, `HSL`, `CIE L*a*b*`, `Oklch`, and other color spaces.
 
 ## Installation
 
@@ -40,7 +39,7 @@ auto-palette = "0.9.3"
 ```
 
 > [!NOTE]
-> This project is pre-1.0.0. While the API is generally stable, breaking changes may still occur.
+> This project is pre-1.0, so minor releases may include breaking changes.
 
 ## Usage
 
@@ -79,7 +78,7 @@ See the full documentation on [docs.rs](https://docs.rs/auto-palette/latest/auto
 
 ### `ImageData`
 
-The `ImageData` struct represents the image data that is used to extract the color palette.
+The `ImageData` struct holds the image from which a color palette is extracted.
 
 * [`ImageData::load`](#imagedata-load)
 * [`ImageData::new`](#imagedata-new)
@@ -88,8 +87,8 @@ The `ImageData` struct represents the image data that is used to extract the col
 
 #### `ImageData::load`
 
-Loads the image data from the file.  
-This method requires the `image` feature to be enabled. The `image` feature is enabled by default.
+Loads image data from a file.  
+This method requires the `image` feature, which is enabled by default.
 
 ```toml
 [dependencies]
@@ -133,8 +132,7 @@ The `Palette` struct represents the color palette extracted from the `ImageData`
 
 #### `Palette::extract`
 
-Extracts the color palette from the given `ImageData`.
-This method is used to extract the color palette with the default `Algorithm`(DBSCAN).
+Extracts a color palette from the given `ImageData` with the default algorithm (DBSCAN).
 
 ```rust
 // Load the image data from the file
@@ -167,8 +165,8 @@ let palette: Palette<f64> = Palette::builder()
 
 #### `Palette::find_swatches`
 
-Finds the prominent colors in the palette based on the number of swatches.  
-Returned swatches are sorted by their population in descending order.
+Finds up to the given number of prominent colors in the palette.  
+The returned swatches are sorted by population in descending order.
 
 ```rust
 // Find the 5 prominent colors in the palette
@@ -179,7 +177,7 @@ let swatches = palette.find_swatches(5);
 
 #### `Palette::find_swatches_with_theme`
 
-Finds the prominent colors in the palette based on the specified `Theme` and the number of swatches.
+Finds up to the given number of prominent colors that match the specified `Theme`.
 The supported themes are `Colorful`, `Vivid`, `Muted`, `Light`, and `Dark`.
 
 ```rust
@@ -189,8 +187,7 @@ let swatches = palette.find_swatches_with_theme(5, Theme::Light);
 
 ### `Swatch`
 
-The `Swatch` struct represents the color swatch in the `Palette`.  
-It contains detailed information about the color, position, population, and ratio.
+The `Swatch` struct represents a prominent color in the `Palette`, with its position, population, and ratio.
 
 ```rust
 // Find the 5 prominent colors in the palette
@@ -219,17 +216,10 @@ for swatch in swatches {
 
 ## Development
 
-Follow the instructions below to build and test the project:
-
-1. Fork and clone the repository.
-2. Create a new branch for your feature or bug fix.
-3. Make your changes and write tests.
-4. Test your changes with `cargo test --lib`.
-5. Format the code with `cargo +nightly fmt` and `tombi format`.
-6. Create a pull request.
+See [CONTRIBUTING](../../CONTRIBUTING.md) for how to set up the project and open a pull request.
 
 ## License
 
-This project is distributed under the MIT License. See the [LICENSE](/LICENSE) file for details.
+This project is distributed under the MIT License. See the [LICENSE](../../LICENSE) file for details.
 
 [![FOSSA Status](https://app.fossa.com/api/projects/custom%2B14538%2Fgithub.com%2Ft28hub%2Fauto-palette.svg?type=large&issueType=license)](https://app.fossa.com/projects/custom%2B14538%2Fgithub.com%2Ft28hub%2Fauto-palette?ref=badge_large&issueType=license)
