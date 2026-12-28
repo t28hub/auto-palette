@@ -33,6 +33,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Fix the `@auto-palette/wasm/auto-palette_bg.wasm` export, which pointed to a file that does not exist. (#435)
 - Exclude the sources, tests, and build settings from the `@auto-palette/wasm` npm package. (#435)
+- Return an error from `Color::from_str` for non-ASCII characters, which caused a panic, and for `+` signs, which were accepted. (#474)
 
 ### Security
 
