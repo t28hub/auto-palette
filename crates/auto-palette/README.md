@@ -36,7 +36,7 @@ To use `auto-palette` in your Rust project, add it to your `Cargo.toml`, along w
 
 ```toml
 [dependencies]
-auto-palette = "0.9.3"
+auto-palette = "0.9.4"
 image        = { version = "0.25", default-features = false, features = ["jpeg"] }
 ```
 

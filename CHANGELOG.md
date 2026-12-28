@@ -4,15 +4,17 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased](https://github.com/t28hub/auto-palette/compare/v0.9.3...HEAD)
+## [Unreleased](https://github.com/t28hub/auto-palette/compare/v0.9.4...HEAD)
 ### Added
 ### Changed
 ### Deprecated
 ### Removed
 ### Fixed
-- Return an error from `Color::from_str` for non-ASCII characters, which caused a panic, and for `+` signs, which were accepted. (#474)
-
 ### Security
+
+## [v0.9.4](https://github.com/t28hub/auto-palette/compare/v0.9.3...v0.9.4) - 2026-12-28
+### Fixed
+- Return an error from `Color::from_str` for non-ASCII characters, which caused a panic, and for `+` signs, which were accepted. (#474)
 
 ## [v0.9.3](https://github.com/t28hub/auto-palette/compare/v0.9.2...v0.9.3) - 2026-12-26
 ### Removed
@@ -160,7 +162,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Initial release.
 
 
-[Unreleased]: https://github.com/t28hub/auto-palette/compare/v0.9.3...HEAD
+[Unreleased]: https://github.com/t28hub/auto-palette/compare/v0.9.4...HEAD
+[v0.9.4]: https://github.com/t28hub/auto-palette/compare/v0.9.3...v0.9.4
 [v0.9.3]: https://github.com/t28hub/auto-palette/compare/v0.9.2...v0.9.3
 [v0.9.2]: https://github.com/t28hub/auto-palette/compare/v0.9.1...v0.9.2
 [v0.9.1]: https://github.com/t28hub/auto-palette/compare/v0.9.0...v0.9.1
