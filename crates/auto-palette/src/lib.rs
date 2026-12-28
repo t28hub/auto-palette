@@ -27,3 +27,7 @@ pub use math::FloatNumber;
 pub use palette::Palette;
 pub use swatch::Swatch;
 pub use theme::Theme;
+
+#[doc = include_str!("../README.md")]
+#[cfg(all(doctest, feature = "image"))]
+pub struct ReadmeDoctests;

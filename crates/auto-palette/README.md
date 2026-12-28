@@ -92,7 +92,9 @@ Loads image data from a file.
 This method requires the `image` feature, which is enabled by default.  
 Enable the features of the `image` crate for the formats you want to load, such as `jpeg` or `png`.
 
-```rust
+```rust,no_run
+use auto_palette::ImageData;
+
 // Load the image data from the file
 let image_data = ImageData::load("path/to/image.jpg").unwrap();
 ```
@@ -105,6 +107,8 @@ Creates a new instance from the raw image data.
 Each pixel is represented by four consecutive bytes in the order of `R`, `G`, `B`, and `A`.
 
 ```rust
+use auto_palette::ImageData;
+
 // Create a new instance from the raw image data
 let pixels = [
   255, 0, 0, 255,   // Red
@@ -130,7 +134,9 @@ The `Palette` struct represents the color palette extracted from the `ImageData`
 
 Extracts a color palette from the given `ImageData` with the default algorithm (DBSCAN).
 
-```rust
+```rust,no_run
+use auto_palette::{ImageData, Palette};
+
 // Load the image data from the file
 let image_data = ImageData::load("path/to/image.jpg").unwrap();
 
@@ -145,7 +151,7 @@ let palette: Palette<f64> = Palette::extract(&image_data).unwrap();
 Creates a new `PaletteBuilder` instance to customize the palette extraction process.
 This method allows you to specify the algorithm, color filter, and other options.
 
-```rust
+```rust,no_run
 use auto_palette::{Algorithm, ImageData, Palette, Rgba};
 
 // Load the image data from the file
@@ -166,7 +172,12 @@ let palette: Palette<f64> = Palette::builder()
 Finds up to the given number of prominent colors in the palette.  
 The returned swatches are sorted by population in descending order.
 
-```rust
+```rust,no_run
+use auto_palette::{ImageData, Palette};
+
+let image_data = ImageData::load("path/to/image.jpg").unwrap();
+let palette: Palette<f64> = Palette::extract(&image_data).unwrap();
+
 // Find the 5 prominent colors in the palette
 let swatches = palette.find_swatches(5).unwrap();
 ```
@@ -178,7 +189,12 @@ let swatches = palette.find_swatches(5).unwrap();
 Finds up to the given number of prominent colors that match the specified `Theme`.
 The supported themes are `Colorful`, `Vivid`, `Muted`, `Light`, and `Dark`.
 
-```rust
+```rust,no_run
+use auto_palette::{ImageData, Palette, Theme};
+
+let image_data = ImageData::load("path/to/image.jpg").unwrap();
+let palette: Palette<f64> = Palette::extract(&image_data).unwrap();
+
 // Find the 5 prominent colors in the palette with the specified theme
 let swatches = palette.find_swatches_with_theme(5, Theme::Light).unwrap();
 ```
@@ -187,7 +203,12 @@ let swatches = palette.find_swatches_with_theme(5, Theme::Light).unwrap();
 
 The `Swatch` struct represents a prominent color in the `Palette`, with its position, population, and ratio.
 
-```rust
+```rust,no_run
+use auto_palette::{ImageData, Palette};
+
+let image_data = ImageData::load("path/to/image.jpg").unwrap();
+let palette: Palette<f64> = Palette::extract(&image_data).unwrap();
+
 // Find the 5 prominent colors in the palette
 let swatches = palette.find_swatches(5).unwrap();
 
@@ -204,7 +225,9 @@ for swatch in swatches {
 > The `Color` struct provides various methods to convert the color to different formats, such as `RGB`, `HSL`, and `CIE L*a*b*`.
 >
 > ```rust
-> let color = swatch.color();
+> use auto_palette::color::Color;
+>
+> let color: Color<f64> = "#5ECBFE".parse().unwrap();
 > println!("Hex: {}", color.to_hex_string());
 > println!("RGB: {:?}", color.to_rgb());
 > println!("HSL: {:?}", color.to_hsl());
