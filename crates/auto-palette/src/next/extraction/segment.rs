@@ -1,19 +1,18 @@
 use super::{centroid::Centroid, estimation::Estimation, point::Point, segmentation::SegmentId};
 use crate::next::{
-    color::{AlphaColor, Color, DeltaE},
+    color::{AlphaColor, Color},
     image::{ImageBuf, NormalizedPosition, Position, Scaling, Size},
-    math::DistanceMetric,
 };
 
-/// The color, centroid, weight, and radial distance of one segment.
+/// The number, color, centroid, weight, and radial distance of one segment.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Segment {
+    /// The number in the labels of the pixels.
+    id: SegmentId,
     /// The color estimated from the pixels.
     color: Color,
     /// The mean position of the pixels, weighted like `weight`.
     centroid: NormalizedPosition,
-    /// A pixel of the color near the centroid, in the original image.
-    position: Position,
     /// The number of original pixels that the pixels stand for, weighted by their opacity.
     weight: f64,
     /// The mean distance of the pixels from the image center, weighted like `weight`.
@@ -22,7 +21,7 @@ pub(crate) struct Segment {
 
 #[cfg(test)]
 impl Segment {
-    /// Creates a segment from its statistics, with the position at the top left pixel.
+    /// Creates segment number 0 from its statistics.
     ///
     /// # Arguments
     /// * `color` - The color.
@@ -39,9 +38,9 @@ impl Segment {
         radial_distance: f64,
     ) -> Self {
         Self {
+            id: SegmentId::new(0),
             color,
             centroid,
-            position: Position::new(0, 0),
             weight,
             radial_distance,
         }
@@ -52,6 +51,7 @@ impl Segment {
     /// Collects the statistics of the pixels of one segment.
     ///
     /// # Arguments
+    /// * `id` - The number of the segment.
     /// * `image` - The image that was segmented.
     /// * `scaling` - How the original image was scaled down into `image`.
     /// * `pixels` - The indices of the pixels of the segment.
@@ -60,6 +60,7 @@ impl Segment {
     /// # Returns
     /// The segment, or `None` if its pixels have no weight.
     fn of_pixels(
+        id: SegmentId,
         image: &ImageBuf<AlphaColor<Color>>,
         scaling: Scaling,
         pixels: &[usize],
@@ -88,12 +89,10 @@ impl Segment {
             .estimate(&colors)
             .expect("a segment with weight has pixels");
         let centroid = mean.normalized_position();
-        let nearest = find_position(image.size(), pixels, &colors, color, centroid);
-        let position = scaling.center_of(nearest);
         Some(Self {
+            id,
             color,
             centroid,
-            position,
             weight,
             radial_distance: weighted_distance / weight,
         })
@@ -101,6 +100,15 @@ impl Segment {
 }
 
 impl Segment {
+    /// Returns the number in the labels of the pixels.
+    ///
+    /// # Returns
+    /// The number of the segment.
+    #[inline]
+    pub(crate) const fn id(self) -> SegmentId {
+        self.id
+    }
+
     /// Returns the color estimated from the pixels.
     ///
     /// # Returns
@@ -119,15 +127,6 @@ impl Segment {
         self.centroid
     }
 
-    /// Returns the pixel nearest the centroid among those that look like the color.
-    ///
-    /// # Returns
-    /// A pixel of the color near the centroid, in the original image.
-    #[inline]
-    pub(crate) const fn position(self) -> Position {
-        self.position
-    }
-
     /// Returns the number of original pixels that the pixels stand for, weighted by their opacity.
     ///
     /// # Returns
@@ -137,8 +136,7 @@ impl Segment {
         self.weight
     }
 
-    /// Returns the mean distance of the pixels from the image center, weighted like
-    /// [`Self::weight`].
+    /// Returns the mean distance from the image center, weighted like [`Self::weight`].
     ///
     /// # Returns
     /// The distance, with each axis of the image spanning 0.0 to 1.0.
@@ -153,8 +151,7 @@ impl Segment {
 /// # Arguments
 /// * `image` - The image that was segmented.
 /// * `scaling` - How the original image was scaled down into `image`.
-/// * `labels` - The segment of each pixel of `image`, row by row, or `None` for a pixel in no
-///   segment. The numbers need not be contiguous.
+/// * `labels` - The segment of each pixel, row by row, or `None`. The numbers can have gaps.
 /// * `estimation` - The method that chooses the color of each segment from its pixels.
 ///
 /// # Returns
@@ -175,9 +172,10 @@ pub(crate) fn summarize_segments(
     );
 
     let segment_pixels = SegmentPixels::of_labels(labels);
-    segment_pixels
-        .iter()
-        .filter_map(|pixels| Segment::of_pixels(image, scaling, pixels, estimation))
+    (0..)
+        .map(SegmentId::new)
+        .zip(segment_pixels.iter())
+        .filter_map(|(id, pixels)| Segment::of_pixels(id, image, scaling, pixels, estimation))
         .collect()
 }
 
@@ -238,57 +236,6 @@ impl SegmentPixels {
     }
 }
 
-/// Finds the pixel of a segment nearest its centroid among those that look like its color.
-///
-/// # Arguments
-/// * `size` - The size of the image that was segmented.
-/// * `pixels` - The indices of the pixels of the segment, at least one opaque.
-/// * `colors` - The pixels of the segment, in the same order.
-/// * `color` - The color of the segment.
-/// * `centroid` - The centroid of the segment.
-///
-/// # Returns
-/// The pixel in the image that was segmented, the earlier on a tie.
-fn find_position(
-    size: Size,
-    pixels: &[usize],
-    colors: &[AlphaColor<Color>],
-    color: Color,
-    centroid: NormalizedPosition,
-) -> Position {
-    /// How much more a pixel may differ than the closest one, one just noticeable ΔEOK.
-    const TOLERANCE: f64 = 0.02;
-
-    // Transparent pixels never look like the color.
-    let differences: Vec<f64> = colors
-        .iter()
-        .map(|pixel| {
-            if pixel.is_transparent() {
-                return f64::INFINITY;
-            }
-            DeltaE::Ok.difference(color, pixel.color())
-        })
-        .collect();
-    let closest = differences.iter().copied().fold(f64::INFINITY, f64::min);
-
-    // Among the pixels that look like the color, take the one nearest the centroid.
-    let mut nearest = None;
-    let mut smallest = f64::INFINITY;
-    for (&index, &difference) in pixels.iter().zip(&differences) {
-        if difference > closest + TOLERANCE {
-            continue;
-        }
-        let position = size.position_of(index);
-        let normalized = position.normalize(size);
-        let distance = normalized.distance(centroid, DistanceMetric::SquaredEuclidean);
-        if distance < smallest {
-            smallest = distance;
-            nearest = Some(position);
-        }
-    }
-    nearest.expect("a segment with weight has an opaque pixel")
-}
-
 /// Measures how far a pixel lies from the image center.
 ///
 /// # Arguments
@@ -311,7 +258,7 @@ mod tests {
     use crate::{
         assert_approx_eq,
         next::testing::{
-            color::{BLACK, WHITE, gray},
+            color::{BLACK, gray},
             extraction::image,
         },
     };
@@ -407,20 +354,6 @@ mod tests {
     }
 
     #[test]
-    fn test_summarize_segments_places_position_in_original() {
-        // Arrange: 3x1 into 2x1 puts the original pixel 2 in the second pixel.
-        let image = image_with_half_transparent_pixel();
-        let scaling = Scaling::new(Size::new(3, 1), image.size());
-        let labels = [Some(SegmentId::new(0)), Some(SegmentId::new(1))];
-
-        // Act
-        let actual = summarize_segments(&image, scaling, &labels, Estimation::default());
-
-        // Assert
-        assert_eq!(actual[1].position(), Position::new(2, 0));
-    }
-
-    #[test]
     fn test_summarize_segments_estimates_color_from_pixels() {
         // Arrange
         let image = image_with_half_transparent_pixel();
@@ -448,33 +381,6 @@ mod tests {
 
         // Assert: (0.25 * 1.0 + 0.75 * 0.5) / 1.5
         assert_approx_eq!(actual[0].centroid().x(), 0.625 / 1.5);
-    }
-
-    #[test]
-    fn test_summarize_segments_positions_segment_on_pixel_of_its_color() {
-        // Arrange: the white pixel above the centroid is as near as the black pixel below it.
-        let image = image(&[
-            [Some(BLACK), Some(WHITE), Some(BLACK)],
-            [Some(BLACK), Some(BLACK), Some(BLACK)],
-        ]);
-
-        // Act
-        let actual = summarize_unscaled(&image, &[Some(SegmentId::new(0)); 6]);
-
-        // Assert
-        assert_eq!(actual[0].position(), Position::new(1, 1));
-    }
-
-    #[test]
-    fn test_summarize_segments_positions_segment_on_its_opaque_pixel() {
-        // Arrange: the centroid of the two opaque pixels is the transparent pixel between them.
-        let image = image(&[[Some(BLACK), None, Some(BLACK)]]);
-
-        // Act
-        let actual = summarize_unscaled(&image, &[Some(SegmentId::new(0)); 3]);
-
-        // Assert
-        assert_eq!(actual[0].position(), Position::new(0, 0));
     }
 
     #[test]

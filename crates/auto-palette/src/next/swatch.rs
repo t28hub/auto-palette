@@ -5,7 +5,7 @@ use crate::next::{color::Color, image::Position};
 pub struct Swatch {
     /// The color that stands for an area of similar colors in the image.
     color: Color,
-    /// A pixel near the center of the area of the color.
+    /// A pixel well inside the area of the color.
     position: Position,
     /// The share of the image that the color stands for, among the swatches returned together.
     ratio: f64,
@@ -16,9 +16,8 @@ impl Swatch {
     ///
     /// # Arguments
     /// * `color` - The color that stands for an area of similar colors in the image.
-    /// * `position` - A pixel near the center of the area of the color.
-    /// * `ratio` - The share of the image that the color stands for, among the swatches returned
-    ///   together.
+    /// * `position` - A pixel well inside the area of the color.
+    /// * `ratio` - The share of the image, among the swatches returned together.
     ///
     /// # Returns
     /// A swatch of the given parts.
@@ -43,10 +42,10 @@ impl Swatch {
 
     /// Returns where the color is in the image.
     ///
-    /// In a scaled-down image, the pixel can have another color at the edge of a thin shape.
+    /// In a scaled-down image, the pixel can be transparent or have another color.
     ///
     /// # Returns
-    /// A pixel near the center of the area of the color.
+    /// The pixel farthest inside the area of the color, or one near it in a scaled-down image.
     #[inline]
     #[must_use]
     pub const fn position(&self) -> Position {
@@ -58,8 +57,7 @@ impl Swatch {
     /// Transparent pixels are ignored and not counted, and other pixels count by their opacity.
     ///
     /// # Returns
-    /// The share from 0.0 to 1.0, with the ratios of the swatches returned together adding up to
-    /// 1.0.
+    /// The share from 0.0 to 1.0, adding up to 1.0 over the swatches returned together.
     #[inline]
     #[must_use]
     pub const fn ratio(&self) -> f64 {
