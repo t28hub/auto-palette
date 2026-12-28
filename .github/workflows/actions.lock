@@ -16,7 +16,9 @@ workflows:
     '.github/workflows/codspeed.yml':
         - 'actions/checkout@v7.0.1'
         - 'codspeedhq/action@v5.8.3'
-        - 'moonrepo/setup-rust@v1.3.0'
+        - 'dtolnay/rust-toolchain@master'
+        - 'swatinem/rust-cache@v2.9.3'
+        - 'taiki-e/install-action@v2.91.7'
     '.github/workflows/fossa.yml':
         - 'actions/checkout@v7.0.1'
         - 'fossas/fossa-action@v2.0.0'
@@ -88,11 +90,6 @@ dependencies:
         commit: 'sha1-29693cc50323968e039056be419b32989fc5880c'
         owner_id: 9543448
         repo_id: 348537092
-    'moonrepo/setup-rust@v1.3.0':
-        ref: 'v1.3.0'
-        commit: 'sha1-abb2d32350334249b178c401e5ec5836e0cd88d3'
-        owner_id: 102833400
-        repo_id: 628406248
     'pnpm/action-setup@v6.1.1':
         ref: 'v6.1.1'
         commit: 'sha1-73e46992e05b19abd31f2f3c20e0e7370d762115'
