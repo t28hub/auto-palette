@@ -33,11 +33,12 @@
 
 ## Installation
 
-Using `auto-palette` in your Rust project, add it to your `Cargo.toml`.
+To use `auto-palette` in your Rust project, add it to your `Cargo.toml`, along with `image` and the image formats you need.
 
 ```toml
 [dependencies]
 auto-palette = "0.9.3"
+image        = { version = "0.25", default-features = false, features = ["jpeg"] }
 ```
 
 > [!NOTE]
@@ -90,13 +91,8 @@ The `ImageData` struct represents the image data that is used to extract the col
 #### `ImageData::load`
 
 Loads the image data from the file.  
-This method requires the `image` feature to be enabled. The `image` feature is enabled by default.
-
-```toml
-[dependencies]
-auto-palette = { version = "0.9.3", features = ["image"] }
-image        = { version = "0.25.6", features = ["jpeg"] } # if you want to load jpeg images
-```
+This method requires the `image` feature, which is enabled by default.  
+Enable the features of the `image` crate for the formats you want to load, such as `jpeg` or `png`.
 
 ```rust
 // Load the image data from the file
@@ -153,12 +149,14 @@ Creates a new `PaletteBuilder` instance to customize the palette extraction proc
 This method allows you to specify the algorithm, color filter, and other options.
 
 ```rust
+use auto_palette::{Algorithm, ImageData, Palette, Rgba};
+
 // Load the image data from the file
 let image_data = ImageData::load("path/to/image.jpg").unwrap();
 // Extract the color palette from the image data with the specified algorithm
 let palette: Palette<f64> = Palette::builder()
     .algorithm(Algorithm::DBSCANpp) // Use DBSCAN++ algorithm for extraction
-    .filter(|pixel| pixel[3] < 64) // Filter out pixels with alpha < 64
+    .filter(|pixel: &Rgba| pixel[3] >= 64) // Keep only pixels with alpha >= 64
     .max_swatches(128) // Limit the maximum number of swatches to 128
     .build(&image_data) // Build the palette from the image data
     .unwrap();
@@ -173,7 +171,7 @@ Returned swatches are sorted by their population in descending order.
 
 ```rust
 // Find the 5 prominent colors in the palette
-let swatches = palette.find_swatches(5);
+let swatches = palette.find_swatches(5).unwrap();
 ```
 
 <a id="palette-find-swatches-with-theme"></a>
@@ -185,7 +183,7 @@ The supported themes are `Colorful`, `Vivid`, `Muted`, `Light`, and `Dark`.
 
 ```rust
 // Find the 5 prominent colors in the palette with the specified theme
-let swatches = palette.find_swatches_with_theme(5, Theme::Light);
+let swatches = palette.find_swatches_with_theme(5, Theme::Light).unwrap();
 ```
 
 ### `Swatch`
@@ -195,7 +193,7 @@ It contains detailed information about the color, position, population, and rati
 
 ```rust
 // Find the 5 prominent colors in the palette
-let swatches = palette.find_swatches(5);
+let swatches = palette.find_swatches(5).unwrap();
 
 for swatch in swatches {
     // Get the color, position, and population of the swatch
