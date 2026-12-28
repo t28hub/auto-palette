@@ -397,7 +397,11 @@ where
     type Err = ColorError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        if !s.starts_with("#") {
+        // Slicing below panics inside a non-ASCII character, and `from_str_radix` accepts a leading `+`.
+        let is_hex = s
+            .strip_prefix('#')
+            .is_some_and(|digits| digits.bytes().all(|byte| byte.is_ascii_hexdigit()));
+        if !is_hex {
             return Err(ColorError::InvalidHexValue(s.to_string()));
         }
 
@@ -848,6 +852,10 @@ mod tests {
     #[case::invalid_rrggbbaa_g("#000g0000")]
     #[case::invalid_rrggbbaa_b("#00000g00")]
     #[case::invalid_rrggbbaa_a("#0000000g")]
+    #[case::non_ascii("#あ")]
+    #[case::non_ascii_with_digit("#é1")]
+    #[case::plus_sign("#+12345")]
+    #[case::plus_signs("#+1+1+1")]
     fn test_from_str_error(#[case] input: &str) {
         // Act
         let actual = Color::<f32>::from_str(input);
