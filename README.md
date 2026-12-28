@@ -1,25 +1,12 @@
 # auto-palette
 
-> 🎨 `auto-palette` is a library that automatically extracts prominent color palettes from images, available as Rust library, WebAssembly and CLI tool.
+> 🎨 `auto-palette` extracts prominent color palettes from images. It is available as a Rust library and CLI tool, with WebAssembly bindings.
 
 [![Build](https://img.shields.io/github/actions/workflow/status/t28hub/auto-palette/ci.yml?style=flat-square)](https://github.com/t28hub/auto-palette/actions/workflows/ci.yml)
 [![License](https://img.shields.io/crates/l/auto-palette?style=flat-square)](https://crates.io/crates/auto-palette)
 [![Version](https://img.shields.io/crates/v/auto-palette?style=flat-square)](https://crates.io/crates/auto-palette)
 [![Codecov](https://codecov.io/gh/t28hub/auto-palette/graph/badge.svg?token=E1IPqCZP3h)](https://codecov.io/gh/t28hub/auto-palette)
 [![CodSpeed](https://img.shields.io/endpoint?url=https://codspeed.io/badge.json)](https://codspeed.io/t28hub/auto-palette)
-
-## Overview
-
-`auto-palette` is a Rust project that offers color palette extraction from images. It consists of the following components:
-
-* `auto-palette`: Core library for programmatic usage.
-* `auto-palette-cli`: Command-line interface for easy usage.
-* `auto-palette-wasm`: WebAssembly build for browser usage.
-
-Perfect for developers, designers and anyone who needs to extract color palettes from images.
-
-> [!NOTE]
-> This project is in early development (0.y.z). The API may change at any time and breaking changes may occur without notice.
 
 ## Features
 
@@ -37,93 +24,92 @@ Perfect for developers, designers and anyone who needs to extract color palettes
 > [!NOTE]
 > Photo by <a href="https://unsplash.com/@laurahclugston?utm_content=creditCopyText&utm_medium=referral&utm_source=unsplash">Laura Clugston</a> on <a href="https://unsplash.com/photos/multi-colored-hot-air-balloon-pwW2iV9TZao?utm_content=creditCopyText&utm_medium=referral&utm_source=unsplash">Unsplash</a>
 
-* Automatically extracts prominent color palettes from images.
-* Provides detailed color swatch information (color, position, population)
-* Supports multiple extraction algorithms: `DBSCAN`, `DBSCAN++`, `KMeans`, `SLIC`, and `SNIC`.
-* Supports numerous color spaces: `RGB`, `HSL`, `LAB`, `LCHuv`, `ANSI256` and more.
-* Theme-based swatch selection: `Colorful`, `Vivid`, `Muted`, `Light`, and `Dark`.
-* Available as a Rust library, Wasm, and a CLI tool.
+* Extracts prominent colors, each with its position and pixel count.
+* Selects colors by theme: `Colorful`, `Vivid`, `Muted`, `Light`, or `Dark`.
+* Supports multiple extraction algorithms: `DBSCAN` (default), `DBSCAN++`, `KMeans`, `SLIC`, and `SNIC`.
+* Converts colors to `RGB`, `HSL`, `CIE L*a*b*`, `Oklch`, and other color spaces.
 
-## Installation
+## Packages
 
-### Rust Library
+| Package                                            | Description                                   | Status                                                 |
+|----------------------------------------------------|-----------------------------------------------|--------------------------------------------------------|
+| [`auto-palette`](crates/auto-palette)              | Rust library                                  | [crates.io](https://crates.io/crates/auto-palette)     |
+| [`auto-palette-cli`](crates/auto-palette-cli)      | CLI tool                                      | [crates.io](https://crates.io/crates/auto-palette-cli) |
+| [`@auto-palette/wasm`](packages/auto-palette-wasm) | WebAssembly bindings for browsers and Node.js | Not yet published to npm                               |
 
-To use `auto-palette` in your Rust project, add it to your `Cargo.toml`.
+> [!NOTE]
+> This project is pre-1.0, so minor releases may include breaking changes.
+
+## Rust Library
+
+To use `auto-palette` in your Rust project, add it to your `Cargo.toml`, along with `image` and the image formats you need.
 
 ```toml
 [dependencies]
 auto-palette = "0.9.3"
+image        = { version = "0.25", default-features = false, features = ["jpeg"] }
 ```
 
-### CLI Tool
+Then extract a palette and find the 5 prominent colors:
 
-To use the command-line interface, install the `auto-palette-cli` crate.
+```rust
+use auto_palette::{ImageData, Palette};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // Load the image data from the file
+    let image_data = ImageData::load("path/to/image.jpg")?;
+
+    // Extract the color palette from the image data
+    let palette: Palette<f64> = Palette::extract(&image_data)?;
+
+    // Find the 5 prominent colors in the palette and print their information
+    for swatch in palette.find_swatches(5)? {
+        println!("Color: {}", swatch.color().to_hex_string());
+        println!("Position: {:?}", swatch.position());
+        println!("Population: {}", swatch.population());
+    }
+    Ok(())
+}
+```
+
+See the [library README](crates/auto-palette/README.md) for algorithms, filters, and themes, the [examples](crates/auto-palette/examples) for complete programs, and [docs.rs](https://docs.rs/auto-palette) for the API reference.
+
+## CLI Tool
+
+Install the CLI with Cargo:
 
 ```sh
 cargo install auto-palette-cli
 ```
 
-## Usage
-
-### Rust Example
-
-Here is a basic example that demonstrates how to extract the color palette and find the top 5 prominent colors.
-See the [examples](./crates/auto-palette/examples) directory for more advanced usage.
-
-```rust
-use auto_palette::{ImageData, Palette};
-
-fn main() {
-  // Load the image data from the file
-  let image_data = ImageData::load("./gfx/holly-booth-hLZWGXy5akM-unsplash.jpg").unwrap();
-
-  // Extract the color palette from the image data
-  let palette: Palette<f64> = Palette::extract(&image_data).unwrap();
-  println!("Extracted {} swatches", palette.len());
-
-  // Find the 5 prominent colors in the palette and print their information
-  let swatches = palette.find_swatches(5).unwrap();
-  for swatch in swatches {
-    println!("Color: {}", swatch.color().to_hex_string());
-    println!("Position: {:?}", swatch.position());
-    println!("Population: {}", swatch.population());
-    println!("Ratio: {}", swatch.ratio());
-  }
-}
-```
-
-### CLI Example
-
-Here is an example of extracting the color palette from an image using the CLI tool:
+Then pass it an image:
 
 ```sh
-$ auto-palette path/to/your_image.jpg --count 6 --color-space rgb --output-format table
+$ auto-palette-cli path/to/your_image.jpg --count 6 --color-space rgb --output-format table
 +---+-------------------+------------+------------+
 | # | Color             | Position   | Population |
 +---+-------------------+------------+------------+
-| 1 | RGB(94, 203, 254) | (549, 13)  |     109005 |
-| 2 | RGB(220, 17, 36)  | (59, 374)  |       4250 |
-| 3 | RGB(4, 14, 29)    | (87, 195)  |       2533 |
-| 4 | RGB(252, 220, 35) | (94, 32)   |       2149 |
-| 5 | RGB(2, 104, 106)  | (366, 329) |       2133 |
-| 6 | RGB(209, 86, 145) | (378, 263) |       1126 |
+| 1 | RGB(94, 203, 254) | (343, 222) |      34298 |
+| 2 | RGB(219, 14, 33)  | (33, 209)  |       1828 |
+| 3 | RGB(1, 46, 83)    | (145, 56)  |       1676 |
+| 4 | RGB(2, 40, 19)    | (67, 214)  |        848 |
+| 5 | RGB(208, 195, 84) | (184, 17)  |        672 |
+| 6 | RGB(192, 10, 98)  | (191, 109) |        672 |
 +---+-------------------+------------+------------+
-Extracted 182 swatch(es) in 0.344 seconds
+Extracted 119 swatch(es) in 0.120 seconds
 ```
 
-## Development
-
-See the [CONTRIBUTING](CONTRIBUTING.md) guidelines.
+See the [CLI README](crates/auto-palette-cli/README.md) for all options.
 
 ## Contributing
 
-Contributions are welcome! For detailed information on how to contribute, please refer to [CONTRIBUTING](CONTRIBUTING.md) guidelines.  
-Please note that this project is released with a [CODE_OF_CONDUCT](CODE_OF_CONDUCT.md). By participating in this project you agree to abide by its terms.
+Contributions are welcome! See [CONTRIBUTING](CONTRIBUTING.md) for how to set up the project and open a pull request.
+By participating in this project, you agree to abide by its [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Security
 
-If you discover any security vulnerabilities, **please do not create a public issue or pull request**.  
-Instead, please follow the [Security Policy](SECURITY.md) to report them privately.  
+**Please do not report security vulnerabilities in public issues or pull requests.**
+Follow the [Security Policy](SECURITY.md) to report them privately.
 
 ## License
 
