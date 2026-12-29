@@ -218,7 +218,7 @@ mod tests {
         let actual = Estimation::default().estimate(&pixels).unwrap();
 
         // Assert
-        assert_eq!(actual.to_oklab().l, 0.0);
+        assert_eq!(actual, gray(0.0));
     }
 
     #[test]
@@ -245,7 +245,7 @@ mod tests {
         let actual = find_median(&pixels).unwrap();
 
         // Assert
-        assert_eq!(actual.to_oklab().l, 0.3);
+        assert_eq!(actual, gray(0.3));
     }
 
     #[test]
@@ -258,10 +258,10 @@ mod tests {
         ];
 
         // Act
-        let actual = find_median(&pixels).unwrap().to_oklab();
+        let actual = find_median(&pixels).unwrap();
 
         // Assert
-        assert_eq!([actual.l, actual.a, actual.b], [0.2, 0.0, 0.0]);
+        assert_eq!(actual, gray(0.2));
     }
 
     #[test]
@@ -285,7 +285,7 @@ mod tests {
         let actual = Biweight::default().reweight(&pixels, gray(1.0));
 
         // Assert
-        assert_eq!(actual.to_oklab().l, 1.0);
+        assert_eq!(actual, gray(1.0));
     }
 
     #[test]
@@ -298,7 +298,7 @@ mod tests {
         let actual = biweight.reweight(&pixels, gray(0.5));
 
         // Assert
-        assert_eq!(actual.to_oklab().l, 0.5);
+        assert_eq!(actual, gray(0.5));
     }
 
     #[test]
@@ -311,6 +311,6 @@ mod tests {
         let actual = biweight.reweight(&pixels, gray(1.0));
 
         // Assert
-        assert_eq!(actual.to_oklab().l, 0.5);
+        assert_eq!(actual, gray(0.5));
     }
 }

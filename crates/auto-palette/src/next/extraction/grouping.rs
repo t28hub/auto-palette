@@ -228,7 +228,7 @@ mod tests {
         let actual = Grouping::default().group(&segments, &[0.0; 3]);
 
         // Assert
-        assert_eq!(actual[0].color().to_oklab().l, 0.505);
+        assert_eq!(actual[0].color(), gray(0.505));
     }
 
     #[test]

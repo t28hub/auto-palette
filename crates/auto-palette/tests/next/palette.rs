@@ -87,6 +87,37 @@ where
 }
 
 #[test]
+fn test_extract_equal_colors_from_same_image() {
+    // Arrange
+    let image = load("colors/red.png");
+
+    // Act
+    let first = Palette::extract(&image).unwrap();
+    let second = Palette::extract(&image).unwrap();
+
+    // Assert
+    let first_color = first.swatches()[0].color();
+    let second_color = second.swatches()[0].color();
+    assert_eq!(first_color, second_color);
+}
+
+#[test]
+fn test_extract_unequal_colors_from_different_images() {
+    // Arrange
+    let red_image = load("colors/red.png");
+    let blue_image = load("colors/blue.png");
+
+    // Act
+    let red = Palette::extract(&red_image).unwrap();
+    let blue = Palette::extract(&blue_image).unwrap();
+
+    // Assert
+    let red_color = red.swatches()[0].color();
+    let blue_color = blue.swatches()[0].color();
+    assert_ne!(red_color, blue_color);
+}
+
+#[test]
 fn test_extract_transparent_image() {
     // Arrange
     let image = load("colors/transparent.png");

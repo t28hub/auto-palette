@@ -362,13 +362,8 @@ mod tests {
         let actual = summarize_unscaled(&image, &[Some(SegmentId::new(0)); 2]);
 
         // Assert
-        let color = actual[0].color().to_oklab();
-        let estimate = Estimation::default().estimate(image.pixels()).unwrap();
-        let expected = estimate.to_oklab();
-        assert_eq!(
-            [color.l, color.a, color.b],
-            [expected.l, expected.a, expected.b]
-        );
+        let expected = Estimation::default().estimate(image.pixels()).unwrap();
+        assert_eq!(actual[0].color(), expected);
     }
 
     #[test]

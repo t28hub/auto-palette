@@ -291,7 +291,7 @@ mod tests {
         let actual = Strategy::default().apply(&problem);
 
         // Assert
-        assert_eq!(actual[0].color().to_oklab().l, 1.0);
+        assert_eq!(actual[0].color(), WHITE);
     }
 
     #[test]
