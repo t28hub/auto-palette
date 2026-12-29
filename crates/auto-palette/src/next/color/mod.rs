@@ -35,6 +35,8 @@ pub use self::{hsl::Hsl, okhsv::Okhsv, oklab::Oklab, oklch::Oklch, rgb::Rgb};
 
 /// A color, read as RGB, HSL, OKLab, OKLCh, or Okhsv.
 ///
+/// `==` compares the OKLab values, so colors with the same hex string can still differ.
+///
 /// # Examples
 /// ```
 /// use auto_palette::next::{ImageRef, Palette};
@@ -49,7 +51,7 @@ pub use self::{hsl::Hsl, okhsv::Okhsv, oklab::Oklab, oklch::Oklch, rgb::Rgb};
 /// assert_eq!(color.to_oklch().to_string(), "oklch(0.62796 0.25768 29.23)");
 /// # Ok::<(), auto_palette::next::Error>(())
 /// ```
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Color(
     /// The color in OKLab, always with finite values.
     Oklab,
@@ -206,7 +208,31 @@ mod tests {
     use rstest::rstest;
 
     use super::*;
-    use crate::{assert_approx_eq, next::testing::color::gray};
+    use crate::{
+        assert_approx_eq,
+        next::testing::color::{color, gray},
+    };
+
+    #[test]
+    fn test_eq_matches_colors_with_same_values() {
+        // Arrange
+        let first = color(0.5, 0.1, -0.1);
+        let second = color(0.5, 0.1, -0.1);
+
+        // Assert
+        assert_eq!(first, second);
+    }
+
+    #[test]
+    fn test_eq_distinguishes_colors_with_same_hex_string() {
+        // Arrange
+        let first = gray(0.5);
+        let second = gray(0.5001);
+
+        // Assert
+        assert_eq!(first.to_hex_string(), second.to_hex_string());
+        assert_ne!(first, second);
+    }
 
     #[test]
     fn test_from_oklab_keeps_values() {

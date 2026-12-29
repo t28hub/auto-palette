@@ -87,7 +87,7 @@ mod tests {
         let actual = Swatch::new(BLACK, Position::new(3, 4), 0.25);
 
         // Assert
-        assert_eq!(actual.color().to_hex_string(), "#000000");
+        assert_eq!(actual.color(), BLACK);
         assert_eq!(actual.position(), Position::new(3, 4));
         assert_eq!(actual.ratio(), 0.25);
     }

@@ -60,7 +60,7 @@ mod tests {
     use rstest::rstest;
 
     use super::*;
-    use crate::next::{PixelFormat, image::Size};
+    use crate::next::{PixelFormat, image::Size, testing::color::BLACK};
 
     #[test]
     fn test_preprocess_keeps_alpha() {
@@ -112,8 +112,7 @@ mod tests {
         let [pixel] = actual.pixels() else {
             panic!("expected one pixel");
         };
-        let color = pixel.color().to_oklab();
-        assert_eq!((color.l, color.a, color.b), (0.0, 0.0, 0.0));
+        assert_eq!(pixel.color(), BLACK);
         assert!(pixel.is_transparent());
     }
 

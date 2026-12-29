@@ -109,7 +109,7 @@ mod tests {
 
         // Assert
         assert_eq!(actual.segments(), [SegmentId::new(1), SegmentId::new(4)]);
-        assert_eq!(actual.color().to_hex_string(), "#000000");
+        assert_eq!(actual.color(), BLACK);
         assert_eq!(actual.centroid(), NormalizedPosition::new(0.25, 0.75));
         assert_eq!(actual.weight(), 12.5);
         assert_eq!(actual.saliency(), 0.5);

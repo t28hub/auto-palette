@@ -485,7 +485,7 @@ mod tests {
         let actual = problem.assign(&[0, 1]);
 
         // Assert
-        assert_eq!(actual[0].color().to_oklab().a, 0.1);
+        assert_eq!(actual[0].color(), color(0.5, 0.1, 0.0));
     }
 
     #[test]
