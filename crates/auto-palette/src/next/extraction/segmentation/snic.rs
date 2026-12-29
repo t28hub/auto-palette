@@ -272,7 +272,8 @@ mod tests {
         let actual = snic(2).label(&image);
 
         // Assert
-        let (left, right) = (actual[0], actual[3]);
+        let left = actual[0];
+        let right = actual[3];
         assert_ne!(left, right);
         assert_eq!(actual, [left, left, right, right, left, left, right, right]);
     }
@@ -310,7 +311,8 @@ mod tests {
         let actual = snic.label(&image);
 
         // Assert
-        let (left, right) = (actual[0], actual[5]);
+        let left = actual[0];
+        let right = actual[5];
         assert_ne!(left, right);
         assert_eq!(actual, [left, left, left, right, right, right]);
     }
@@ -371,7 +373,8 @@ mod tests {
         let actual = snic(2).label(&image);
 
         // Assert
-        let (black, white) = (Some(SegmentId::new(0)), Some(SegmentId::new(1)));
+        let black = Some(SegmentId::new(0));
+        let white = Some(SegmentId::new(1));
         assert_eq!(actual, [black, None, None, white, None, None, white]);
     }
 

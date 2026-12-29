@@ -312,7 +312,8 @@ mod tests {
     fn test_find_positions_on_pixel_of_color() {
         // Arrange
         // The centroid is as near to the white pixel as to the black one below it.
-        let (black, white) = (Some(BLACK), Some(WHITE));
+        let black = Some(BLACK);
+        let white = Some(WHITE);
         let image = image(&[[black, white, black], [black, black, black]]);
 
         // Act
@@ -373,7 +374,8 @@ mod tests {
     fn test_find_positions_away_from_other_colors() {
         // Arrange
         // The centroid is between (2, 1) and (3, 1), which touch the white pixels.
-        let (black, white) = (Some(BLACK), Some(WHITE));
+        let black = Some(BLACK);
+        let white = Some(WHITE);
         let image = image(&[
             [black, black, black, white, white, white],
             [black, black, black, black, black, black],
@@ -423,7 +425,8 @@ mod tests {
     fn test_find_positions_in_widest_segment_of_group() {
         // Arrange
         // A black line above a black square.
-        let (black, white) = (Some(BLACK), Some(WHITE));
+        let black = Some(BLACK);
+        let white = Some(WHITE);
         let image = image(&[
             [black, black, black, black, black],
             [white, white, white, white, white],

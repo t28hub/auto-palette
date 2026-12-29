@@ -185,7 +185,8 @@ mod tests {
         let actual = kmeans.label(&image);
 
         // Assert
-        let (left, right) = (actual[0], actual[5]);
+        let left = actual[0];
+        let right = actual[5];
         assert_ne!(left, right);
         assert_eq!(actual, [left, left, left, right, right, right]);
     }
@@ -205,7 +206,8 @@ mod tests {
 
         // Assert
         let actual = columns.map(|column| labels[column]);
-        let (left, right) = (actual[0], actual[6]);
+        let left = actual[0];
+        let right = actual[6];
         assert_ne!(left, right);
         assert_eq!(actual, [left, left, right, right, right, right, right]);
     }

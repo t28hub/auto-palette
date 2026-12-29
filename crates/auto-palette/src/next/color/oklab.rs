@@ -50,14 +50,18 @@ impl From<LinearRgb> for Oklab {
     #[inline]
     fn from(LinearRgb { r, g, b }: LinearRgb) -> Self {
         // The product of `XYZtoLMS` and `lin_sRGB_to_XYZ`, without the weights of red.
-        let (g_offset, b_offset) = (g - r, b - r);
+        let g_offset = g - r;
+        let b_offset = b - r;
         let l = r + 0.536_332_537_261_734_8 * g_offset + 0.051_445_993_267_502_2 * b_offset;
         let m = r + 0.680_699_550_645_234_4 * g_offset + 0.107_396_953_536_940_6 * b_offset;
         let s = r + 0.281_718_839_136_121_5 * g_offset + 0.629_978_701_673_822_2 * b_offset;
-        let (l, m, s) = (l.cbrt(), m.cbrt(), s.cbrt());
+        let l = l.cbrt();
+        let m = m.cbrt();
+        let s = s.cbrt();
 
         // `LMStoOKLab`, without the weights of M.
-        let (l_offset, s_offset) = (l - m, s - m);
+        let l_offset = l - m;
+        let s_offset = s - m;
         Self::new(
             m + 0.210_454_268_309_314 * l_offset - 0.004_072_043_011_619_3 * s_offset,
             1.977_998_532_431_168_4 * l_offset + 0.450_593_709_617_411 * s_offset,
