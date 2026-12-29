@@ -65,6 +65,17 @@ impl Swatch {
     }
 }
 
+/// A swatch with its scores.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct ScoredSwatch {
+    /// The swatch.
+    pub(crate) swatch: Swatch,
+    /// How much the swatch stands out, from 0.0 to 1.0.
+    pub(crate) saliency: f64,
+    /// How well the swatch meets the mood, from 0.0 to 1.0.
+    pub(crate) degree: f64,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

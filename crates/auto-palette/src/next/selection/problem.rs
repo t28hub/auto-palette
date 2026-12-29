@@ -1,7 +1,7 @@
 use crate::next::{
     color::DeltaE,
     math::{DistanceMetric, Vector},
-    swatch::Swatch,
+    swatch::{ScoredSwatch, Swatch},
 };
 
 /// The swatches to pick among and how many to pick.
@@ -36,50 +36,37 @@ impl SelectionProblem {
     /// Only the swatches that matter enough can be picked.
     ///
     /// # Arguments
-    /// * `swatches` - The swatches to pick among.
-    /// * `saliencies` - The saliency of each swatch, from 0.0 to 1.0, in the same order.
-    /// * `degrees` - How well each swatch meets the mood, from 0.0 to 1.0, in the same order.
+    /// * `scored_swatches` - The swatches to pick among, with their scores.
     /// * `count` - The largest number of swatches to pick.
     ///
     /// # Returns
     /// The problem of picking `count` swatches, or all that can be picked if fewer.
-    pub(crate) fn of_swatches(
-        swatches: Vec<Swatch>,
-        saliencies: &[f64],
-        degrees: &[f64],
-        count: usize,
-    ) -> Self {
-        debug_assert_eq!(swatches.len(), saliencies.len());
-        debug_assert_eq!(swatches.len(), degrees.len());
-        let mut importances: Vec<f64> = swatches
+    pub(crate) fn of_swatches(scored_swatches: &[ScoredSwatch], count: usize) -> Self {
+        let mut importances: Vec<f64> = scored_swatches
             .iter()
-            .zip(saliencies)
-            .map(|(swatch, &saliency)| {
-                let saliency_factor = Self::SALIENCY_OFFSET + saliency;
-                swatch.ratio() * saliency_factor
+            .map(|scored| {
+                let saliency_factor = Self::SALIENCY_OFFSET + scored.saliency;
+                scored.swatch.ratio() * saliency_factor
             })
             .collect();
         let candidates = Self::find_eligible(&importances);
-        let candidate_degrees = candidates.iter().map(|&index| degrees[index]).collect();
+        let degrees = candidates
+            .iter()
+            .map(|&index| scored_swatches[index].degree)
+            .collect();
         let count = count.min(candidates.len());
 
         // Eligibility ignores the degrees, but the error counts each swatch by its degree too.
-        for (importance, degree) in importances.iter_mut().zip(degrees) {
-            *importance *= degree;
+        for (importance, scored) in importances.iter_mut().zip(scored_swatches) {
+            *importance *= scored.degree;
         }
 
+        let swatches: Vec<Swatch> = scored_swatches.iter().map(|scored| scored.swatch).collect();
         let points: Vec<Vector<3>> = swatches
             .iter()
             .map(|swatch| Self::DELTA_E.embed(swatch.color()))
             .collect();
-        Self::new(
-            swatches,
-            &points,
-            &importances,
-            candidates,
-            candidate_degrees,
-            count,
-        )
+        Self::new(swatches, &points, &importances, candidates, degrees, count)
     }
 
     /// Creates the problem of picking among points, each standing for a black swatch.
@@ -279,27 +266,26 @@ mod tests {
             image::Position,
             testing::{
                 color::{BLACK, color, gray},
-                palette::{points_on_line, swatch},
+                palette::{points_on_line, scored_swatch},
             },
         },
     };
 
     /// Creates a gray that covers almost the whole image, beside a tiny color.
-    fn gray_beside_tiny_color() -> Vec<Swatch> {
-        vec![
-            swatch(gray(0.5), 0.999),
-            swatch(color(0.9, 0.1, 0.1), 0.001),
+    fn gray_beside_tiny_color() -> [ScoredSwatch; 2] {
+        [
+            scored_swatch(gray(0.5), 0.999),
+            scored_swatch(color(0.9, 0.1, 0.1), 0.001),
         ]
     }
 
     #[test]
     fn test_of_swatches_skips_color_under_eligible_ratio() {
         // Arrange
-        let swatches = gray_beside_tiny_color();
-        let saliencies = [0.5; 2];
+        let scored_swatches = gray_beside_tiny_color();
 
         // Act
-        let actual = SelectionProblem::of_swatches(swatches, &saliencies, &[1.0; 2], 2);
+        let actual = SelectionProblem::of_swatches(&scored_swatches, 2);
 
         // Assert
         assert_eq!(actual.candidates(), [0]);
@@ -308,11 +294,10 @@ mod tests {
     #[test]
     fn test_of_swatches_limits_count_to_candidates() {
         // Arrange
-        let swatches = gray_beside_tiny_color();
-        let saliencies = [0.5; 2];
+        let scored_swatches = gray_beside_tiny_color();
 
         // Act
-        let actual = SelectionProblem::of_swatches(swatches, &saliencies, &[1.0; 2], 2);
+        let actual = SelectionProblem::of_swatches(&scored_swatches, 2);
 
         // Assert
         assert_eq!(actual.count(), 1);
@@ -320,31 +305,38 @@ mod tests {
 
     #[test]
     fn test_of_swatches_weights_by_saliency() {
-        // Arrange: the same ratio, with saliencies 0.0 and 1.0.
-        let swatches = vec![swatch(gray(0.5), 0.5), swatch(gray(0.9), 0.5)];
-        let saliencies = [0.0, 1.0];
+        // Arrange
+        let plain = ScoredSwatch {
+            saliency: 0.0,
+            ..scored_swatch(gray(0.5), 0.5)
+        };
+        let salient = ScoredSwatch {
+            saliency: 1.0,
+            ..scored_swatch(gray(0.9), 0.5)
+        };
 
         // Act
-        let actual = SelectionProblem::of_swatches(swatches, &saliencies, &[1.0; 2], 1);
+        let actual = SelectionProblem::of_swatches(&[plain, salient], 1);
 
-        // Assert: 0.25 against 1.25.
+        // Assert
+        // The importances are 0.25 and 1.25 times the ratio.
         assert_approx_eq!(actual.weights()[0], 0.25 / 1.5);
         assert_approx_eq!(actual.weights()[1], 1.25 / 1.5);
     }
 
     #[test]
     fn test_of_swatches_keeps_many_small_colors() {
-        // Arrange: each color is far below 1% of the image.
-        let swatches: Vec<_> = (0..300)
+        // Arrange
+        // Each color is far below 1% of the image.
+        let scored_swatches: Vec<_> = (0..300)
             .map(|index| {
                 let lightness = 0.2 + 0.6 * index as f64 / 299.0;
-                swatch(gray(lightness), 1.0 / 300.0)
+                scored_swatch(gray(lightness), 1.0 / 300.0)
             })
             .collect();
-        let saliencies = [0.5; 300];
 
         // Act
-        let actual = SelectionProblem::of_swatches(swatches, &saliencies, &[1.0; 300], 4);
+        let actual = SelectionProblem::of_swatches(&scored_swatches, 4);
 
         // Assert
         assert_eq!(actual.candidates().len(), 300);
@@ -353,7 +345,7 @@ mod tests {
     #[test]
     fn test_of_swatches_empty() {
         // Act
-        let actual = SelectionProblem::of_swatches(Vec::new(), &[], &[], 6);
+        let actual = SelectionProblem::of_swatches(&[], 6);
 
         // Assert
         assert_eq!(actual.count(), 0);
@@ -362,11 +354,14 @@ mod tests {
     #[test]
     fn test_of_swatches_ignores_degrees_for_eligibility() {
         // Arrange
-        let swatches = vec![swatch(gray(0.5), 0.9), swatch(gray(0.9), 0.1)];
-        let saliencies = [0.5; 2];
+        let full_degree = scored_swatch(gray(0.5), 0.9);
+        let zero_degree = ScoredSwatch {
+            degree: 0.0,
+            ..scored_swatch(gray(0.9), 0.1)
+        };
 
         // Act
-        let actual = SelectionProblem::of_swatches(swatches, &saliencies, &[1.0, 0.0], 2);
+        let actual = SelectionProblem::of_swatches(&[full_degree, zero_degree], 2);
 
         // Assert
         assert_eq!(actual.candidates(), [0, 1]);
@@ -375,12 +370,15 @@ mod tests {
     #[test]
     fn test_of_swatches_keeps_degrees_of_candidates() {
         // Arrange
-        let mut swatches = gray_beside_tiny_color();
-        swatches.push(swatch(gray(0.9), 0.5));
-        let saliencies = [0.5; 3];
+        let [large, mut tiny] = gray_beside_tiny_color();
+        tiny.degree = 0.5;
+        let zero_degree = ScoredSwatch {
+            degree: 0.0,
+            ..scored_swatch(gray(0.9), 0.5)
+        };
 
         // Act
-        let actual = SelectionProblem::of_swatches(swatches, &saliencies, &[1.0, 0.5, 0.0], 2);
+        let actual = SelectionProblem::of_swatches(&[large, tiny, zero_degree], 2);
 
         // Assert
         assert_eq!(actual.degrees(), [1.0, 0.0]);
@@ -411,14 +409,14 @@ mod tests {
 
     #[test]
     fn test_assign_shares_ratios_by_nearest_pick() {
-        // Arrange: the blue is nearer the gray than the red.
-        let swatches = vec![
-            swatch(gray(0.5), 0.6),
-            swatch(color(0.5, 0.0, -0.1), 0.2),
-            swatch(color(0.5, 0.0, 0.1), 0.2),
+        // Arrange
+        // The blue is nearer the gray than the red.
+        let scored_swatches = [
+            scored_swatch(gray(0.5), 0.6),
+            scored_swatch(color(0.5, 0.0, -0.1), 0.2),
+            scored_swatch(color(0.5, 0.0, 0.1), 0.2),
         ];
-        let saliencies = [0.5; 3];
-        let problem = SelectionProblem::of_swatches(swatches, &saliencies, &[1.0; 3], 2);
+        let problem = SelectionProblem::of_swatches(&scored_swatches, 2);
 
         // Act
         let actual = problem.assign(&[0, 2]);
@@ -431,9 +429,8 @@ mod tests {
     #[test]
     fn test_assign_counts_ratio_of_ineligible_color() {
         // Arrange
-        let swatches = gray_beside_tiny_color();
-        let saliencies = [0.5; 2];
-        let problem = SelectionProblem::of_swatches(swatches, &saliencies, &[1.0; 2], 1);
+        let scored_swatches = gray_beside_tiny_color();
+        let problem = SelectionProblem::of_swatches(&scored_swatches, 1);
 
         // Act
         let actual = problem.assign(&[0]);
@@ -444,10 +441,10 @@ mod tests {
 
     #[test]
     fn test_assign_scales_ratios_by_total() {
-        // Arrange: the ratios add up to 0.4, as for swatches left after filtering.
-        let swatches = vec![swatch(gray(0.5), 0.3), swatch(gray(0.9), 0.1)];
-        let saliencies = [0.5; 2];
-        let problem = SelectionProblem::of_swatches(swatches, &saliencies, &[1.0; 2], 2);
+        // Arrange
+        // The ratios add up to 0.4, as for swatches left after filtering.
+        let scored_swatches = [scored_swatch(gray(0.5), 0.3), scored_swatch(gray(0.9), 0.1)];
+        let problem = SelectionProblem::of_swatches(&scored_swatches, 2);
 
         // Act
         let actual = problem.assign(&[0, 1]);
@@ -460,8 +457,12 @@ mod tests {
     #[test]
     fn test_assign_keeps_position_of_pick() {
         // Arrange
-        let swatches = vec![Swatch::new(BLACK, Position::new(3, 4), 1.0)];
-        let problem = SelectionProblem::of_swatches(swatches, &[0.5], &[1.0], 1);
+        let black = ScoredSwatch {
+            swatch: Swatch::new(BLACK, Position::new(3, 4), 1.0),
+            saliency: 0.5,
+            degree: 1.0,
+        };
+        let problem = SelectionProblem::of_swatches(&[black], 1);
 
         // Act
         let actual = problem.assign(&[0]);
@@ -472,10 +473,13 @@ mod tests {
 
     #[test]
     fn test_assign_orders_swatches_by_ratio() {
-        // Arrange: the first pick stands for less of the image.
-        let swatches = vec![swatch(gray(0.5), 0.4), swatch(color(0.5, 0.1, 0.0), 0.6)];
-        let saliencies = [0.5; 2];
-        let problem = SelectionProblem::of_swatches(swatches, &saliencies, &[1.0; 2], 2);
+        // Arrange
+        // The first pick stands for less of the image.
+        let scored_swatches = [
+            scored_swatch(gray(0.5), 0.4),
+            scored_swatch(color(0.5, 0.1, 0.0), 0.6),
+        ];
+        let problem = SelectionProblem::of_swatches(&scored_swatches, 2);
 
         // Act
         let actual = problem.assign(&[0, 1]);

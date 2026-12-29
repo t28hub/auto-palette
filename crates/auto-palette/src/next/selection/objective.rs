@@ -122,9 +122,12 @@ mod tests {
     use super::*;
     use crate::{
         assert_approx_eq,
-        next::testing::{
-            color::{BLACK, WHITE},
-            palette::{points_on_line, swatch},
+        next::{
+            swatch::ScoredSwatch,
+            testing::{
+                color::{BLACK, WHITE},
+                palette::{points_on_line, scored_swatch},
+            },
         },
     };
 
@@ -183,8 +186,12 @@ mod tests {
     #[test]
     fn test_evaluate_weights_diversity_by_degree() {
         // Arrange
-        let swatches = vec![swatch(BLACK, 0.5), swatch(WHITE, 0.5)];
-        let problem = SelectionProblem::of_swatches(swatches, &[0.5; 2], &[1.0, 0.5], 2);
+        let black = scored_swatch(BLACK, 0.5);
+        let white = ScoredSwatch {
+            degree: 0.5,
+            ..scored_swatch(WHITE, 0.5)
+        };
+        let problem = SelectionProblem::of_swatches(&[black, white], 2);
 
         // Act
         let actual = LinHanrahan::new(1.0).evaluate(&problem, &[0, 1]);

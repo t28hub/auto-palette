@@ -5,7 +5,7 @@ use crate::next::{
     extraction::ExtractedColor,
     query::SwatchQuery,
     selection::{SelectionProblem, Strategy},
-    swatch::Swatch,
+    swatch::{ScoredSwatch, Swatch},
 };
 
 /// The colors of an image, each with where it is and how much of the image it covers.
@@ -137,19 +137,19 @@ impl Palette {
     #[must_use]
     pub fn select_swatches(&self, query: impl Into<SwatchQuery>) -> Vec<Swatch> {
         let query = query.into();
-        let mut swatches = Vec::with_capacity(self.len());
-        let mut saliencies = Vec::with_capacity(self.len());
-        let mut degrees = Vec::with_capacity(self.len());
+        let mut scored_swatches = Vec::with_capacity(self.len());
         for (&swatch, &saliency) in self.swatches.iter().zip(&self.saliencies) {
             let Some(degree) = query.measure(swatch.color()) else {
                 continue;
             };
-            swatches.push(swatch);
-            saliencies.push(saliency);
-            degrees.push(degree);
+            scored_swatches.push(ScoredSwatch {
+                swatch,
+                saliency,
+                degree,
+            });
         }
 
-        let problem = SelectionProblem::of_swatches(swatches, &saliencies, &degrees, query.count());
+        let problem = SelectionProblem::of_swatches(&scored_swatches, query.count());
         Strategy::default().apply(&problem)
     }
 }

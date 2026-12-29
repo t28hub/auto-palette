@@ -1,4 +1,9 @@
-use crate::next::{color::Color, image::Position, math::Vector, swatch::Swatch};
+use crate::next::{
+    color::Color,
+    image::Position,
+    math::Vector,
+    swatch::{ScoredSwatch, Swatch},
+};
 
 /// Creates points on a line.
 ///
@@ -21,4 +26,20 @@ pub(crate) fn points_on_line(xs: &[f64]) -> Vec<Vector<3>> {
 /// The swatch of `color` at the top-left pixel.
 pub(crate) fn swatch(color: Color, ratio: f64) -> Swatch {
     Swatch::new(color, Position::new(0, 0), ratio)
+}
+
+/// Creates a swatch that stands out by half and fully meets the mood.
+///
+/// # Arguments
+/// * `color` - The color of the swatch.
+/// * `ratio` - The ratio of the image that the swatch covers.
+///
+/// # Returns
+/// The swatch of `color` with a saliency of 0.5 and a degree of 1.0.
+pub(crate) fn scored_swatch(color: Color, ratio: f64) -> ScoredSwatch {
+    ScoredSwatch {
+        swatch: swatch(color, ratio),
+        saliency: 0.5,
+        degree: 1.0,
+    }
 }
