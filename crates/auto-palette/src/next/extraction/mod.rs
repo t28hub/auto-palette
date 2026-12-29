@@ -4,11 +4,12 @@
 //!    converts its colors.
 //! 2. Segmentation splits the prepared image into [`Segment`](segment::Segment)s of similar
 //!    pixels, and [`Saliency`](saliency::Saliency) scores how much each one stands out.
-//! 3. [`Grouping`](grouping::Grouping) puts segments of similar colors into a [`Group`].
+//! 3. [`Grouping`](grouping::Grouping) joins segments into [`SegmentGroup`](group::SegmentGroup)s.
+//! 4. [`Placement`](placement::Placement) finds the position of each group.
 //!
-//! [`Extractor`] runs the second and third stages. They work in the prepared image, but weigh each
-//! prepared pixel by the original pixels it stands for and place each segment in the original
-//! image, from the same [`Scaling`].
+//! [`Extractor`] runs the stages after the first and returns [`ExtractedColor`]s. These stages work
+//! in the prepared image, but weigh each prepared pixel by the original pixels it stands for and
+//! place each group in the original image, from the same [`Scaling`].
 //!
 //! [`Scaling`]: crate::next::image::Scaling
 
@@ -18,12 +19,17 @@ mod estimation;
 mod extractor;
 mod group;
 mod grouping;
+mod placement;
 mod point;
 mod preprocessing;
 mod saliency;
 mod segment;
 mod segmentation;
+mod tolerance;
 
-pub(crate) use self::{extractor::Extractor, group::Group, preprocessing::Preprocessor};
+pub(crate) use self::{
+    extractor::{ExtractedColor, Extractor},
+    preprocessing::Preprocessor,
+};
 #[cfg(test)]
 pub(crate) use self::{point::Point, segment::Segment};

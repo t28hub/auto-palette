@@ -6,7 +6,7 @@ use auto_palette::{
     assert_approx_eq,
     next::{Mood, Palette, Segmentation, Swatch, SwatchQuery},
 };
-use image::RgbaImage;
+use image::{GenericImageView, RgbaImage};
 use rstest::rstest;
 
 /// Loads an image of `gfx` as RGBA.
@@ -184,6 +184,35 @@ where
 }
 
 #[rstest]
+#[case::dbscan(Segmentation::Dbscan, "flags/my.png", "#ffcc00")]
+#[case::kmeans(Segmentation::KMeans, "flags/np.png", "#003893")]
+#[case::slic(Segmentation::Slic, "flags/uk.png", "#ffffff")]
+#[case::snic(Segmentation::Snic, "flags/uk.png", "#ffffff")]
+fn test_extract_flag_position_away_from_edge<P>(
+    #[case] segmentation: Segmentation,
+    #[case] path: P,
+    #[case] color: &str,
+) where
+    P: AsRef<Path>,
+{
+    // Arrange
+    let image = load(path);
+    let builder = Palette::builder().segmentation(segmentation);
+
+    // Act
+    let actual = builder.extract(&image).unwrap();
+
+    // Assert
+    let swatches = actual.select_swatches(6);
+    let position = find_swatch(&swatches, color).position();
+    let window = image.view(position.x - 1, position.y - 1, 3, 3);
+    for (_, _, pixel) in window.pixels() {
+        let [r, g, b, _] = pixel.0;
+        assert_eq!(format!("#{r:02x}{g:02x}{b:02x}"), color);
+    }
+}
+
+#[rstest]
 #[case::dark(Mood::DARK, &["#2e2f27", "#4e625a", "#504f38", "#50672c", "#696249", "#6e2a22"])]
 #[case::light(Mood::LIGHT, &["#ce9297", "#d2ceb1", "#d4c9d8", "#dfabb0", "#e8c6bc", "#f8f4dc"])]
 #[case::muted(Mood::MUTED, &["#2e2f27", "#5c939a", "#679145", "#696249", "#8b3730", "#b4b591"])]
@@ -220,13 +249,88 @@ where
     assert_eq!(format_sorted_hex_strings(&actual), [expected]);
 }
 
+#[rstest]
+#[case::dbscan(Segmentation::Dbscan)]
+#[case::kmeans(Segmentation::KMeans)]
+#[case::slic(Segmentation::Slic)]
+#[case::snic(Segmentation::Snic)]
+fn test_extract_position_in_widest_area_of_color(#[case] segmentation: Segmentation) {
+    // Arrange
+    // A black line above a black square, with (150, 150) at the center of the square.
+    let image = load("shapes/black_line_and_square.png");
+    let builder = Palette::builder().segmentation(segmentation);
+
+    // Act
+    let actual = builder.extract(&image).unwrap();
+
+    // Assert
+    let position = find_swatch(actual.swatches(), "#000000").position();
+    assert_eq!((position.x, position.y), (150, 150));
+}
+
+#[test]
+fn test_extract_position_on_visible_pixel() {
+    // Arrange
+    // An opaque line on a faint background of the same color.
+    let image = load("shapes/line_on_faint_background.png");
+
+    // Act
+    let actual = Palette::extract(&image).unwrap();
+
+    // Assert
+    let position = find_swatch(actual.swatches(), "#000000").position();
+    let pixel = image.get_pixel(position.x, position.y);
+    assert_eq!(pixel.0, [0, 0, 0, 255]);
+}
+
+#[test]
+fn test_extract_position_away_from_isolated_pixel() {
+    // Arrange
+    // A translucent square, with (125, 125) at the center, and one opaque pixel of the same color.
+    let image = load("shapes/translucent_square_and_opaque_pixel.png");
+
+    // Act
+    let actual = Palette::extract(&image).unwrap();
+
+    // Assert
+    let position = find_swatch(actual.swatches(), "#000000").position();
+    assert_eq!((position.x, position.y), (125, 125));
+}
+
+#[test]
+fn test_extract_position_on_nearest_of_mixed_colors() {
+    // Arrange
+    // A checkerboard of two grays, which mix into one segment, beside a rectangle of the lighter.
+    let image = load("shapes/checkerboard_and_rectangle.png");
+
+    // Act
+    let actual = Palette::extract(&image).unwrap();
+
+    // Assert
+    let position = find_swatch(actual.swatches(), "#868686").position();
+    let pixel = image.get_pixel(position.x, position.y);
+    assert_eq!(pixel.0, [130, 130, 130, 255]);
+}
+
+#[test]
+fn test_extract_position_in_widest_area_of_similar_color() {
+    // Arrange
+    // A black line above a smaller square of almost black, with (128, 128) at the center.
+    let image = load("shapes/black_line_and_near_black_square.png");
+
+    // Act
+    let actual = Palette::extract(&image).unwrap();
+
+    // Assert
+    let position = find_swatch(actual.swatches(), "#000000").position();
+    assert_eq!((position.x, position.y), (128, 128));
+}
+
 #[test]
 fn test_extract_position_scaled_by_fraction() {
-    // Arrange: a transparent 257x256 image but for an opaque white column 2, scaled by a fraction.
-    let mut image = RgbaImage::new(257, 256);
-    for y in 0..256 {
-        image.put_pixel(2, y, image::Rgba([255, 255, 255, 255]));
-    }
+    // Arrange
+    // A white column 2 on a transparent image, one column too wide to stay unscaled.
+    let image = load("shapes/white_column.png");
 
     // Act
     let actual = Palette::extract(&image).unwrap();
@@ -237,14 +341,10 @@ fn test_extract_position_scaled_by_fraction() {
 
 #[test]
 fn test_extract_ratio_scaled_by_fraction() {
-    // Arrange: a transparent 257x256 image but for opaque black columns 0 and 1 and an opaque white
-    // column 256, scaled by a fraction so that only the black columns share a scaled column.
-    let mut image = RgbaImage::new(257, 256);
-    for y in 0..256 {
-        image.put_pixel(0, y, image::Rgba([0, 0, 0, 255]));
-        image.put_pixel(1, y, image::Rgba([0, 0, 0, 255]));
-        image.put_pixel(256, y, image::Rgba([255, 255, 255, 255]));
-    }
+    // Arrange
+    // Black columns 0 and 1 and a white column 256 on a transparent image, one column too wide to
+    // stay unscaled, so that only the black columns share a scaled column.
+    let image = load("shapes/black_and_white_columns.png");
 
     // Act
     let actual = Palette::extract(&image).unwrap();

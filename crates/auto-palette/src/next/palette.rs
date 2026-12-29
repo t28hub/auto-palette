@@ -2,7 +2,7 @@ use crate::next::{
     Error,
     ImageRef,
     builder::PaletteBuilder,
-    extraction::Group,
+    extraction::ExtractedColor,
     query::SwatchQuery,
     selection::{SelectionProblem, Strategy},
     swatch::Swatch,
@@ -43,7 +43,7 @@ impl Palette {
     /// * `image` - An [`ImageRef`], or an `image` crate buffer with feature `image-0_25`.
     ///
     /// # Returns
-    /// The palette of `image`, empty if `image` has no opaque pixels.
+    /// The palette of `image`, empty if `image` is fully transparent.
     ///
     /// # Errors
     /// Returns an error if `image` cannot be converted into an [`ImageRef`].
@@ -67,20 +67,19 @@ impl Palette {
     /// Creates a palette of the colors extracted from an image.
     ///
     /// # Arguments
-    /// * `groups` - The groups of the image.
+    /// * `colors` - The colors extracted from the image.
     ///
     /// # Returns
-    /// The palette with one swatch for each group, the largest ratio first and in the order of
-    /// `groups` on a tie.
-    pub(crate) fn of_groups(mut groups: Vec<Group>) -> Self {
-        groups.sort_by(|first, second| second.weight().total_cmp(&first.weight()));
-        let total: f64 = groups.iter().map(|group| group.weight()).sum();
-        let (swatches, saliencies) = groups
+    /// The palette of `colors`, the largest ratio first and in the given order on a tie.
+    pub(crate) fn of_colors(mut colors: Vec<ExtractedColor>) -> Self {
+        colors.sort_by(|first, second| second.weight().total_cmp(&first.weight()));
+        let total: f64 = colors.iter().map(|color| color.weight()).sum();
+        let (swatches, saliencies) = colors
             .iter()
-            .map(|group| {
-                let ratio = group.weight() / total;
-                let swatch = Swatch::new(group.color(), group.position(), ratio);
-                (swatch, group.saliency())
+            .map(|extracted| {
+                let ratio = extracted.weight() / total;
+                let swatch = Swatch::new(extracted.color(), extracted.position(), ratio);
+                (swatch, extracted.saliency())
             })
             .unzip();
         Self {
@@ -102,7 +101,7 @@ impl Palette {
     /// Checks whether the image has no colors.
     ///
     /// # Returns
-    /// `true` if there are no swatches, as for an image without opaque pixels.
+    /// `true` if there are no swatches, as for a fully transparent image.
     #[inline]
     #[must_use]
     pub fn is_empty(&self) -> bool {
@@ -173,11 +172,11 @@ mod tests {
         Color::from_linear_rgb(LinearRgb::from(Rgb::new(r, g, b)))
     }
 
-    /// Creates groups of black that cover 2 pixels and white that covers 6.
-    fn black_and_white() -> Vec<Group> {
+    /// Creates black that covers 2 pixels and white that covers 6.
+    fn black_and_white() -> Vec<ExtractedColor> {
         vec![
-            Group::new(BLACK, Position::new(0, 0), 2.0, 0.5),
-            Group::new(WHITE, Position::new(1, 0), 6.0, 0.5),
+            ExtractedColor::new(BLACK, Position::new(0, 0), 2.0, 0.5),
+            ExtractedColor::new(WHITE, Position::new(1, 0), 6.0, 0.5),
         ]
     }
 
@@ -209,12 +208,12 @@ mod tests {
     }
 
     #[test]
-    fn test_of_groups_orders_by_ratio() {
+    fn test_of_colors_orders_by_ratio() {
         // Arrange
-        let groups = black_and_white();
+        let colors = black_and_white();
 
         // Act
-        let actual = Palette::of_groups(groups);
+        let actual = Palette::of_colors(colors);
 
         // Assert
         let ratios: Vec<f64> = actual.swatches().iter().map(Swatch::ratio).collect();
@@ -222,12 +221,12 @@ mod tests {
     }
 
     #[test]
-    fn test_of_groups_keeps_position() {
+    fn test_of_colors_keeps_position() {
         // Arrange
-        let groups = vec![Group::new(BLACK, Position::new(3, 4), 1.0, 0.5)];
+        let colors = vec![ExtractedColor::new(BLACK, Position::new(3, 4), 1.0, 0.5)];
 
         // Act
-        let actual = Palette::of_groups(groups);
+        let actual = Palette::of_colors(colors);
 
         // Assert
         assert_eq!(actual.swatches()[0].position(), Position::new(3, 4));
@@ -236,7 +235,7 @@ mod tests {
     #[test]
     fn test_len() {
         // Arrange
-        let palette = Palette::of_groups(black_and_white());
+        let palette = Palette::of_colors(black_and_white());
 
         // Act
         let actual = palette.len();
@@ -248,7 +247,7 @@ mod tests {
     #[test]
     fn test_is_empty() {
         // Arrange
-        let palette = Palette::of_groups(Vec::new());
+        let palette = Palette::of_colors(Vec::new());
 
         // Act
         let actual = palette.is_empty();
@@ -260,7 +259,7 @@ mod tests {
     #[test]
     fn test_select_swatches_takes_count() {
         // Arrange
-        let palette = Palette::of_groups(black_and_white());
+        let palette = Palette::of_colors(black_and_white());
 
         // Act
         let actual = palette.select_swatches(1);
@@ -272,7 +271,7 @@ mod tests {
     #[test]
     fn test_select_swatches_keeps_matching_colors() {
         // Arrange
-        let palette = Palette::of_groups(black_and_white());
+        let palette = Palette::of_colors(black_and_white());
         let query = SwatchQuery::new(6).mood(Mood::value(0.5..));
 
         // Act
@@ -290,9 +289,9 @@ mod tests {
     fn test_select_swatches_scales_matching_ratios() {
         // Arrange
         let gray = gray(0.5);
-        let mut groups = black_and_white();
-        groups.push(Group::new(gray, Position::new(2, 0), 2.0, 0.5));
-        let palette = Palette::of_groups(groups);
+        let mut colors = black_and_white();
+        colors.push(ExtractedColor::new(gray, Position::new(2, 0), 2.0, 0.5));
+        let palette = Palette::of_colors(colors);
         let query = SwatchQuery::new(6).mood(Mood::value(0.4..));
 
         // Act
@@ -307,7 +306,7 @@ mod tests {
     #[test]
     fn test_select_swatches_without_matching_colors() {
         // Arrange
-        let palette = Palette::of_groups(black_and_white());
+        let palette = Palette::of_colors(black_and_white());
         let query = SwatchQuery::new(6).mood(Mood::saturation(0.1..));
 
         // Act
@@ -321,11 +320,11 @@ mod tests {
     fn test_select_swatches_prefers_color_meeting_mood_better() {
         // Arrange
         // The dark red comes first, so a tie would pick it.
-        let groups = vec![
-            Group::new(rgb(0xa0, 0x00, 0x00), Position::new(0, 0), 1.0, 0.5),
-            Group::new(rgb(0xff, 0x00, 0x00), Position::new(1, 0), 1.0, 0.5),
+        let colors = vec![
+            ExtractedColor::new(rgb(160, 0, 0), Position::new(0, 0), 1.0, 0.5),
+            ExtractedColor::new(rgb(255, 0, 0), Position::new(1, 0), 1.0, 0.5),
         ];
-        let palette = Palette::of_groups(groups);
+        let palette = Palette::of_colors(colors);
         let query = SwatchQuery::new(1).mood(Mood::VIVID);
 
         // Act
@@ -343,12 +342,12 @@ mod tests {
     fn test_select_swatches_keeps_distinct_hue_meeting_mood() {
         // Arrange
         // Two similar pinks, and a lavender that covers a quarter but meets the mood less.
-        let groups = vec![
-            Group::new(rgb(0xff, 0xc2, 0xc2), Position::new(0, 0), 18.0, 0.5),
-            Group::new(rgb(0xff, 0xd2, 0xd2), Position::new(1, 0), 18.0, 0.5),
-            Group::new(rgb(0xe6, 0xe6, 0xff), Position::new(2, 0), 12.0, 0.5),
+        let colors = vec![
+            ExtractedColor::new(rgb(255, 194, 194), Position::new(0, 0), 18.0, 0.5),
+            ExtractedColor::new(rgb(255, 210, 210), Position::new(1, 0), 18.0, 0.5),
+            ExtractedColor::new(rgb(230, 230, 255), Position::new(2, 0), 12.0, 0.5),
         ];
-        let palette = Palette::of_groups(groups);
+        let palette = Palette::of_colors(colors);
         let query = SwatchQuery::new(2).mood(Mood::PASTEL);
 
         // Act

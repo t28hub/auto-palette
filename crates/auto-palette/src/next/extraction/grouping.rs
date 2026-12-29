@@ -1,8 +1,10 @@
 use super::{
+    centroid::Centroid,
     clustering::{Agglomerative, ClusteringAlgorithm, Linkage},
-    group::Group,
+    group::SegmentGroup,
     point::Point,
     segment::Segment,
+    tolerance::ColorTolerance,
 };
 use crate::next::color::DeltaE;
 
@@ -17,23 +19,17 @@ pub(crate) struct Grouping {
 
 impl Default for Grouping {
     fn default() -> Self {
-        let agglomerative = Agglomerative::new(Linkage::Complete, Self::THRESHOLD)
+        let tolerance = ColorTolerance::default();
+        let agglomerative = Agglomerative::new(Linkage::Complete, tolerance.threshold())
             .expect("the threshold is a positive normal number");
         Self {
-            delta_e: DeltaE::Okr2,
+            delta_e: tolerance.delta_e(),
             clustering: ClusteringAlgorithm::Agglomerative(agglomerative),
         }
     }
 }
 
 impl Grouping {
-    /// The ΔEOKr2 at which people stop accepting two colors as the same.
-    ///
-    /// From the 50:50% acceptability threshold ΔE00 1.8 of
-    /// [Paravina et al.](https://doi.org/10.1111/jerd.12149) (J Esthet Restor Dent 2015), about
-    /// ΔEOKr2 0.021.
-    const THRESHOLD: f64 = 0.02;
-
     /// Groups segments of similar colors.
     ///
     /// # Arguments
@@ -45,7 +41,7 @@ impl Grouping {
     ///
     /// # Panics
     /// Panics if the number of `scores` does not match the number of `segments`.
-    pub(crate) fn group(&self, segments: &[Segment], scores: &[f64]) -> Vec<Group> {
+    pub(crate) fn group(&self, segments: &[Segment], scores: &[f64]) -> Vec<SegmentGroup> {
         assert_eq!(
             scores.len(),
             segments.len(),
@@ -57,23 +53,23 @@ impl Grouping {
         clusters
             .iter()
             .map(|cluster| {
-                let members = cluster.members();
-                let medoid = cluster.find_medoid(&points);
-                let weight: f64 = members
-                    .iter()
-                    .map(|&member| segments[member].weight())
-                    .sum();
-                let weighted_saliency: f64 = members
-                    .iter()
-                    .map(|&member| segments[member].weight() * scores[member])
-                    .sum();
-                let representative = segments[medoid];
-                Group::new(
-                    representative.color(),
-                    representative.position(),
-                    weight,
-                    weighted_saliency / weight,
-                )
+                let mut ids = Vec::with_capacity(cluster.members().len());
+                let mut centroid = Centroid::default();
+                let mut weighted_saliency = 0.0;
+                for &member in cluster.members() {
+                    let segment = segments[member];
+                    let point = Point::new(segment.color(), segment.centroid(), segment.weight());
+                    ids.push(segment.id());
+                    centroid.add(point);
+                    weighted_saliency += segment.weight() * scores[member];
+                }
+
+                let medoid = segments[cluster.find_medoid(&points)];
+                let mean = centroid.point().expect("a segment has weight");
+                let centroid = mean.normalized_position();
+                let weight = mean.weight();
+                let saliency = weighted_saliency / weight;
+                SegmentGroup::new(ids, medoid.color(), centroid, weight, saliency)
             })
             .collect()
     }
@@ -106,6 +102,7 @@ mod tests {
         next::{
             color::Color,
             extraction::clustering::SplitMix64,
+            image::NormalizedPosition,
             testing::{
                 color::{color, gray},
                 extraction::{cluster_naively, segment},
@@ -153,7 +150,7 @@ mod tests {
         let colors: Vec<Color> = segments.iter().map(|segment| segment.color()).collect();
         let measure =
             |first: &[usize], second: &[usize]| measure_farthest_naively(&colors, first, second);
-        let expected = cluster_naively(colors.len(), Grouping::THRESHOLD, measure);
+        let expected = cluster_naively(colors.len(), 0.02, measure);
         let members: Vec<Vec<usize>> = actual
             .iter()
             .map(|cluster| cluster.members().to_vec())
@@ -200,6 +197,22 @@ mod tests {
 
         // Assert
         assert_approx_eq!(actual[0].saliency(), 0.5);
+    }
+
+    #[test]
+    fn test_group_averages_centroid_by_weight() {
+        // Arrange
+        let segments = [
+            Segment::new(gray(0.5), NormalizedPosition::new(0.2, 0.4), 1.0, 0.0),
+            Segment::new(gray(0.505), NormalizedPosition::new(0.6, 0.8), 3.0, 0.0),
+        ];
+
+        // Act
+        let actual = Grouping::default().group(&segments, &[0.0; 2]);
+
+        // Assert
+        assert_approx_eq!(actual[0].centroid().x(), 0.5);
+        assert_approx_eq!(actual[0].centroid().y(), 0.7);
     }
 
     #[test]

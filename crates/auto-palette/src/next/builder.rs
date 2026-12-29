@@ -83,7 +83,7 @@ impl PaletteBuilder {
     /// * `image` - An [`ImageRef`], or an `image` crate buffer with feature `image-0_25`.
     ///
     /// # Returns
-    /// The palette of `image`, empty if `image` has no opaque pixels.
+    /// The palette of `image`, empty if `image` is fully transparent.
     ///
     /// # Errors
     /// Returns an error if `image` cannot be converted into an [`ImageRef`].
@@ -95,8 +95,8 @@ impl PaletteBuilder {
         let image = image.try_into()?;
         let scaling = Scaling::fit(image.size(), self.max_pixels);
         let image = self.preprocessor.preprocess(&image, scaling);
-        let groups = self.extractor.extract(&image, scaling);
-        Ok(Palette::of_groups(groups))
+        let colors = self.extractor.extract(&image, scaling);
+        Ok(Palette::of_colors(colors))
     }
 }
 
