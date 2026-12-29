@@ -119,11 +119,26 @@ impl Scaling {
 /// # Returns
 /// The original indices of the cell, at least one.
 fn cell(index: u32, scaled: u32, original: u32) -> Range<u32> {
-    let (scaled, original) = (u64::from(scaled), u64::from(original));
-    // The first original index that falls in `index` or a later scaled index.
-    let start = |index: u64| (index * original).div_ceil(scaled) as u32;
-    let index = u64::from(index);
-    start(index)..start(index + 1)
+    cell_start(index, scaled, original)..cell_start(index + 1, scaled, original)
+}
+
+/// Computes the first original index of the cell of one scaled index along one side.
+///
+/// # Arguments
+/// * `index` - The scaled index, up to `scaled` for the end of the side.
+/// * `scaled` - The number of scaled pixels along the side, at least one.
+/// * `original` - The number of original pixels along the same side, at least `scaled`.
+///
+/// # Returns
+/// The first original index at or after `index * original / scaled`.
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "the start of a cell is at most `original`"
+)]
+fn cell_start(index: u32, scaled: u32, original: u32) -> u32 {
+    // In units of `1 / scaled` original pixels, to stay in integers.
+    let start = u64::from(index) * u64::from(original);
+    start.div_ceil(u64::from(scaled)) as u32
 }
 
 /// Computes the middle index of a cell along one side.

@@ -74,6 +74,11 @@ fn plus_plus<const N: usize>(
     let mut centers = vec![points[first]];
     let mut distances = vec![f64::INFINITY; points.len()];
     shrink(&mut distances, points, centers[0]);
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "the logarithm of a positive `usize` is between 0 and 45"
+    )]
     let log_count = (count as f64).ln() as usize;
     let candidates = 2 + log_count;
     while centers.len() < count {

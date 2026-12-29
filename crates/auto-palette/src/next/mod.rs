@@ -2,6 +2,28 @@
 //!
 //! Unstable: not covered by semver, and may change or be removed in any release.
 
+#![warn(
+    missing_debug_implementations,
+    missing_docs,
+    unnameable_types,
+    unreachable_pub,
+    unsafe_code,
+    clippy::allow_attributes,
+    clippy::allow_attributes_without_reason,
+    clippy::cast_possible_truncation,
+    clippy::cast_possible_wrap,
+    clippy::cast_sign_loss,
+    clippy::dbg_macro,
+    clippy::iter_over_hash_type,
+    clippy::missing_errors_doc,
+    clippy::missing_panics_doc,
+    clippy::must_use_candidate,
+    clippy::print_stderr,
+    clippy::print_stdout,
+    clippy::return_self_not_must_use,
+    clippy::todo
+)]
+
 mod builder;
 mod color;
 mod error;

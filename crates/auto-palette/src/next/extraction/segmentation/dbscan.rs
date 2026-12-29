@@ -232,6 +232,10 @@ impl<'a> Partition<'a> {
     ///
     /// # Arguments
     /// * `members` - The indices of the pixels in the segment, all opaque and in no segment.
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "there are at most as many segments as pixels, which fit in `u32`"
+    )]
     fn add_segment(&mut self, members: &[usize]) {
         let id = SegmentId::new(self.centers.len() as u32);
         let mut centroid = Centroid::default();
@@ -258,9 +262,8 @@ impl<'a> Partition<'a> {
                 continue;
             }
 
-            let id = SegmentId::new(segment);
-            self.labels[index] = Some(id);
-            self.queue_neighbors(index, id, &mut queue);
+            self.labels[index] = Some(segment);
+            self.queue_neighbors(index, segment, &mut queue);
         }
     }
 
@@ -270,6 +273,10 @@ impl<'a> Partition<'a> {
     /// * `index` - The index of the pixel, row by row.
     /// * `id` - The segment of the pixel.
     /// * `queue` - The pixels waiting to join a segment.
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "the number of pixels fits in `u32`"
+    )]
     fn queue_neighbors(&self, index: usize, id: SegmentId, queue: &mut BinaryHeap<Candidate>) {
         let center = self.centers[id.index()];
         window(index, self.size).for_each(|neighbor| {
@@ -279,7 +286,7 @@ impl<'a> Partition<'a> {
             }
             queue.push(Candidate {
                 index: neighbor as u32,
-                segment: id.index() as u32,
+                segment: id,
                 distance: center.distance(point, DistanceMetric::SquaredEuclidean),
             });
         });

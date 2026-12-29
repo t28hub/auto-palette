@@ -52,6 +52,11 @@ impl From<Srgb> for Rgb {
 ///
 /// # Returns
 /// The nearest value from 0 to 255.
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "the value is clamped to 0 to 255"
+)]
 fn quantize(value: f64) -> u8 {
     let scaled = (value.clamp(0.0, 1.0) * 255.0).round();
     scaled as u8

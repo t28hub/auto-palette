@@ -22,7 +22,9 @@ pub(crate) fn image<const W: usize>(rows: &[[Option<Color>; W]]) -> ImageBuf<Alp
             None => AlphaColor::transparent(BLACK),
         })
         .collect();
-    ImageBuf::new(Size::new(W as u32, rows.len() as u32), pixels)
+    let width = u32::try_from(W).expect("the width fits in `u32`");
+    let height = u32::try_from(rows.len()).expect("the height fits in `u32`");
+    ImageBuf::new(Size::new(width, height), pixels)
 }
 
 /// Creates a point at coordinates.
