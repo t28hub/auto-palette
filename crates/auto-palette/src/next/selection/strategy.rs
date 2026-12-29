@@ -171,9 +171,10 @@ mod tests {
         assert_approx_eq,
         next::{
             selection::objective::LinHanrahan,
+            swatch::ScoredSwatch,
             testing::{
                 color::{BLACK, WHITE, color, gray},
-                palette::{points_on_line, swatch},
+                palette::{points_on_line, scored_swatch},
             },
         },
     };
@@ -192,25 +193,30 @@ mod tests {
 
     /// Creates the problem of picking among a large gray, a blue, and a red of the same ratio.
     fn gray_between(blue_saliency: f64, red_saliency: f64, count: usize) -> SelectionProblem {
-        let swatches = vec![
-            swatch(gray(0.5), 0.6),
-            swatch(color(0.5, 0.0, -0.1), 0.2),
-            swatch(color(0.5, 0.0, 0.1), 0.2),
-        ];
-        let saliencies = [0.0, blue_saliency, red_saliency];
-        SelectionProblem::of_swatches(swatches, &saliencies, &[1.0; 3], count)
+        let gray = ScoredSwatch {
+            saliency: 0.0,
+            ..scored_swatch(gray(0.5), 0.6)
+        };
+        let blue = ScoredSwatch {
+            saliency: blue_saliency,
+            ..scored_swatch(color(0.5, 0.0, -0.1), 0.2)
+        };
+        let red = ScoredSwatch {
+            saliency: red_saliency,
+            ..scored_swatch(color(0.5, 0.0, 0.1), 0.2)
+        };
+        SelectionProblem::of_swatches(&[gray, blue, red], count)
     }
 
     /// Creates the problem of picking 3 among two similar blues and two small colors far from both.
     fn similar_blues() -> SelectionProblem {
-        let swatches = vec![
-            swatch(color(0.6, 0.0, -0.1), 0.5),
-            swatch(color(0.6, 0.0, -0.13), 0.4),
-            swatch(color(0.6, 0.1, 0.05), 0.05),
-            swatch(color(0.3, -0.08, 0.06), 0.05),
+        let scored_swatches = [
+            scored_swatch(color(0.6, 0.0, -0.1), 0.5),
+            scored_swatch(color(0.6, 0.0, -0.13), 0.4),
+            scored_swatch(color(0.6, 0.1, 0.05), 0.05),
+            scored_swatch(color(0.3, -0.08, 0.06), 0.05),
         ];
-        let saliencies = [0.5; 4];
-        SelectionProblem::of_swatches(swatches, &saliencies, &[1.0; 4], 3)
+        SelectionProblem::of_swatches(&scored_swatches, 3)
     }
 
     /// Reads the b value of each swatch.
@@ -272,15 +278,14 @@ mod tests {
 
     #[test]
     fn test_apply_counts_ineligible_colors_in_error() {
-        // Arrange: light colors under the eligible ratio together cover more than the white.
-        let mut swatches = vec![swatch(BLACK, 0.3), swatch(WHITE, 0.2)];
+        // Arrange
+        // Light colors under the eligible ratio together cover more than the white.
+        let mut scored_swatches = vec![scored_swatch(BLACK, 0.3), scored_swatch(WHITE, 0.2)];
         for index in 0..40 {
             let b = -0.02 + 0.04 * f64::from(index) / 39.0;
-            swatches.push(swatch(color(0.95, 0.0, b), 0.005));
+            scored_swatches.push(scored_swatch(color(0.95, 0.0, b), 0.005));
         }
-        let saliencies = vec![0.5; swatches.len()];
-        let degrees = vec![1.0; swatches.len()];
-        let problem = SelectionProblem::of_swatches(swatches, &saliencies, &degrees, 1);
+        let problem = SelectionProblem::of_swatches(&scored_swatches, 1);
 
         // Act
         let actual = Strategy::default().apply(&problem);
