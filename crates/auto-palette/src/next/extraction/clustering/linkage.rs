@@ -47,6 +47,10 @@ impl Linkage {
 ///
 /// # Returns
 /// The merged nodes, in the order of their first point.
+#[expect(
+    clippy::iter_over_hash_type,
+    reason = "the heap orders the pairs, and the order of removals does not matter"
+)]
 fn merge_by_complete_linkage<const N: usize>(nodes: Vec<Node<N>>, threshold: f64) -> Vec<Node<N>> {
     // Keeps only pairs under the threshold: complete linkage never shrinks a distance.
     let mut neighbors = find_neighbors(&nodes, threshold);
@@ -254,6 +258,10 @@ impl Pair {
     ///
     /// # Returns
     /// The pair of the nodes.
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "there are at most as many nodes as pixels, which fit in `u32`"
+    )]
     fn new(first: usize, second: usize, distance: f64) -> Self {
         Self {
             lower: first.min(second) as u32,

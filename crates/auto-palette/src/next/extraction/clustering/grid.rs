@@ -16,6 +16,10 @@ const MARGIN: f64 = 1.0 + 16.0 * MAX_POSITION * f64::EPSILON;
 ///
 /// # Returns
 /// The position of the cell that contains `coordinates`, in edge lengths along each axis.
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "a position is within `MAX_POSITION` of zero"
+)]
 fn cell_of<const N: usize>(coordinates: Vector<N>, size: f64) -> [i64; N] {
     coordinates.0.map(|value| (value / size).floor() as i64)
 }
@@ -83,6 +87,11 @@ impl<const N: usize> Grid<N> {
     ///
     /// # Returns
     /// The indices, including every one within the reach of `coordinates`.
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_possible_wrap,
+        reason = "`N` is a small number of dimensions, and `offsets % 3` is at most 2"
+    )]
     pub(super) fn find_near(&self, coordinates: Vector<N>) -> impl Iterator<Item = usize> + '_ {
         // 3^N cells grow fast, so higher dimensions need a search chosen by N, e.g. brute force.
         let center = cell_of(coordinates, self.size);

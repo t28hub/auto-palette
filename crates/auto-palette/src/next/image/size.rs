@@ -47,6 +47,11 @@ impl Size {
     ///
     /// # Returns
     /// The scaled size, or this size if it already fits.
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "a side only shrinks and never goes below zero"
+    )]
     pub(crate) fn fit(self, max_pixels: NonZeroU32) -> Self {
         let max = u64::from(max_pixels.get());
         let area = u64::from(self.width) * u64::from(self.height);
@@ -76,6 +81,10 @@ impl Size {
     ///
     /// # Returns
     /// The pixel at `index`.
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "`x` is below the width, and `y` is below the height"
+    )]
     pub(crate) fn position_of(self, index: usize) -> Position {
         let width = self.width as usize;
         let x = (index % width) as u32;

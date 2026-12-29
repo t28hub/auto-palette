@@ -167,8 +167,15 @@ impl Grid {
 ///
 /// # Returns
 /// The index of the pixel that contains the center of the cell.
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "the center of a cell is below `pixels`"
+)]
 fn cell_center(index: u32, cells: u32, pixels: u32) -> u32 {
-    ((2 * u64::from(index) + 1) * u64::from(pixels) / (2 * u64::from(cells))) as u32
+    // Lengths are in units of `1 / (2 * cells)` pixels to stay in integers, and can take 65 bits.
+    let center = (2 * u128::from(index) + 1) * u128::from(pixels);
+    let pixel_size = 2 * u128::from(cells);
+    (center / pixel_size) as u32
 }
 
 /// Computes the pixels whose centers lie in a grid cell along one side.
@@ -193,10 +200,17 @@ fn cell_span(index: u32, cells: u32, pixels: u32) -> Range<u32> {
 ///
 /// # Returns
 /// The index of the first pixel `k` with `k + 0.5` at or after `index * pixels / cells`.
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "the start of a cell is at most `pixels`"
+)]
 fn cell_start(index: u32, cells: u32, pixels: u32) -> u32 {
-    // Rounds `(2 * index * pixels - cells) / (2 * cells)` up, which never goes below zero.
-    let cells = u64::from(cells);
-    ((2 * u64::from(index) * u64::from(pixels) + cells - 1) / (2 * cells)) as u32
+    // Lengths are in units of `1 / (2 * cells)` pixels to stay in integers, and can take 65 bits.
+    let start = 2 * u128::from(index) * u128::from(pixels);
+    let half_pixel_size = u128::from(cells);
+    let pixel_size = 2 * half_pixel_size;
+    // A pixel center is half a pixel after the pixel starts. Only the first cell saturates.
+    start.saturating_sub(half_pixel_size).div_ceil(pixel_size) as u32
 }
 
 /// Computes the pixels within a distance of a coordinate along one side.
@@ -208,6 +222,11 @@ fn cell_start(index: u32, cells: u32, pixels: u32) -> u32 {
 ///
 /// # Returns
 /// The pixels from `center - radius` to `center + radius`, inside the side.
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "both ends are between 0 and `pixels`"
+)]
 fn span(center: f64, radius: f64, pixels: u32) -> Range<u32> {
     let start = (center - radius).ceil().max(0.0) as u32;
     let end = ((center + radius).floor() + 1.0).min(f64::from(pixels)) as u32;
@@ -328,6 +347,7 @@ mod tests {
     #[case::three_into_one(0, 1, 3, 1)]
     #[case::four_into_two_first(0, 2, 4, 1)]
     #[case::four_into_two_second(1, 2, 4, 3)]
+    #[case::largest_side((1 << 31) + 1, (1 << 31) + 2, u32::MAX, u32::MAX - 1)]
     fn test_cell_center(
         #[case] index: u32,
         #[case] cells: u32,
@@ -346,6 +366,7 @@ mod tests {
     #[case::four_into_three_first(0, 3, 4, 0..1)]
     #[case::four_into_three_second(1, 3, 4, 1..3)]
     #[case::four_into_three_last(2, 3, 4, 3..4)]
+    #[case::largest_side((1 << 31) + 1, (1 << 31) + 2, u32::MAX, (u32::MAX - 2)..u32::MAX)]
     fn test_cell_span(
         #[case] index: u32,
         #[case] cells: u32,

@@ -1,12 +1,14 @@
 use std::cmp::Ordering;
 
+use super::SegmentId;
+
 /// A pixel waiting to join a segment, the closest first in a heap.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Candidate {
     /// The index of the pixel, row by row.
     pub(super) index: u32,
     /// The segment to join.
-    pub(super) segment: u32,
+    pub(super) segment: SegmentId,
     /// The squared distance to the centroid of the segment.
     pub(super) distance: f64,
 }
@@ -47,7 +49,7 @@ mod tests {
     fn candidate(index: u32, segment: u32, distance: f64) -> Candidate {
         Candidate {
             index,
-            segment,
+            segment: SegmentId::new(segment),
             distance,
         }
     }

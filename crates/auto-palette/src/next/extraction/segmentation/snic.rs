@@ -103,7 +103,7 @@ fn grow_segments(points: &[Point<5>], size: Size, seeds: &[usize]) -> Vec<Option
     let mut labels = vec![None; points.len()];
     let mut centroids = vec![Centroid::default(); seeds.len()];
     let mut queue = BinaryHeap::new();
-    for (segment, &index) in (0..).zip(seeds) {
+    for (segment, &index) in (0..).map(SegmentId::new).zip(seeds) {
         add_pixel(
             index,
             segment,
@@ -143,17 +143,21 @@ fn grow_segments(points: &[Point<5>], size: Size, seeds: &[usize]) -> Vec<Option
 /// * `queue` - The pixels waiting to join a segment.
 /// * `centroids` - The centroid of each segment.
 /// * `labels` - The segment of each pixel, or `None` if it has not joined one yet.
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "the number of pixels fits in `u32`"
+)]
 fn add_pixel(
     index: usize,
-    segment: u32,
+    segment: SegmentId,
     points: &[Point<5>],
     size: Size,
     queue: &mut BinaryHeap<Candidate>,
     centroids: &mut [Centroid<5>],
     labels: &mut [Option<SegmentId>],
 ) {
-    labels[index] = Some(SegmentId::new(segment));
-    let centroid = &mut centroids[segment as usize];
+    labels[index] = Some(segment);
+    let centroid = &mut centroids[segment.index()];
     centroid.add(points[index]);
     let center = centroid
         .point()
