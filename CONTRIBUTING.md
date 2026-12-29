@@ -48,7 +48,7 @@ Please follow these steps:
    just format   # Format all files
    just lint     # Lint all files
    just test     # Run all tests (lib, cli, wasm)
-   just check    # Run lint, audit, and udeps
+   just check    # Run lint, deny, advisories, and udeps
    ```
 
    CI runs these recipes too, with `format-check` in place of `format`, plus `msrv`, `test-doc`, `examples`, and `test-wasm-js-all`.

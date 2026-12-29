@@ -20,7 +20,7 @@ setup:
   rustup toolchain install nightly --component rustfmt
   rustup target add wasm32-unknown-unknown
   cargo install cargo-binstall
-  cargo binstall --no-confirm cargo-nextest cargo-llvm-cov cargo-audit cargo-udeps cargo-hack cargo-semver-checks wasm-bindgen-cli
+  cargo binstall --no-confirm cargo-nextest cargo-llvm-cov cargo-deny cargo-udeps cargo-hack cargo-semver-checks wasm-bindgen-cli
   cargo binstall --no-confirm wasm-pack@{{wasm_pack_version}} zizmor@{{zizmor_version}}
   pnpm install
 
@@ -107,17 +107,22 @@ lint-workflows:
 
 # Run all checks
 [group('check')]
-check: lockfile lint audit udeps
+check: lockfile lint deny advisories udeps
 
 # Check that Cargo.lock is up to date with the Cargo.toml files
 [group('check')]
 lockfile:
   cargo update --workspace --locked
 
-# Check for known vulnerabilities in dependencies
+# Check licenses, sources, and duplicate versions of dependencies
 [group('check')]
-audit:
-  cargo audit
+deny:
+  cargo deny --locked check bans licenses sources
+
+# Check for security advisories and unmaintained or yanked dependencies
+[group('check')]
+advisories:
+  cargo deny --locked check advisories
 
 # Check for unused dependencies
 [group('check')]

@@ -107,8 +107,7 @@ jobs:
       - name: Check for unused dependencies
         run: just udeps
 
-  audit:
-    if: github.event_name != 'pull_request'
+  deny:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -117,13 +116,31 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install just and cargo-audit
+      - name: Install just and cargo-deny
         uses: taiki-e/install-action@v2.91.7
         with:
-          tool: just@${{ env.JUST_VERSION }}, cargo-audit
+          tool: just@${{ env.JUST_VERSION }}, cargo-deny
 
-      - name: Check for security vulnerabilities
-        run: just audit
+      - name: Check licenses, sources, and duplicate versions of dependencies
+        run: just deny
+
+  # Not a required check, since a new advisory can fail an unrelated pull request.
+  advisories:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install just and cargo-deny
+        uses: taiki-e/install-action@v2.91.7
+        with:
+          tool: just@${{ env.JUST_VERSION }}, cargo-deny
+
+      - name: Check for security advisories
+        run: just advisories
 
   msrv:
     runs-on: ubuntu-latest
