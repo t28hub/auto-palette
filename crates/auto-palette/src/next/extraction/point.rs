@@ -1,5 +1,5 @@
 use crate::next::{
-    color::{AlphaColor, Color, Oklab},
+    color::{AlphaColor, Color, DeltaE, Oklab},
     image::{ImageBuf, NormalizedPosition},
     math::{DistanceMetric, Vector},
 };
@@ -65,6 +65,23 @@ impl<const N: usize> Point<N> {
     #[inline]
     pub(crate) const fn weight(self) -> f64 {
         self.weight
+    }
+}
+
+impl Point<3> {
+    /// Creates the points of the color of every pixel of an image.
+    ///
+    /// # Arguments
+    /// * `image` - The image to read the pixels from.
+    ///
+    /// # Returns
+    /// The L, a, and b in OKLab, and opacity as the weight of each pixel, row by row.
+    pub(crate) fn of_pixels(image: &ImageBuf<AlphaColor<Color>>) -> Vec<Self> {
+        image
+            .pixels()
+            .iter()
+            .map(|pixel| Self::of_vector(DeltaE::Ok.embed(pixel.color()), pixel.alpha()))
+            .collect()
     }
 }
 
@@ -188,12 +205,27 @@ mod tests {
     const UNSCALED: Scale = Scale::new(1.0, 1.0);
 
     #[test]
+    fn test_of_pixels_without_position() {
+        // Arrange
+        let image = image(&[[Some(color(0.5, 0.1, -0.1)), None]]);
+
+        // Act
+        let actual = Point::<3>::of_pixels(&image);
+
+        // Assert
+        assert_eq!(actual.len(), 2);
+        assert_eq!(actual[0].vector(), Vector([0.5, 0.1, -0.1]));
+        assert_eq!(actual[0].weight(), 1.0);
+        assert_eq!(actual[1].weight(), 0.0);
+    }
+
+    #[test]
     fn test_of_pixels_reads_color_position_and_opacity() {
         // Arrange
         let image = image(&[[Some(BLACK), Some(WHITE)]]);
 
         // Act
-        let actual = Point::of_pixels(&image, UNSCALED);
+        let actual = Point::<5>::of_pixels(&image, UNSCALED);
 
         // Assert: the white pixel.
         let [lightness, ..] = actual[1].vector().0;
@@ -211,7 +243,7 @@ mod tests {
         let image = image(&[[Some(BLACK), None]]);
 
         // Act
-        let actual = Point::of_pixels(&image, UNSCALED);
+        let actual = Point::<5>::of_pixels(&image, UNSCALED);
 
         // Assert: one point per pixel, in row order.
         let weights: Vec<f64> = actual.iter().map(|point| point.weight()).collect();

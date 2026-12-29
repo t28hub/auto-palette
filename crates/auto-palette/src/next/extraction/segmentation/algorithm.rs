@@ -1,4 +1,4 @@
-use super::{dbscan::Dbscan, kmeans::KMeans, slic::Slic, snic::Snic};
+use super::{dbscan::Dbscan, kmeans::KMeans, slic::Slic, snic::Snic, wu::Wu};
 use crate::next::{
     Segmentation,
     color::{AlphaColor, Color},
@@ -43,6 +43,8 @@ pub(crate) enum SegmentationAlgorithm {
     Slic(Slic),
     /// SNIC ([`Snic`]).
     Snic(Snic),
+    /// Wu's color quantization ([`Wu`]).
+    Wu(Wu),
 }
 
 impl Default for SegmentationAlgorithm {
@@ -58,6 +60,7 @@ impl From<Segmentation> for SegmentationAlgorithm {
             Segmentation::KMeans => Self::KMeans(KMeans::default()),
             Segmentation::Slic => Self::Slic(Slic::default()),
             Segmentation::Snic => Self::Snic(Snic::default()),
+            Segmentation::Wu => Self::Wu(Wu::default()),
         }
     }
 }
@@ -78,6 +81,7 @@ impl SegmentationAlgorithm {
             Self::KMeans(kmeans) => kmeans.label(image),
             Self::Slic(slic) => slic.label(image),
             Self::Snic(snic) => snic.label(image),
+            Self::Wu(wu) => wu.label(image),
         }
     }
 }
@@ -120,6 +124,7 @@ mod tests {
     #[case::kmeans(Segmentation::KMeans, KMeans::default().label(&gradient_image()))]
     #[case::slic(Segmentation::Slic, Slic::default().label(&gradient_image()))]
     #[case::snic(Segmentation::Snic, Snic::default().label(&gradient_image()))]
+    #[case::wu(Segmentation::Wu, Wu::default().label(&gradient_image()))]
     fn test_from_segmentation(
         #[case] segmentation: Segmentation,
         #[case] expected: Vec<Option<SegmentId>>,
@@ -147,6 +152,10 @@ mod tests {
     #[case::snic(
         SegmentationAlgorithm::Snic(Snic::default()),
         Snic::default().label(&image_with_transparent_pixel())
+    )]
+    #[case::wu(
+        SegmentationAlgorithm::Wu(Wu::default()),
+        Wu::default().label(&image_with_transparent_pixel())
     )]
     fn test_label(
         #[case] segmentation: SegmentationAlgorithm,

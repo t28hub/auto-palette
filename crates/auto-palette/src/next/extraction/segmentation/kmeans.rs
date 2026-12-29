@@ -62,7 +62,7 @@ impl KMeans {
     pub(crate) fn label(&self, image: &ImageBuf<AlphaColor<Color>>) -> Vec<Option<SegmentId>> {
         let count = self.kmeans.count().get() as usize;
         let scale = compactness::scale(self.compactness, image.size(), count);
-        let points = Point::of_pixels(image, scale);
+        let points = Point::<5>::of_pixels(image, scale);
         // Shrinks the tolerance with the colors, so that it stays in color units.
         let kmeans = self.kmeans.scale_tolerance(scale.color);
         let mut labels = vec![None; points.len()];

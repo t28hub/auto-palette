@@ -4,7 +4,7 @@ use std::{
 };
 
 use crate::next::{
-    color::{AlphaColor, Color, DeltaE},
+    color::{AlphaColor, Color},
     extraction::{
         centroid::Centroid,
         point::Point,
@@ -44,11 +44,7 @@ impl Dbscan {
     /// # Returns
     /// The segment of each pixel, row by row, or `None` for a transparent pixel.
     pub(crate) fn label(&self, image: &ImageBuf<AlphaColor<Color>>) -> Vec<Option<SegmentId>> {
-        let points: Vec<Point<3>> = image
-            .pixels()
-            .iter()
-            .map(|pixel| Point::of_vector(DeltaE::Ok.embed(pixel.color()), pixel.alpha()))
-            .collect();
+        let points = Point::<3>::of_pixels(image);
         let opaque_count = points.iter().filter(|point| !point.is_weightless()).count();
         let capacity = opaque_count.div_ceil(self.segments.get() as usize);
         let mut partition = Partition::new(&points, image.size(), capacity);
@@ -330,9 +326,12 @@ mod tests {
     use rstest::rstest;
 
     use super::*;
-    use crate::next::testing::{
-        color::{BLACK, WHITE, gray},
-        extraction::image,
+    use crate::next::{
+        color::DeltaE,
+        testing::{
+            color::{BLACK, WHITE, gray},
+            extraction::image,
+        },
     };
 
     /// Creates DBSCAN that aims for `segments` segments.

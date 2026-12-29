@@ -27,7 +27,7 @@ pub enum Segmentation {
     Dbscan,
     /// K-means clustering.
     ///
-    /// The slowest, but finds the smallest areas of color.
+    /// The slowest, but finds small areas of color.
     KMeans,
     /// Simple Linear Iterative Clustering.
     ///
@@ -38,4 +38,8 @@ pub enum Segmentation {
     /// Fast, but can miss small areas of color.
     #[default]
     Snic,
+    /// Wu's color quantization.
+    ///
+    /// The fastest, and finds the smallest areas of color, but picks up blended colors at edges.
+    Wu,
 }
