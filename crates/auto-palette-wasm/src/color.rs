@@ -568,8 +568,8 @@ mod tests {
         let black = JsColor::from_int(0x000000);
 
         // Act & Assert
-        assert_eq!(white.is_light(), true);
-        assert_eq!(black.is_light(), false);
+        assert!(white.is_light());
+        assert!(!black.is_light());
     }
 
     #[wasm_bindgen_test]
@@ -579,8 +579,8 @@ mod tests {
         let black = JsColor::from_int(0x000000);
 
         // Act & Assert
-        assert_eq!(white.is_dark(), false);
-        assert_eq!(black.is_dark(), true);
+        assert!(!white.is_dark());
+        assert!(black.is_dark());
     }
 
     #[wasm_bindgen_test]

@@ -534,7 +534,7 @@ mod tests {
     where
         T: FloatNumber,
     {
-        let mut swatches = palette.swatches().iter().copied().collect::<Vec<_>>();
+        let mut swatches = palette.swatches().to_vec();
         swatches.sort_by(|a, b| {
             a.population()
                 .cmp(&b.population())
@@ -723,6 +723,7 @@ mod tests {
 
     #[test]
     #[cfg(feature = "image")]
+    #[expect(deprecated, reason = "the deprecated function is still public")]
     fn test_extract_with_algorithm() {
         // Act
         let image_data = ImageData::load("../../gfx/olympic_logo.png").unwrap();

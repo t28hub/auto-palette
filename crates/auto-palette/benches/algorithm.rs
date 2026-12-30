@@ -18,16 +18,22 @@ where
 {
     bencher
         .with_inputs(|| {
-            let image_data = ImageData::load(IMAGE_PATH)
-                .expect(format!("Failed to load image: {}", IMAGE_PATH).as_str());
+            let image_data = ImageData::load(IMAGE_PATH).unwrap_or_else(|error| {
+                panic!("Failed to load image: {}: {:?}", IMAGE_PATH, error)
+            });
             let algorithm = Algorithm::from_str(name)
-                .expect(format!("Failed to parse algorithm: {}", name).as_str());
+                .unwrap_or_else(|error| panic!("Failed to parse algorithm: {}: {:?}", name, error));
             (image_data, algorithm)
         })
         .bench_refs(|(image_data, algorithm)| {
             Palette::<T>::builder()
                 .algorithm(algorithm.clone())
                 .build(image_data)
-                .expect(format!("Failed to build palette with algorithm: {}", name).as_str());
+                .unwrap_or_else(|error| {
+                    panic!(
+                        "Failed to build palette with algorithm: {}: {:?}",
+                        name, error
+                    )
+                });
         });
 }
