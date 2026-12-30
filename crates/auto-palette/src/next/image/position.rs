@@ -2,6 +2,8 @@ use super::Size;
 use crate::next::math::{DistanceMetric, Vector};
 
 /// A position in an image, as the column and row of a pixel.
+///
+/// See [`Swatch`](crate::next::Swatch) for an example.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
 #[non_exhaustive]

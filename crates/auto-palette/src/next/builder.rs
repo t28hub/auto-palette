@@ -23,8 +23,10 @@ use crate::next::{
 /// const MAX_PIXELS: NonZeroU32 = NonZeroU32::new(128 * 128).unwrap();
 /// let builder = Palette::builder().max_pixels(MAX_PIXELS);
 ///
-/// // A red pixel beside a blue one.
-/// let pixels = [255, 0, 0, 255, 0, 0, 255, 255];
+/// let pixels = [
+///     255, 0, 0, 255, // Red
+///     0, 0, 255, 255, // Blue
+/// ];
 /// let image = ImageRef::from_rgba8(&pixels, 2, 1)?;
 ///
 /// let palette = builder.extract(image)?;

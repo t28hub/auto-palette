@@ -8,8 +8,10 @@ use crate::next::{color::Color, mood::Mood};
 /// ```
 /// use auto_palette::next::{ImageRef, Mood, Palette, SwatchQuery};
 ///
-/// // A red pixel beside a white one.
-/// let pixels = [255, 0, 0, 255, 255, 255, 255, 255];
+/// let pixels = [
+///     255, 0, 0, 255, // Red
+///     255, 255, 255, 255, // White
+/// ];
 /// let image = ImageRef::from_rgba8(&pixels, 2, 1)?;
 /// let palette = Palette::extract(image)?;
 ///

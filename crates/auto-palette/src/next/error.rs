@@ -5,6 +5,8 @@ use super::PixelFormat;
 /// The error type for the auto-palette 1.0.0 API.
 ///
 /// Use [`Error::kind`] to tell errors apart. The message describes the details.
+///
+/// See [`ErrorKind`] for an example.
 #[derive(Debug)]
 pub struct Error {
     detail: ErrorDetail,
