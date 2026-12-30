@@ -118,6 +118,19 @@ fn test_extract_unequal_colors_from_different_images() {
 }
 
 #[test]
+fn test_extract_equal_swatches_from_same_image() {
+    // Arrange
+    let image = load("colors/red.png");
+
+    // Act
+    let first = Palette::extract(&image).unwrap();
+    let second = Palette::extract(&image).unwrap();
+
+    // Assert
+    assert_eq!(first.swatches(), second.swatches());
+}
+
+#[test]
 fn test_extract_transparent_image() {
     // Arrange
     let image = load("colors/transparent.png");
