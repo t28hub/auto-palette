@@ -124,11 +124,11 @@ impl Palette {
     ///
     /// Picks colors among [`Self::swatches`] that cover the parts of the image that stand out and
     /// differ from each other. Each picked color also stands for the colors nearest to it that were
-    /// not picked, so the ratios add up to 1.0.
+    /// not picked, and its ratio includes theirs, so the ratios add up to 1.0.
     ///
     /// With a condition in a [`SwatchQuery`], picks only among the colors that meet it, leaning
-    /// toward those that meet it better, and the ratios are shares of the part of the image with
-    /// those colors.
+    /// toward those that meet it better. The ratios are still shares of the whole image, so they add
+    /// up to the share of the colors that meet the condition, which can be less than 1.0.
     ///
     /// # Arguments
     /// * `query` - The largest number of swatches, none for 0, or a [`SwatchQuery`].
@@ -165,7 +165,7 @@ mod tests {
             color::{Color, LinearRgb, Rgb},
             image::Position,
             mood::Mood,
-            testing::color::{BLACK, WHITE, gray},
+            testing::color::{BLACK, WHITE},
         },
     };
 
@@ -179,6 +179,15 @@ mod tests {
         vec![
             ExtractedColor::new(BLACK, Position::new(0, 0), 2.0, 0.5),
             ExtractedColor::new(WHITE, Position::new(1, 0), 6.0, 0.5),
+        ]
+    }
+
+    /// Creates white that covers 6 pixels, red that covers 3, and blue that covers 1.
+    fn white_red_and_blue() -> Vec<ExtractedColor> {
+        vec![
+            ExtractedColor::new(WHITE, Position::new(0, 0), 6.0, 0.5),
+            ExtractedColor::new(rgb(255, 0, 0), Position::new(1, 0), 3.0, 0.5),
+            ExtractedColor::new(rgb(0, 0, 255), Position::new(2, 0), 1.0, 0.5),
         ]
     }
 
@@ -288,21 +297,33 @@ mod tests {
     }
 
     #[test]
-    fn test_select_swatches_scales_matching_ratios() {
+    fn test_select_swatches_keeps_ratios_of_matching_colors() {
         // Arrange
-        let gray = gray(0.5);
-        let mut colors = black_and_white();
-        colors.push(ExtractedColor::new(gray, Position::new(2, 0), 2.0, 0.5));
-        let palette = Palette::of_colors(colors);
-        let query = SwatchQuery::new(6).mood(Mood::value(0.4..));
+        let palette = Palette::of_colors(white_red_and_blue());
+        let query = SwatchQuery::new(6).mood(Mood::VIVID);
 
         // Act
         let actual = palette.select_swatches(query);
 
         // Assert
         assert_eq!(actual.len(), 2);
-        assert_approx_eq!(actual[0].ratio(), 0.75);
-        assert_approx_eq!(actual[1].ratio(), 0.25);
+        assert_approx_eq!(actual[0].ratio(), 0.3);
+        assert_approx_eq!(actual[1].ratio(), 0.1);
+    }
+
+    #[test]
+    fn test_select_swatches_adds_ratios_of_unpicked_matching_colors() {
+        // Arrange
+        let palette = Palette::of_colors(white_red_and_blue());
+        let query = SwatchQuery::new(1).mood(Mood::VIVID);
+
+        // Act
+        let actual = palette.select_swatches(query);
+
+        // Assert
+        // The red also stands for the blue, but not for the white.
+        assert_eq!(actual.len(), 1);
+        assert_approx_eq!(actual[0].ratio(), 0.4);
     }
 
     #[test]

@@ -166,8 +166,7 @@ impl SelectionProblem {
     /// * `picked` - The picked candidates, as indices into the candidates, at least one.
     ///
     /// # Returns
-    /// The picked swatches with their shares of all the swatches, the largest ratio first. The
-    /// earlier pick comes first on a tie.
+    /// The picked swatches, each with the total ratio assigned to it, the largest first.
     pub(super) fn assign(&self, picked: &[usize]) -> Vec<Swatch> {
         let mut ratios = vec![0.0; picked.len()];
         for (swatch, distances) in self.swatches.iter().zip(self.distances()) {
@@ -184,13 +183,13 @@ impl SelectionProblem {
             ratios[nearest] += swatch.ratio();
         }
 
-        let total: f64 = self.swatches.iter().map(Swatch::ratio).sum();
         let mut assigned: Vec<Swatch> = picked
             .iter()
             .zip(&ratios)
             .map(|(&candidate, &ratio)| {
                 let swatch = self.swatches[self.candidates[candidate]];
-                Swatch::new(swatch.color(), swatch.position(), ratio / total)
+                // Rounding can take the sum of the ratios just above 1.0.
+                Swatch::new(swatch.color(), swatch.position(), ratio.min(1.0))
             })
             .collect();
         assigned.sort_by(|first, second| second.ratio().total_cmp(&first.ratio()));
@@ -440,7 +439,7 @@ mod tests {
     }
 
     #[test]
-    fn test_assign_scales_ratios_by_total() {
+    fn test_assign_keeps_ratios_of_filtered_swatches() {
         // Arrange
         // The ratios add up to 0.4, as for swatches left after filtering.
         let scored_swatches = [scored_swatch(gray(0.5), 0.3), scored_swatch(gray(0.9), 0.1)];
@@ -450,8 +449,22 @@ mod tests {
         let actual = problem.assign(&[0, 1]);
 
         // Assert
-        assert_approx_eq!(actual[0].ratio(), 0.75);
-        assert_approx_eq!(actual[1].ratio(), 0.25);
+        assert_approx_eq!(actual[0].ratio(), 0.3);
+        assert_approx_eq!(actual[1].ratio(), 0.1);
+    }
+
+    #[test]
+    fn test_assign_limits_ratio_to_one() {
+        // Arrange
+        // Adding 1/9 nine times gives 1.0000000000000002.
+        let scored_swatches = [scored_swatch(gray(0.5), 1.0 / 9.0); 9];
+        let problem = SelectionProblem::of_swatches(&scored_swatches, 1);
+
+        // Act
+        let actual = problem.assign(&[0]);
+
+        // Assert
+        assert_eq!(actual[0].ratio(), 1.0);
     }
 
     #[test]

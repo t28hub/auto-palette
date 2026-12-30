@@ -17,7 +17,7 @@ impl Default for Strategy {
 impl Strategy {
     /// Applies the strategy to a problem.
     ///
-    /// Every swatch joins its nearest pick, so the ratios add up to 1.0.
+    /// Every swatch joins its nearest pick, so the ratios keep their total.
     ///
     /// # Arguments
     /// * `problem` - The swatches to pick among.
