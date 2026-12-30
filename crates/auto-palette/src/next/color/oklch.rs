@@ -4,6 +4,8 @@ use super::{Color, Oklab};
 use crate::next::math::round;
 
 /// A color in OKLCh, OKLab as lightness, chroma, and hue.
+///
+/// See [`Color`] for an example.
 #[derive(Debug, Clone, Copy, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
 #[non_exhaustive]

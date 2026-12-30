@@ -4,6 +4,8 @@ use super::{Color, LinearRgb, Oklch};
 use crate::next::math::round;
 
 /// A color in OKLab, a color space where equal distances look like equal differences.
+///
+/// See [`Color`] for an example.
 #[derive(Debug, Clone, Copy, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
 #[non_exhaustive]

@@ -6,6 +6,28 @@ use crate::next::color::{Color, Okhsv};
 ///
 /// The presets and conditions on ranges of Okhsv values combine with [`Self::and`], [`Self::or`],
 /// and `!`. Grays meet no preset.
+///
+/// # Examples
+/// ```
+/// use auto_palette::next::{ImageRef, Mood, Palette, SwatchQuery};
+///
+/// let pixels = [
+///     100, 0, 0, // Dark red
+///     10, 0, 0, // Almost black
+/// ];
+/// let image = ImageRef::from_rgb8(&pixels, 2, 1)?;
+/// let palette = Palette::extract(image)?;
+///
+/// // Dark or muted colors, but not almost black ones.
+/// let mood = Mood::DARK.or(Mood::MUTED).and(!Mood::value(..0.2));
+/// let almost_black = palette.swatches()[1].color();
+/// assert_eq!(mood.score(almost_black), 0.0);
+///
+/// let swatches = palette.select_swatches(SwatchQuery::new(6).mood(mood));
+/// assert_eq!(swatches.len(), 1);
+/// assert_eq!(swatches[0].color().to_hex_string(), "#640000");
+/// # Ok::<(), auto_palette::next::Error>(())
+/// ```
 #[derive(Debug, Clone, PartialEq)]
 pub struct Mood(Expression);
 

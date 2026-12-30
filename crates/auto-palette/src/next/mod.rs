@@ -1,6 +1,25 @@
 //! Work-in-progress API for auto-palette 1.0.0.
 //!
 //! Unstable: not covered by semver, and may change or be removed in any release.
+//!
+//! # Examples
+//! ```
+//! use auto_palette::next::{ImageRef, Palette};
+//!
+//! let pixels = [
+//!     255, 0, 0, // Red
+//!     255, 0, 0, // Red
+//!     255, 0, 0, // Red
+//!     0, 0, 255, // Blue
+//! ];
+//! let image = ImageRef::from_rgb8(&pixels, 4, 1)?;
+//! let palette = Palette::extract(image)?;
+//!
+//! for swatch in palette.select_swatches(6) {
+//!     println!("{}: {:.0}%", swatch.color(), swatch.ratio() * 100.0);
+//! }
+//! # Ok::<(), auto_palette::next::Error>(())
+//! ```
 
 #![warn(
     missing_debug_implementations,

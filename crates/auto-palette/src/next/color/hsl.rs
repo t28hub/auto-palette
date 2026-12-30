@@ -4,6 +4,8 @@ use super::Rgb;
 use crate::next::math::round;
 
 /// A color in HSL, sRGB as hue, saturation, and lightness.
+///
+/// See [`Color`](super::Color) for an example.
 #[derive(Debug, Clone, Copy, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
 #[non_exhaustive]

@@ -16,8 +16,10 @@ use crate::next::{
 /// ```
 /// use auto_palette::next::{ImageRef, Palette};
 ///
-/// // A red pixel beside a blue one.
-/// let pixels = [255, 0, 0, 255, 0, 0, 255, 255];
+/// let pixels = [
+///     255, 0, 0, 255, // Red
+///     0, 0, 255, 255, // Blue
+/// ];
 /// let image = ImageRef::from_rgba8(&pixels, 2, 1)?;
 ///
 /// let palette = Palette::extract(image)?;

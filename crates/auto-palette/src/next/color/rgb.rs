@@ -3,6 +3,8 @@ use std::fmt;
 use super::Srgb;
 
 /// A color in 8-bit sRGB, the usual RGB of hex codes such as `#ff00ab`.
+///
+/// See [`Color`](super::Color) for an example.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
 #[non_exhaustive]

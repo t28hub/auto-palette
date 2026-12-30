@@ -48,7 +48,12 @@ pub use self::{hsl::Hsl, okhsv::Okhsv, oklab::Oklab, oklch::Oklch, rgb::Rgb};
 /// assert_eq!(color.to_string(), "#ff0000");
 /// assert_eq!(color.to_rgb().to_string(), "rgb(255, 0, 0)");
 /// assert_eq!(color.to_hsl().to_string(), "hsl(0 100% 50%)");
+/// assert_eq!(
+///     color.to_oklab().to_string(),
+///     "oklab(0.62796 0.22486 0.12585)"
+/// );
 /// assert_eq!(color.to_oklch().to_string(), "oklch(0.62796 0.25768 29.23)");
+/// assert_eq!(format!("{:.2}", color.to_okhsv().s), "1.00");
 /// # Ok::<(), auto_palette::next::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq)]

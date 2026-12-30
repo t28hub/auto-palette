@@ -3,6 +3,26 @@ use crate::next::{color::Color, image::Position};
 /// A color of a palette, with where it is in the image and how much of the image it covers.
 ///
 /// # Examples
+/// ```
+/// use auto_palette::next::{ImageRef, Palette};
+///
+/// let pixels = [
+///     255, 0, 0, // Red
+///     255, 0, 0, // Red
+///     255, 0, 0, // Red
+///     0, 0, 255, // Blue
+/// ];
+/// let image = ImageRef::from_rgb8(&pixels, 4, 1)?;
+/// let palette = Palette::extract(image)?;
+///
+/// let blue = palette.swatches()[1];
+/// assert_eq!(blue.color().to_hex_string(), "#0000ff");
+/// assert_eq!(blue.position().x, 3);
+/// assert_eq!(blue.position().y, 0);
+/// assert_eq!(blue.ratio(), 0.25);
+/// # Ok::<(), auto_palette::next::Error>(())
+/// ```
+///
 /// With the `serde` feature, a swatch can be written as JSON:
 ///
 /// ```

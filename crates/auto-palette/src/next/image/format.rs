@@ -5,6 +5,17 @@ use crate::next::color::{AlphaColor, Rgb};
 /// Each channel takes one byte, in the order the name lists them. Color values are
 /// gamma-encoded sRGB. Alpha is straight (not premultiplied), the same as the HTML canvas
 /// `ImageData`.
+///
+/// # Examples
+/// ```
+/// use auto_palette::next::{ImageRef, Palette, PixelFormat};
+///
+/// // Two gray pixels, one byte each.
+/// let image = ImageRef::new(&[128, 128], 2, 1, PixelFormat::Luma8)?;
+/// let palette = Palette::extract(image)?;
+/// assert_eq!(palette.swatches()[0].color().to_hex_string(), "#808080");
+/// # Ok::<(), auto_palette::next::Error>(())
+/// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum PixelFormat {

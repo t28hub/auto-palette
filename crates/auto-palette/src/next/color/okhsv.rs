@@ -35,6 +35,8 @@ use super::{
 ///
 /// A color outside sRGB is first brought inside it, as [`Color::to_rgb`] does.
 ///
+/// See [`Color`] for an example.
+///
 /// [Okhsv]: https://bottosson.github.io/posts/colorpicker/
 #[derive(Debug, Clone, Copy, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
