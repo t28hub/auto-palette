@@ -1,7 +1,7 @@
 use crate::next::{color::Color, image::Position};
 
 /// A color of a palette, with where it is in the image and how much of the image it covers.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Swatch {
     /// The color that stands for an area of similar colors in the image.
     color: Color,
@@ -78,8 +78,10 @@ pub(crate) struct ScoredSwatch {
 
 #[cfg(test)]
 mod tests {
+    use rstest::rstest;
+
     use super::*;
-    use crate::next::testing::color::BLACK;
+    use crate::next::testing::color::{BLACK, WHITE};
 
     #[test]
     fn test_new() {
@@ -90,5 +92,27 @@ mod tests {
         assert_eq!(actual.color(), BLACK);
         assert_eq!(actual.position(), Position::new(3, 4));
         assert_eq!(actual.ratio(), 0.25);
+    }
+
+    #[test]
+    fn test_eq_matches_swatches_with_same_values() {
+        // Arrange
+        let first = Swatch::new(BLACK, Position::new(3, 4), 0.25);
+        let second = Swatch::new(BLACK, Position::new(3, 4), 0.25);
+
+        // Assert
+        assert_eq!(first, second);
+    }
+
+    #[rstest]
+    #[case::color(Swatch::new(WHITE, Position::new(3, 4), 0.25))]
+    #[case::position(Swatch::new(BLACK, Position::new(4, 3), 0.25))]
+    #[case::ratio(Swatch::new(BLACK, Position::new(3, 4), 0.5))]
+    fn test_eq_distinguishes_swatches_with_one_different_value(#[case] other: Swatch) {
+        // Arrange
+        let swatch = Swatch::new(BLACK, Position::new(3, 4), 0.25);
+
+        // Assert
+        assert_ne!(swatch, other);
     }
 }
