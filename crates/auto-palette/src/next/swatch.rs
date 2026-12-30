@@ -1,7 +1,28 @@
 use crate::next::{color::Color, image::Position};
 
 /// A color of a palette, with where it is in the image and how much of the image it covers.
+///
+/// # Examples
+/// With the `serde` feature, a swatch can be written as JSON:
+///
+/// ```
+/// # #[cfg(feature = "serde")]
+/// # {
+/// use auto_palette::next::{ImageRef, Palette};
+///
+/// let image = ImageRef::from_rgb8(&[255, 0, 0], 1, 1)?;
+/// let palette = Palette::extract(image)?;
+///
+/// let json = serde_json::to_string(&palette.swatches()[0])?;
+/// assert_eq!(
+///     json,
+///     r##"{"color":"#ff0000","position":{"x":0,"y":0},"ratio":1.0}"##
+/// );
+/// # }
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
 pub struct Swatch {
     /// The color that stands for an area of similar colors in the image.
     color: Color,
@@ -79,6 +100,8 @@ pub(crate) struct ScoredSwatch {
 #[cfg(test)]
 mod tests {
     use rstest::rstest;
+    #[cfg(feature = "serde")]
+    use serde_test::{Token, assert_ser_tokens};
 
     use super::*;
     use crate::next::testing::color::{BLACK, WHITE};
@@ -114,5 +137,38 @@ mod tests {
 
         // Assert
         assert_ne!(swatch, other);
+    }
+
+    #[test]
+    #[cfg(feature = "serde")]
+    fn test_serialize() {
+        // Arrange
+        let swatch = Swatch::new(BLACK, Position::new(3, 4), 0.25);
+
+        // Assert
+        assert_ser_tokens(
+            &swatch,
+            &[
+                Token::Struct {
+                    name: "Swatch",
+                    len: 3,
+                },
+                Token::Str("color"),
+                Token::Str("#000000"),
+                Token::Str("position"),
+                Token::Struct {
+                    name: "Position",
+                    len: 2,
+                },
+                Token::Str("x"),
+                Token::U32(3),
+                Token::Str("y"),
+                Token::U32(4),
+                Token::StructEnd,
+                Token::Str("ratio"),
+                Token::F64(0.25),
+                Token::StructEnd,
+            ],
+        );
     }
 }

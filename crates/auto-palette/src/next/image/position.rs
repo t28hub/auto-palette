@@ -3,6 +3,7 @@ use crate::next::math::{DistanceMetric, Vector};
 
 /// A position in an image, as the column and row of a pixel.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
 #[non_exhaustive]
 pub struct Position {
     /// The column, from 0 at the left.
@@ -124,6 +125,8 @@ impl NormalizedPosition {
 #[cfg(test)]
 mod tests {
     use rstest::rstest;
+    #[cfg(feature = "serde")]
+    use serde_test::{Token, assert_ser_tokens};
 
     use super::*;
     use crate::assert_approx_eq;
@@ -186,5 +189,28 @@ mod tests {
 
         // Assert
         assert_approx_eq!(actual, 0.25);
+    }
+
+    #[test]
+    #[cfg(feature = "serde")]
+    fn test_serialize() {
+        // Arrange
+        let position = Position::new(3, 4);
+
+        // Assert
+        assert_ser_tokens(
+            &position,
+            &[
+                Token::Struct {
+                    name: "Position",
+                    len: 2,
+                },
+                Token::Str("x"),
+                Token::U32(3),
+                Token::Str("y"),
+                Token::U32(4),
+                Token::StructEnd,
+            ],
+        );
     }
 }

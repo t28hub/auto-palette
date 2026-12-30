@@ -5,6 +5,7 @@ use crate::next::math::round;
 
 /// A color in OKLab, a color space where equal distances look like equal differences.
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
 #[non_exhaustive]
 pub struct Oklab {
     /// The perceived lightness, 0.0 for black and 1.0 for white.
@@ -90,6 +91,8 @@ impl From<Color> for Oklab {
 #[cfg(test)]
 mod tests {
     use rstest::rstest;
+    #[cfg(feature = "serde")]
+    use serde_test::{Token, assert_ser_tokens};
 
     use super::*;
     use crate::{assert_approx_eq, next::testing::color::color};
@@ -176,5 +179,30 @@ mod tests {
 
         // Assert
         assert_eq!(actual, color.to_oklab());
+    }
+
+    #[test]
+    #[cfg(feature = "serde")]
+    fn test_serialize() {
+        // Arrange
+        let oklab = Oklab::new(0.5, 0.1, -0.1);
+
+        // Assert
+        assert_ser_tokens(
+            &oklab,
+            &[
+                Token::Struct {
+                    name: "Oklab",
+                    len: 3,
+                },
+                Token::Str("l"),
+                Token::F64(0.5),
+                Token::Str("a"),
+                Token::F64(0.1),
+                Token::Str("b"),
+                Token::F64(-0.1),
+                Token::StructEnd,
+            ],
+        );
     }
 }

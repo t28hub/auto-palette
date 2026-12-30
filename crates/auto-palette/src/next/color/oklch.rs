@@ -5,6 +5,7 @@ use crate::next::math::round;
 
 /// A color in OKLCh, OKLab as lightness, chroma, and hue.
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
 #[non_exhaustive]
 pub struct Oklch {
     /// The perceived lightness, 0.0 for black and 1.0 for white.
@@ -65,6 +66,8 @@ impl From<Color> for Oklch {
 #[cfg(test)]
 mod tests {
     use rstest::rstest;
+    #[cfg(feature = "serde")]
+    use serde_test::{Token, assert_ser_tokens};
 
     use super::*;
     use crate::{assert_approx_eq, next::testing::color::color};
@@ -135,5 +138,30 @@ mod tests {
 
         // Assert
         assert_eq!(actual, color.to_oklch());
+    }
+
+    #[test]
+    #[cfg(feature = "serde")]
+    fn test_serialize() {
+        // Arrange
+        let oklch = Oklch::new(0.5, 0.1, 120.0);
+
+        // Assert
+        assert_ser_tokens(
+            &oklch,
+            &[
+                Token::Struct {
+                    name: "Oklch",
+                    len: 3,
+                },
+                Token::Str("l"),
+                Token::F64(0.5),
+                Token::Str("c"),
+                Token::F64(0.1),
+                Token::Str("h"),
+                Token::F64(120.0),
+                Token::StructEnd,
+            ],
+        );
     }
 }

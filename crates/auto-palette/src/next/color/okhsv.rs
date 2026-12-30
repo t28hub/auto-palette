@@ -37,6 +37,7 @@ use super::{
 ///
 /// [Okhsv]: https://bottosson.github.io/posts/colorpicker/
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
 #[non_exhaustive]
 pub struct Okhsv {
     /// The hue in degrees, the same as in OKLCh.
@@ -225,6 +226,8 @@ fn find_gamut_scale(oklab: Oklab) -> f64 {
 #[cfg(test)]
 mod tests {
     use rstest::rstest;
+    #[cfg(feature = "serde")]
+    use serde_test::{Token, assert_ser_tokens};
 
     use super::*;
     use crate::{
@@ -357,5 +360,30 @@ mod tests {
 
         // Assert
         assert_eq!(actual, color.to_okhsv());
+    }
+
+    #[test]
+    #[cfg(feature = "serde")]
+    fn test_serialize() {
+        // Arrange
+        let okhsv = Okhsv::new(120.0, 0.75, 0.25);
+
+        // Assert
+        assert_ser_tokens(
+            &okhsv,
+            &[
+                Token::Struct {
+                    name: "Okhsv",
+                    len: 3,
+                },
+                Token::Str("h"),
+                Token::F64(120.0),
+                Token::Str("s"),
+                Token::F64(0.75),
+                Token::Str("v"),
+                Token::F64(0.25),
+                Token::StructEnd,
+            ],
+        );
     }
 }

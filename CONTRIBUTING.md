@@ -80,6 +80,7 @@ Please follow these steps:
 - Name a feature after what it enables, without `use-`, `with-`, or `no-` prefixes.
 - Prefix features that are not covered by semver with `unstable-`.
 - If the public API takes or returns a dependency's types, add the dependency's version to the feature name: `<crate>-<major>_<minor>` for 0.x (e.g. `image-0_25`) and `<crate>-<major>` for 1.0 and later. For a new version, add a feature such as `image-0_26` backed by a renamed dependency.
+- Name the feature for serde support `serde`, without a version, as the [Rust API Guidelines](https://rust-lang.github.io/api-guidelines/interoperability.html#c-serde) recommend.
 
 ## Releases
 

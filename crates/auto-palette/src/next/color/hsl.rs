@@ -5,6 +5,7 @@ use crate::next::math::round;
 
 /// A color in HSL, sRGB as hue, saturation, and lightness.
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
 #[non_exhaustive]
 pub struct Hsl {
     /// The hue in degrees, from 0.0 up to but not including 360.0, and 0.0 for a gray.
@@ -78,6 +79,8 @@ impl From<Rgb> for Hsl {
 #[cfg(test)]
 mod tests {
     use rstest::rstest;
+    #[cfg(feature = "serde")]
+    use serde_test::{Token, assert_ser_tokens};
 
     use super::*;
     use crate::assert_approx_eq;
@@ -119,5 +122,30 @@ mod tests {
         assert_approx_eq!(actual.h, expected.h, 1e-6);
         assert_approx_eq!(actual.s, expected.s, 1e-6);
         assert_approx_eq!(actual.l, expected.l, 1e-6);
+    }
+
+    #[test]
+    #[cfg(feature = "serde")]
+    fn test_serialize() {
+        // Arrange
+        let hsl = Hsl::new(120.0, 0.75, 0.25);
+
+        // Assert
+        assert_ser_tokens(
+            &hsl,
+            &[
+                Token::Struct {
+                    name: "Hsl",
+                    len: 3,
+                },
+                Token::Str("h"),
+                Token::F64(120.0),
+                Token::Str("s"),
+                Token::F64(0.75),
+                Token::Str("l"),
+                Token::F64(0.25),
+                Token::StructEnd,
+            ],
+        );
     }
 }
