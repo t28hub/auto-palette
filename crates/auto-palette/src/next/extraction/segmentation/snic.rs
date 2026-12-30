@@ -67,7 +67,7 @@ impl Snic {
         let size = image.size();
         let grid = Grid::fit(size, self.segments);
         let scale = compactness::scale(self.compactness, size, grid.cell_count());
-        let points = Point::of_pixels(image, scale);
+        let points = Point::<5>::of_pixels(image, scale);
         let seeds = grid.find_nearest_to_centers(|index| !points[index].is_weightless());
         let mut labels = grow_segments(&points, size, &seeds);
 

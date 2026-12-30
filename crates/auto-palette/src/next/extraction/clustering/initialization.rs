@@ -215,7 +215,7 @@ mod tests {
     /// Creates the points of a row of opaque pixels, with positions times `position_scale`.
     fn row<const W: usize>(colors: [Color; W], position_scale: f64) -> Vec<Point<5>> {
         let scale = Scale::new(1.0, position_scale);
-        Point::of_pixels(&image(&[colors.map(Some)]), scale)
+        Point::<5>::of_pixels(&image(&[colors.map(Some)]), scale)
     }
 
     #[test]

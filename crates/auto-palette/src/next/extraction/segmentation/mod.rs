@@ -6,5 +6,6 @@ mod grid;
 mod kmeans;
 mod slic;
 mod snic;
+mod wu;
 
 pub(crate) use self::algorithm::{SegmentId, SegmentationAlgorithm};

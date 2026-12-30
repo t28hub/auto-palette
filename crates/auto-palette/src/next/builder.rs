@@ -151,9 +151,10 @@ mod tests {
     #[case::kmeans(Segmentation::KMeans, 2)]
     #[case::slic(Segmentation::Slic, 1)]
     #[case::snic(Segmentation::Snic, 1)]
+    #[case::wu(Segmentation::Wu, 2)]
     fn test_extract_with_segmentation(#[case] segmentation: Segmentation, #[case] expected: usize) {
         // Arrange
-        // A red pixel in a white 64x64 image, which only k-means keeps apart from the white.
+        // A red pixel in a white 64x64 image, which only k-means and Wu keep apart from the white.
         let mut pixels = [255; 64 * 64 * 4];
         pixels[1..3].fill(0);
         let image = ImageRef::from_rgba8(&pixels, 64, 64).unwrap();
@@ -164,6 +165,22 @@ mod tests {
 
         // Assert
         assert_eq!(actual.len(), expected);
+    }
+
+    #[test]
+    fn test_extract_with_wu_keeps_small_area_of_similar_color() {
+        // Arrange
+        // A green pixel in a row of a slightly darker green.
+        let mut pixels = [96, 216, 42, 255].repeat(65);
+        pixels[..4].copy_from_slice(&[96, 228, 12, 255]);
+        let image = ImageRef::from_rgba8(&pixels, 65, 1).unwrap();
+        let builder = PaletteBuilder::default().segmentation(Segmentation::Wu);
+
+        // Act
+        let actual = builder.extract(image).unwrap();
+
+        // Assert
+        assert_eq!(actual.len(), 2);
     }
 
     #[test]

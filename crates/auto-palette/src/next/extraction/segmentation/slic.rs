@@ -77,7 +77,7 @@ impl Slic {
         let size = image.size();
         let grid = Grid::fit(size, self.segments);
         let scale = compactness::scale(self.compactness, size, grid.cell_count());
-        let points = Point::of_pixels(image, scale);
+        let points = Point::<5>::of_pixels(image, scale);
         let mut centers = place_centers(&points, grid);
 
         let mut labels = vec![None; points.len()];

@@ -181,6 +181,7 @@ where
 #[case::kmeans(Segmentation::KMeans)]
 #[case::slic(Segmentation::Slic)]
 #[case::snic(Segmentation::Snic)]
+#[case::wu(Segmentation::Wu)]
 fn test_extract_flag_colors_with_segmentation(#[case] segmentation: Segmentation) {
     // Arrange
     let image = load("flags/za.png");
@@ -232,6 +233,7 @@ where
 #[case::kmeans(Segmentation::KMeans, "flags/np.png", "#003893")]
 #[case::slic(Segmentation::Slic, "flags/uk.png", "#ffffff")]
 #[case::snic(Segmentation::Snic, "flags/uk.png", "#ffffff")]
+#[case::wu(Segmentation::Wu, "flags/uk.png", "#ffffff")]
 fn test_extract_flag_position_away_from_edge<P>(
     #[case] segmentation: Segmentation,
     #[case] path: P,
@@ -298,6 +300,7 @@ where
 #[case::kmeans(Segmentation::KMeans)]
 #[case::slic(Segmentation::Slic)]
 #[case::snic(Segmentation::Snic)]
+#[case::wu(Segmentation::Wu)]
 fn test_extract_position_in_widest_area_of_color(#[case] segmentation: Segmentation) {
     // Arrange
     // A black line above a black square, with (150, 150) at the center of the square.
