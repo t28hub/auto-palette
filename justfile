@@ -80,8 +80,8 @@ lint: lint-rust lint-doc lint-js lint-markdown lint-workflows
 # Lint Rust files
 [group('lint')]
 lint-rust:
-  cargo clippy --package auto-palette -- -D warnings
-  cargo clippy --all-features -- -D warnings
+  cargo clippy --package auto-palette --all-targets --locked -- -D warnings
+  cargo clippy --all-features --all-targets --locked -- -D warnings
 
 # Lint Rust documentation
 [group('lint')]

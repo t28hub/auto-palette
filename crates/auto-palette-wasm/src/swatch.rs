@@ -183,7 +183,7 @@ mod tests {
         let position = JsPosition { x: 10, y: 20 };
         let population = 256;
         let ratio = 0.25;
-        let swatch = Swatch::new(color.clone(), (position.x, position.y), population, ratio);
+        let swatch = Swatch::new(color, (position.x, position.y), population, ratio);
         let actual = JsSwatch::from(swatch);
 
         // Assert

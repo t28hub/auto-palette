@@ -138,10 +138,10 @@ mod tests {
     fn test_closure_filter() {
         // Act & Assert
         let filter = |pixel: &Rgba| pixel[0] > 128; // Filter for red channel > 128
-        assert_eq!(filter.test(&[255, 0, 0, 255]), true);
-        assert_eq!(filter.test(&[129, 0, 0, 255]), true);
-        assert_eq!(filter.test(&[128, 0, 0, 255]), false);
-        assert_eq!(filter.test(&[0, 0, 0, 255]), false);
+        assert!(filter.test(&[255, 0, 0, 255]));
+        assert!(filter.test(&[129, 0, 0, 255]));
+        assert!(!filter.test(&[128, 0, 0, 255]));
+        assert!(!filter.test(&[0, 0, 0, 255]));
     }
 
     #[test]
@@ -154,20 +154,20 @@ mod tests {
         let filter = alpha_filter.composite(green_filter);
 
         // Assert
-        assert_eq!(filter.test(&[255, 127, 255, 0]), false); // Alpha == 0 && green channel < 128
-        assert_eq!(filter.test(&[255, 255, 255, 0]), false); // Alpha == 0 && green channel >= 128
-        assert_eq!(filter.test(&[255, 127, 255, 255]), false); // Alpha != 0 && green channel < 128
-        assert_eq!(filter.test(&[255, 128, 255, 255]), true); // Alpha != 0 && green channel >= 128
-        assert_eq!(filter.test(&[255, 255, 255, 255]), true); // Alpha != 0 && green channel >= 128
+        assert!(!filter.test(&[255, 127, 255, 0])); // Alpha == 0 && green channel < 128
+        assert!(!filter.test(&[255, 255, 255, 0])); // Alpha == 0 && green channel >= 128
+        assert!(!filter.test(&[255, 127, 255, 255])); // Alpha != 0 && green channel < 128
+        assert!(filter.test(&[255, 128, 255, 255])); // Alpha != 0 && green channel >= 128
+        assert!(filter.test(&[255, 255, 255, 255])); // Alpha != 0 && green channel >= 128
     }
 
     #[test]
     fn test_alpha_filter() {
         // Act & Assert
         let filter = AlphaFilter::new(127);
-        assert_eq!(filter.test(&[255, 0, 0, 255]), true);
-        assert_eq!(filter.test(&[255, 0, 0, 128]), true);
-        assert_eq!(filter.test(&[255, 0, 0, 127]), false);
-        assert_eq!(filter.test(&[255, 0, 0, 0]), false);
+        assert!(filter.test(&[255, 0, 0, 255]));
+        assert!(filter.test(&[255, 0, 0, 128]));
+        assert!(!filter.test(&[255, 0, 0, 127]));
+        assert!(!filter.test(&[255, 0, 0, 0]));
     }
 }

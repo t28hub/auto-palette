@@ -119,7 +119,7 @@ mod tests {
     fn test_new_swatch() {
         // Act
         let color = Color::new(80.0, 0.0, 0.0);
-        let swatch = Swatch::new(color.clone(), (5, 10), 384, 0.25);
+        let swatch = Swatch::new(color, (5, 10), 384, 0.25);
 
         // Assert
         assert_eq!(swatch.color(), &color);

@@ -397,8 +397,8 @@ mod tests {
         let cols = 16;
         let rows = 9;
         let mut points = vec![[0.0; 3]; cols * rows];
-        for i in 0..points.len() {
-            points[i] = [i as f64, i as f64, i as f64];
+        for (i, point) in points.iter_mut().enumerate() {
+            *point = [i as f64, i as f64, i as f64];
         }
         let matrix = MatrixView::new(cols, rows, &points).unwrap();
 
@@ -548,8 +548,8 @@ mod tests {
         let cols = 3;
         let rows = 2;
         let mut points = vec![[0.0; 2]; cols * rows];
-        for i in 0..points.len() {
-            points[i] = [i as f64, i as f64];
+        for (i, point) in points.iter_mut().enumerate() {
+            *point = [i as f64, i as f64];
         }
         let matrix = MatrixView::new(cols, rows, &points).unwrap();
 

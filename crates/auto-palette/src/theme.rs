@@ -164,6 +164,7 @@ mod tests {
     use crate::{assert_approx_eq, color::Color};
 
     #[test]
+    #[expect(deprecated, reason = "the deprecated variant is still public")]
     fn test_score_basic() {
         // Act
         let color: Color<f64> = Color::from_str("#ff0080").unwrap();
@@ -290,19 +291,16 @@ mod tests {
     }
 
     #[rstest]
-    #[case::basic("basic", Theme::Basic)]
     #[case::colorful("colorful", Theme::Colorful)]
     #[case::vivid("vivid", Theme::Vivid)]
     #[case::muted("muted", Theme::Muted)]
     #[case::light("light", Theme::Light)]
     #[case::dark("dark", Theme::Dark)]
-    #[case::basic_upper("BASIC", Theme::Basic)]
     #[case::colorful_upper("COLORFUL", Theme::Colorful)]
     #[case::vivid_upper("VIVID", Theme::Vivid)]
     #[case::muted_upper("MUTED", Theme::Muted)]
     #[case::light_upper("LIGHT", Theme::Light)]
     #[case::dark_upper("DARK", Theme::Dark)]
-    #[case::basic_capitalized("Basic", Theme::Basic)]
     #[case::colorful_capitalized("Colorful", Theme::Colorful)]
     #[case::vivid_capitalized("Vivid", Theme::Vivid)]
     #[case::muted_capitalized("Muted", Theme::Muted)]
@@ -313,6 +311,21 @@ mod tests {
         let actual = Theme::from_str(str);
 
         // Assert
+        assert!(actual.is_ok());
+        assert_eq!(actual.unwrap(), expected);
+    }
+
+    #[rstest]
+    #[case::lower("basic")]
+    #[case::upper("BASIC")]
+    #[case::capitalized("Basic")]
+    fn test_from_str_basic(#[case] str: &str) {
+        // Act
+        let actual = Theme::from_str(str);
+
+        // Assert
+        #[expect(deprecated, reason = "the deprecated variant is still public")]
+        let expected = Theme::Basic;
         assert!(actual.is_ok());
         assert_eq!(actual.unwrap(), expected);
     }
