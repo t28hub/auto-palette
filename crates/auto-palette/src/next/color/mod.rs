@@ -203,9 +203,22 @@ impl fmt::Display for Color {
     }
 }
 
+/// Serializes the color as the string of [`Color::to_hex_string`].
+#[cfg(feature = "serde")]
+impl serde::Serialize for Color {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        serializer.collect_str(self)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use rstest::rstest;
+    #[cfg(feature = "serde")]
+    use serde_test::{Token, assert_ser_tokens};
 
     use super::*;
     use crate::{
@@ -381,6 +394,16 @@ mod tests {
 
         // Assert
         assert_eq!(actual, "#ff00ab");
+    }
+
+    #[test]
+    #[cfg(feature = "serde")]
+    fn test_serialize() {
+        // Arrange
+        let color = Color::from_linear_rgb(LinearRgb::from(Rgb::new(255, 0, 171)));
+
+        // Assert
+        assert_ser_tokens(&color, &[Token::Str("#ff00ab")]);
     }
 
     #[rstest]

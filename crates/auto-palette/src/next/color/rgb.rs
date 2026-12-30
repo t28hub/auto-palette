@@ -4,6 +4,7 @@ use super::Srgb;
 
 /// A color in 8-bit sRGB, the usual RGB of hex codes such as `#ff00ab`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
 #[non_exhaustive]
 pub struct Rgb {
     /// The red value, from 0 to 255.
@@ -65,6 +66,8 @@ fn quantize(value: f64) -> u8 {
 #[cfg(test)]
 mod tests {
     use rstest::rstest;
+    #[cfg(feature = "serde")]
+    use serde_test::{Token, assert_ser_tokens};
 
     use super::*;
 
@@ -99,5 +102,30 @@ mod tests {
 
         // Assert
         assert_eq!(actual, Rgb::new(expected, expected, expected));
+    }
+
+    #[test]
+    #[cfg(feature = "serde")]
+    fn test_serialize() {
+        // Arrange
+        let rgb = Rgb::new(255, 0, 64);
+
+        // Assert
+        assert_ser_tokens(
+            &rgb,
+            &[
+                Token::Struct {
+                    name: "Rgb",
+                    len: 3,
+                },
+                Token::Str("r"),
+                Token::U8(255),
+                Token::Str("g"),
+                Token::U8(0),
+                Token::Str("b"),
+                Token::U8(64),
+                Token::StructEnd,
+            ],
+        );
     }
 }

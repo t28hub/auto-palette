@@ -18,6 +18,8 @@ default       = ["image"]
 image         = ["dep:image"]
 # Conversions from `image` 0.25 for the 1.0.0 API; enables the same dependency as `image` for now.
 image-0_25    = ["dep:image"]
+# Serialization of the types in the 1.0.0 API; the current API uses `wasm` for it.
+serde         = ["dep:serde"]
 unstable-next = []
 wasm          = ["dep:serde"]
 
@@ -52,6 +54,7 @@ anyhow     = { workspace = true }
 divan      = { workspace = true }
 image      = { workspace = true, features = ["jpeg", "png"] }
 rstest     = { workspace = true }
+serde_json = { workspace = true }
 serde_test = { workspace = true }
 
 [lints.rust]
