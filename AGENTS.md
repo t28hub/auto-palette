@@ -63,7 +63,7 @@ Run commands from the root. Run `just` to list recipes, see [CONTRIBUTING.md](CO
 
 ## Contributions
 
-- Follow [CONTRIBUTING.md](CONTRIBUTING.md#pull-requests) and the [PR template](.github/PULL_REQUEST_TEMPLATE.md), with `type/description` branch names.
+- Follow [CONTRIBUTING.md](CONTRIBUTING.md#pull-requests) and the [PR template](.github/PULL_REQUEST_TEMPLATE.md), with `type/description` branch names (`just lint-branch`).
 - Keep [Git hooks](.lefthook.yml) enabled.
 - Leave changes behind `unstable-next` out of [CHANGELOG.md](CHANGELOG.md) until the 1.0 switch.
 - See [CONTRIBUTING.md](CONTRIBUTING.md#releases) for releases.

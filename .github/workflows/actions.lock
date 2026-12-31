@@ -3,6 +3,9 @@
 # Docs: https://gh.io/actions-lockfile
 version: 'v0.0.3'
 workflows:
+    '.github/workflows/branch.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'taiki-e/install-action@v2.91.7'
     '.github/workflows/ci.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/download-artifact@v8.0.2'

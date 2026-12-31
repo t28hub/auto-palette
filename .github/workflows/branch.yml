@@ -1,0 +1,37 @@
+name: Branch
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  # Keep in sync with JUST_VERSION in ci.yml
+  JUST_VERSION: 1.59.0
+
+jobs:
+  branch-name:
+    # Contributors name the branches of their forks freely.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install just
+        uses: taiki-e/install-action@v2.91.7
+        with:
+          tool: just@${{ env.JUST_VERSION }}
+
+      - name: Check the branch name
+        run: just lint-branch "$BRANCH_NAME"
+        env:
+          BRANCH_NAME: ${{ github.head_ref }}

@@ -34,6 +34,13 @@ Please follow these steps:
    git checkout -b feat/short-description
    ```
 
+   Name it `type/description`, as in [Conventional Branch](https://conventionalbranch.org/). A Git hook checks the name on push, and CI checks it except on pull requests from forks.
+
+   - In addition to the types of Conventional Branch, use `build`, `ci`, `docs`, `perf`, `refactor`, or `test`.
+   - Write the description in lowercase letters and numbers, separated by single hyphens or dots (e.g., `release/v1.2.0`).
+   - Choose the name before opening a pull request, since renaming its branch closes it.
+   - Names that Dependabot and the Revert button of GitHub create are accepted as they are.
+
 4. Make changes and write tests
 
 5. Format, lint, and test
