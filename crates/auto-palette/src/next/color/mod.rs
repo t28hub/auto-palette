@@ -221,6 +221,7 @@ impl serde::Serialize for Color {
 
 #[cfg(test)]
 mod tests {
+    use proptest::prelude::*;
     use rstest::rstest;
     #[cfg(feature = "serde")]
     use serde_test::{Token, assert_ser_tokens};
@@ -318,6 +319,8 @@ mod tests {
     #[case::black(Rgb::new(0, 0, 0))]
     #[case::white(Rgb::new(255, 255, 255))]
     #[case::red(Rgb::new(255, 0, 0))]
+    #[case::just_above_black(Rgb::new(0, 1, 0))]
+    #[case::just_below_white(Rgb::new(255, 254, 255))]
     #[case::dark(Rgb::new(12, 34, 56))]
     #[case::light(Rgb::new(200, 150, 100))]
     fn test_from_rgb_to_rgb_round_trip(#[case] rgb: Rgb) {
@@ -326,6 +329,20 @@ mod tests {
 
         // Assert
         assert_eq!(actual, rgb);
+    }
+
+    proptest! {
+        #[test]
+        fn test_from_rgb_to_rgb_round_trip_any_color([r, g, b] in any::<[u8; 3]>()) {
+            // Arrange
+            let rgb = Rgb::new(r, g, b);
+
+            // Act
+            let actual = Color::from_linear_rgb(LinearRgb::from(rgb)).to_rgb();
+
+            // Assert
+            prop_assert_eq!(actual, rgb);
+        }
     }
 
     #[test]

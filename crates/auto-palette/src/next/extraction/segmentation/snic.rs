@@ -205,6 +205,7 @@ fn neighbors(index: usize, size: Size) -> impl Iterator<Item = usize> {
 mod tests {
     use std::collections::BTreeSet;
 
+    use proptest::{bool::weighted, collection::vec, prelude::*};
     use rstest::rstest;
 
     use super::*;
@@ -353,6 +354,78 @@ mod tests {
         // Assert
         let segments: BTreeSet<usize> = actual.iter().flatten().map(|id| id.index()).collect();
         assert_eq!(segments, BTreeSet::from([0, 1, 2, 3]));
+    }
+
+    /// Generates black images with transparent pixels, as noise, a checkerboard, or thin lines.
+    fn any_image() -> impl Strategy<Value = ImageBuf<AlphaColor<Color>>> {
+        (1..=32u32, 1..=32u32).prop_flat_map(|(width, height)| {
+            let size = Size::new(width, height);
+            let count = size.pixel_count();
+            let positions = move || (0..count).map(move |index| size.position_of(index));
+
+            let noise = vec(weighted(0.5), count);
+            let sparse_noise = vec(weighted(0.05), count);
+            let checkerboard = Just(
+                positions()
+                    .map(|Position { x, y }| (x + y) % 2 == 0)
+                    .collect(),
+            );
+            let columns =
+                (2..=4u32).prop_map(move |gap| positions().map(|p| p.x % gap == 0).collect());
+            let rows =
+                (2..=4u32).prop_map(move |gap| positions().map(|p| p.y % gap == 0).collect());
+            let opaque_mask = prop_oneof![noise, sparse_noise, checkerboard, columns, rows]
+                .prop_filter("SNIC needs an opaque pixel", |mask: &Vec<bool>| {
+                    mask.contains(&true)
+                });
+
+            opaque_mask.prop_map(move |mask| {
+                let pixels = mask
+                    .into_iter()
+                    .map(|is_opaque| {
+                        if is_opaque {
+                            AlphaColor::opaque(BLACK)
+                        } else {
+                            AlphaColor::transparent(BLACK)
+                        }
+                    })
+                    .collect();
+                ImageBuf::new(size, pixels)
+            })
+        })
+    }
+
+    proptest! {
+        #[test]
+        fn test_label_only_opaque_pixels(image in any_image(), segments in 1..=128u32) {
+            // Arrange
+            let expected: Vec<bool> =
+                image.pixels().iter().map(|pixel| !pixel.is_transparent()).collect();
+
+            // Act
+            let actual = snic(segments).label(&image);
+
+            // Assert
+            let labeled: Vec<bool> = actual.iter().map(Option::is_some).collect();
+            prop_assert_eq!(labeled, expected);
+        }
+
+        #[test]
+        fn test_label_makes_at_most_requested_segments(
+            image in any_image(),
+            segments in 1..=128u32,
+        ) {
+            // Act
+            let actual = snic(segments).label(&image);
+
+            // Assert
+            let labels: BTreeSet<usize> = actual.iter().flatten().map(|id| id.index()).collect();
+            prop_assert!(
+                labels.len() <= segments as usize,
+                "{} segments for at most {segments}",
+                labels.len()
+            );
+        }
     }
 
     #[test]

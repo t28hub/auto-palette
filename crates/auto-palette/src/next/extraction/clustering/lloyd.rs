@@ -140,11 +140,13 @@ fn update<const N: usize>(centers: &mut [Point<N>], centroids: &[Centroid<N>]) -
 mod tests {
     use std::array;
 
+    use proptest::{array::uniform5, collection::vec, prelude::*, sample::select};
     use rstest::rstest;
 
     use super::*;
     use crate::next::{
         extraction::clustering::{naive::Naive, random::SplitMix64},
+        math::Vector,
         testing::{
             color::{BLACK, WHITE, gray},
             extraction::{point, point_from_color},
@@ -191,21 +193,31 @@ mod tests {
         );
     }
 
+    /// Clusters points with `A` and returns the center of each point and where the centers end up.
+    fn cluster<A: Assignment<5>>(
+        lloyd: Lloyd,
+        points: &[Point<5>],
+        initial: &[Point<5>],
+    ) -> (Vec<usize>, Vec<Vector<5>>) {
+        let mut centers = initial.to_vec();
+        let assigned = lloyd.move_centers_with::<A, 5>(points, &mut centers);
+        let coordinates = centers.into_iter().map(Point::vector).collect();
+        (assigned, coordinates)
+    }
+
     #[test]
     fn test_move_centers_hamerly_matches_naive() {
-        // Arrange: random points, so that many sit near the border of two centers.
+        // Arrange
+        // Random points, so that many sit near the border of two centers.
         let mut random = SplitMix64::new(0);
         let points: Vec<Point<5>> = (0..256)
             .map(|_| point(array::from_fn(|_| random.next_f64()), 1.0))
             .collect();
         let initial = &points[..8];
-        let mut expected_centers = initial.to_vec();
-        let expected =
-            Lloyd::default().move_centers_with::<Naive, 5>(&points, &mut expected_centers);
-        let mut centers = initial.to_vec();
+        let expected = cluster::<Naive>(Lloyd::default(), &points, initial);
 
         // Act
-        let actual = Lloyd::default().move_centers_with::<Hamerly, 5>(&points, &mut centers);
+        let actual = cluster::<Hamerly>(Lloyd::default(), &points, initial);
 
         // Assert
         assert_eq!(actual, expected);
@@ -213,21 +225,47 @@ mod tests {
 
     #[test]
     fn test_move_centers_hamerly_matches_naive_on_tie() {
-        // Arrange: after the first move, gray 0.25 is as near the center at 0.0 as the one at 0.5.
+        // Arrange
+        // After the first move, gray 0.25 is as near the center at 0.0 as the one at 0.5.
         let points = [0.0, 0.25, 0.75].map(gray).map(point_from_color);
+        let initial = &points[..2];
         let lloyd = Lloyd {
             tolerance: 0.0,
             ..Lloyd::default()
         };
-        let mut expected_centers = [0.0, 0.25].map(gray).map(point_from_color);
-        let expected = lloyd.move_centers_with::<Naive, 5>(&points, &mut expected_centers);
-        let mut centers = [0.0, 0.25].map(gray).map(point_from_color);
+        let expected = cluster::<Naive>(lloyd, &points, initial);
 
         // Act
-        let actual = lloyd.move_centers_with::<Hamerly, 5>(&points, &mut centers);
+        let actual = cluster::<Hamerly>(lloyd, &points, initial);
 
         // Assert
         assert_eq!(actual, expected);
+    }
+
+    /// Generates points, some of them weightless.
+    fn any_points() -> impl Strategy<Value = Vec<Point<5>>> {
+        // Not on a grid: on a tie between two means, roundoff decides which center is nearer.
+        let any_point = (uniform5(0.0..=1.0), select(vec![0.0, 0.5, 1.0]))
+            .prop_map(|(coordinates, weight)| point(coordinates, weight));
+        vec(any_point, 1..=64)
+    }
+
+    proptest! {
+        #[test]
+        fn test_move_centers_hamerly_matches_naive_on_any_points(
+            points in any_points(),
+            center_count in 1..=8usize,
+        ) {
+            // Arrange
+            let initial = &points[..center_count.min(points.len())];
+            let expected = cluster::<Naive>(Lloyd::default(), &points, initial);
+
+            // Act
+            let actual = cluster::<Hamerly>(Lloyd::default(), &points, initial);
+
+            // Assert
+            prop_assert_eq!(actual, expected);
+        }
     }
 
     #[test]

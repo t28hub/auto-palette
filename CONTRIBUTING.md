@@ -82,6 +82,15 @@ Please follow these steps:
 - If the public API takes or returns a dependency's types, add the dependency's version to the feature name: `<crate>-<major>_<minor>` for 0.x (e.g. `image-0_25`) and `<crate>-<major>` for 1.0 and later. For a new version, add a feature such as `image-0_26` backed by a renamed dependency.
 - Name the feature for serde support `serde`, without a version, as the [Rust API Guidelines](https://rust-lang.github.io/api-guidelines/interoperability.html#c-serde) recommend.
 
+## Property Tests
+
+Property tests use [proptest](https://proptest-rs.github.io/proptest/) to check a condition on random inputs. They run with the other tests.
+
+- Add one when a condition holds for every input, such as a round trip or a range of values.
+- Set `PROPTEST_CASES` to try more inputs than the default 256, e.g. `PROPTEST_CASES=10000 just test-lib`. The weekly CI run also tries more inputs, and new ones each time.
+- When a test fails, proptest saves the seed of the input under `proptest-regressions` and tries it first in later runs. To reproduce a failure in CI, add the `cc` line in the log to the file that the log names.
+- Commit the saved file with the fix, and add an ordinary test with the failing input. After a change to how inputs are generated, a seed can produce a different input.
+
 ## Releases
 
 1. Move the Unreleased entries in `CHANGELOG.md` to a dated section.
