@@ -156,6 +156,11 @@ advisories:
 udeps:
   cargo +nightly udeps --all-features --all-targets
 
+# Lint the auto-palette library with every combination of its features
+[group('check')]
+features:
+  cargo hack clippy --package auto-palette --feature-powerset --skip default --no-dev-deps -- -D warnings
+
 # Check the workspace with the minimum supported Rust version
 [group('check')]
 msrv:

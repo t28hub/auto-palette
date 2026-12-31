@@ -62,7 +62,7 @@ Please follow these steps:
    just check    # Run lint, deny, advisories, and udeps
    ```
 
-   CI runs these recipes too, with `format-check` in place of `format`, plus `msrv`, `test-doc`, `examples`, and `test-wasm-js-all`.
+   CI runs these recipes too, with `format-check` in place of `format`, plus `features`, `msrv`, `test-doc`, `examples`, and `test-wasm-js-all`.
 
 6. Ensure no regressions and update docs/CHANGELOG if user-visible
 
