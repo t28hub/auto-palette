@@ -143,6 +143,19 @@ fn test_extract_transparent_image() {
 }
 
 #[test]
+fn test_extract_opaque_color_among_faint_pixels() {
+    // Arrange
+    // Opaque orange lines, one column in four, on faint black.
+    let image = load("shapes/orange_lines_on_faint_black_background.png");
+
+    // Act
+    let actual = Palette::extract(&image).unwrap();
+
+    // Assert
+    assert_eq!(actual.swatches()[0].color().to_hex_string(), "#ff8000");
+}
+
+#[test]
 fn test_extract_scattered_opaque_pixels() {
     // Arrange
     let image = load("checkerboard.png");

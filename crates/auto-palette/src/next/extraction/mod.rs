@@ -8,8 +8,8 @@
 //! 4. [`Placement`](placement::Placement) finds the position of each group.
 //!
 //! [`Extractor`] runs the stages after the first and returns [`ExtractedColor`]s. These stages work
-//! in the prepared image, but weigh each prepared pixel by the original pixels it stands for and
-//! place each group in the original image, from the same [`Scaling`].
+//! in the prepared image, but measure the area of each segment in original pixels and place each
+//! group in the original image, from the same [`Scaling`].
 //!
 //! [`Scaling`]: crate::next::image::Scaling
 

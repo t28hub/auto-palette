@@ -31,7 +31,7 @@ impl Estimation {
     }
 }
 
-/// Tukey's biweight, starting from the median of each channel.
+/// Tukey's biweight, starting from the median of each channel, weighted by opacity.
 ///
 /// From ["The Fitting of Power Series, Meaning Polynomials, Illustrated on Band-Spectroscopic
 /// Data"](https://doi.org/10.1080/00401706.1974.10489171) (Beaton and Tukey, Technometrics 1974),
@@ -129,7 +129,7 @@ impl Default for Biweight {
     }
 }
 
-/// Finds the median of each channel, without weights.
+/// Finds the median of each channel, weighted by opacity.
 ///
 /// # Arguments
 /// * `pixels` - The pixels.
@@ -145,27 +145,54 @@ fn find_median(pixels: &[AlphaColor<Color>]) -> Option<Color> {
     let mut b_values = Vec::with_capacity(pixels.len());
     for pixel in pixels {
         let Oklab { l, a, b } = pixel.color().to_oklab();
-        l_values.push(l);
-        a_values.push(a);
-        b_values.push(b);
+        let alpha = pixel.alpha();
+        l_values.push((l, alpha));
+        a_values.push((a, alpha));
+        b_values.push((b, alpha));
     }
-    let l = find_middle(&mut l_values);
-    let a = find_middle(&mut a_values);
-    let b = find_middle(&mut b_values);
+    let l = find_weighted_median(&mut l_values);
+    let a = find_weighted_median(&mut a_values);
+    let b = find_weighted_median(&mut b_values);
     Some(Color::from_oklab(Oklab::new(l, a, b)))
 }
 
-/// Finds the middle of some values, the upper one of an even number.
+/// Finds the first value, in ascending order, where the running weight exceeds half of the total.
 ///
 /// # Arguments
-/// * `values` - The values, at least one, reordered in place.
+/// * `values` - The values with their weights, at least one, reordered in place.
 ///
 /// # Returns
-/// The middle value.
-fn find_middle(values: &mut [f64]) -> f64 {
-    let middle = values.len() / 2;
-    let (_, value, _) = values.select_nth_unstable_by(middle, f64::total_cmp);
-    *value
+/// The weighted median, or the largest value if no value has weight.
+fn find_weighted_median(mut values: &mut [(f64, f64)]) -> f64 {
+    // Just over half, so that rounding cannot pick the lower of two middle values.
+    const HALF: f64 = 0.5 + 1e-9;
+
+    let total_weight: f64 = values.iter().map(|(_, weight)| weight).sum();
+    let mut remaining_weight = total_weight * HALF;
+
+    // Halve the range that holds the median, which is faster than sorting all the values.
+    while values.len() > 1 {
+        let middle = values.len() / 2;
+        values.select_nth_unstable_by(middle, |first, second| {
+            let (first_value, _) = first;
+            let (second_value, _) = second;
+            first_value.total_cmp(second_value)
+        });
+
+        let (value, weight) = values[middle];
+        let (lower, upper) = values.split_at_mut(middle);
+        let lower_weight: f64 = lower.iter().map(|(_, weight)| weight).sum();
+        if lower_weight > remaining_weight {
+            values = lower;
+        } else if lower_weight + weight > remaining_weight {
+            return value;
+        } else {
+            remaining_weight -= lower_weight;
+            values = upper;
+        }
+    }
+    let (median, _) = values[0];
+    median
 }
 
 #[cfg(test)]
@@ -233,13 +260,56 @@ mod tests {
         let actual = Estimation::default().estimate(&pixels).unwrap();
 
         // Assert
-        assert_approx_eq!(actual.to_oklab().l, 0.003_631);
+        assert_approx_eq!(actual.to_oklab().l, 0.003_526);
     }
 
     #[test]
     fn test_find_median_takes_upper_middle() {
         // Arrange
         let pixels = [0.3, 0.1].map(gray).map(AlphaColor::opaque);
+
+        // Act
+        let actual = find_median(&pixels).unwrap();
+
+        // Assert
+        assert_eq!(actual, gray(0.3));
+    }
+
+    #[test]
+    fn test_find_median_weights_by_opacity() {
+        // Arrange
+        let pixels = [
+            AlphaColor::new(gray(0.1), 0.25).unwrap(),
+            AlphaColor::new(gray(0.2), 0.25).unwrap(),
+            AlphaColor::opaque(gray(0.9)),
+        ];
+
+        // Act
+        let actual = find_median(&pixels).unwrap();
+
+        // Assert
+        assert_eq!(actual, gray(0.9));
+    }
+
+    #[test]
+    fn test_find_median_takes_upper_middle_of_equal_opacities() {
+        // Arrange
+        // Three times 0.8 rounds to just above half of six times 0.8.
+        let pixels = [0.1, 0.1, 0.1, 0.3, 0.3, 0.3]
+            .map(gray)
+            .map(|color| AlphaColor::new(color, 0.8).unwrap());
+
+        // Act
+        let actual = find_median(&pixels).unwrap();
+
+        // Assert
+        assert_eq!(actual, gray(0.3));
+    }
+
+    #[test]
+    fn test_find_median_of_transparent_pixels() {
+        // Arrange
+        let pixels = [0.1, 0.3, 0.2].map(gray).map(AlphaColor::transparent);
 
         // Act
         let actual = find_median(&pixels).unwrap();

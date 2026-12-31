@@ -238,6 +238,10 @@ impl SegmentPixels {
 
 /// Measures how far a pixel lies from the image center.
 ///
+/// Each axis is normalized on its own, as in the [code] of Cheng et al. for region contrast.
+///
+/// [code]: https://github.com/MingMingCheng/CmCode/blob/1b2a8f06637425d990c8dd93b17e7f91d5beb536/CmLib/Saliency/CmSaliencyRC.cpp#L445-L455
+///
 /// # Arguments
 /// * `position` - The pixel in the image.
 /// * `size` - The size of the image, with at least one pixel.
