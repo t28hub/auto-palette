@@ -85,8 +85,10 @@ impl<const N: usize> Node<N> {
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
+
     use super::*;
-    use crate::{assert_approx_eq, next::testing::extraction::point};
+    use crate::next::testing::extraction::point;
 
     #[test]
     fn test_add_point_adds_weight() {
@@ -99,7 +101,7 @@ mod tests {
 
         // Assert
         let [x] = node.mean().0;
-        assert_approx_eq!(x, 0.25);
+        assert_abs_diff_eq!(x, 0.25, epsilon = 1e-6);
     }
 
     #[test]
@@ -125,7 +127,7 @@ mod tests {
 
         // Assert
         let [x, y] = actual.0;
-        assert_approx_eq!(x, 0.5);
-        assert_approx_eq!(y, 0.3);
+        assert_abs_diff_eq!(x, 0.5, epsilon = 1e-6);
+        assert_abs_diff_eq!(y, 0.3, epsilon = 1e-6);
     }
 }

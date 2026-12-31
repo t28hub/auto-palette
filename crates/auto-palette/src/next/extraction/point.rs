@@ -192,13 +192,12 @@ impl Scale {
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
+
     use super::*;
-    use crate::{
-        assert_approx_eq,
-        next::testing::{
-            color::{BLACK, WHITE, color},
-            extraction::{image, point, point_from_color, weightless_point_from_color},
-        },
+    use crate::next::testing::{
+        color::{BLACK, WHITE, color},
+        extraction::{image, point, point_from_color, weightless_point_from_color},
     };
 
     /// The scale that keeps colors and positions as they are.
@@ -229,7 +228,7 @@ mod tests {
 
         // Assert: the white pixel.
         let [lightness, ..] = actual[1].vector().0;
-        assert_approx_eq!(lightness, 1.0);
+        assert_abs_diff_eq!(lightness, 1.0, epsilon = 1e-6);
         assert_eq!(
             actual[1].normalized_position(),
             NormalizedPosition::new(0.75, 0.25)
@@ -314,7 +313,7 @@ mod tests {
         let actual = point.distance(other, DistanceMetric::SquaredEuclidean);
 
         // Assert: 1.0 in color plus 0.25 in position.
-        assert_approx_eq!(actual, 1.25);
+        assert_abs_diff_eq!(actual, 1.25, epsilon = 1e-6);
     }
 
     #[test]

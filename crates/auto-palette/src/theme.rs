@@ -158,10 +158,11 @@ where
 mod tests {
     use std::str::FromStr;
 
+    use approx::assert_abs_diff_eq;
     use rstest::rstest;
 
     use super::*;
-    use crate::{assert_approx_eq, color::Color};
+    use crate::color::Color;
 
     #[test]
     #[expect(deprecated, reason = "the deprecated variant is still public")]
@@ -172,7 +173,7 @@ mod tests {
         let actual = Theme::Basic.score(&swatch);
 
         // Assert
-        assert_approx_eq!(actual, 0.25);
+        assert_abs_diff_eq!(actual, 0.25, epsilon = 1e-6);
     }
 
     #[rstest]
@@ -195,7 +196,7 @@ mod tests {
         let actual = Theme::Colorful.score(&swatch);
 
         // Assert
-        assert_approx_eq!(actual, expected);
+        assert_abs_diff_eq!(actual, expected, epsilon = 1e-6);
     }
 
     #[rstest]
@@ -218,7 +219,7 @@ mod tests {
         let actual = Theme::Vivid.score(&swatch);
 
         // Assert
-        assert_approx_eq!(actual, expected);
+        assert_abs_diff_eq!(actual, expected, epsilon = 1e-6);
     }
 
     #[rstest]
@@ -241,7 +242,7 @@ mod tests {
         let actual = Theme::Muted.score(&swatch);
 
         // Assert
-        assert_approx_eq!(actual, expected);
+        assert_abs_diff_eq!(actual, expected, epsilon = 1e-6);
     }
 
     #[rstest]
@@ -264,7 +265,7 @@ mod tests {
         let actual = Theme::Light.score(&swatch);
 
         // Assert
-        assert_approx_eq!(actual, expected);
+        assert_abs_diff_eq!(actual, expected, epsilon = 1e-6);
     }
 
     #[rstest]
@@ -287,7 +288,7 @@ mod tests {
         let actual = Theme::Dark.score(&swatch);
 
         // Assert
-        assert_approx_eq!(actual, expected);
+        assert_abs_diff_eq!(actual, expected, epsilon = 1e-6);
     }
 
     #[rstest]

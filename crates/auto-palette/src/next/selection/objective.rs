@@ -119,15 +119,14 @@ fn find_nearest_distance<'a>(distances: &[f64], picked: impl Iterator<Item = &'a
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
+
     use super::*;
-    use crate::{
-        assert_approx_eq,
-        next::{
-            swatch::ScoredSwatch,
-            testing::{
-                color::{BLACK, WHITE},
-                palette::{points_on_line, scored_swatch},
-            },
+    use crate::next::{
+        swatch::ScoredSwatch,
+        testing::{
+            color::{BLACK, WHITE},
+            palette::{points_on_line, scored_swatch},
         },
     };
 
@@ -141,7 +140,7 @@ mod tests {
         let actual = LinHanrahan::new(0.0).evaluate(&problem, &[0]);
 
         // Assert: a quarter of the importance is 1.0 away.
-        assert_approx_eq!(actual, 0.25);
+        assert_abs_diff_eq!(actual, 0.25, epsilon = 1e-6);
     }
 
     #[test]
@@ -154,7 +153,7 @@ mod tests {
         let actual = LinHanrahan::new(0.0).evaluate(&problem, &[0]);
 
         // Assert
-        assert_approx_eq!(actual, 0.5);
+        assert_abs_diff_eq!(actual, 0.5, epsilon = 1e-6);
     }
 
     #[test]
@@ -167,7 +166,7 @@ mod tests {
         let actual = LinHanrahan::new(0.5).evaluate(&problem, &[0, 1]);
 
         // Assert: no error, and each pick is 1.0 from the other.
-        assert_approx_eq!(actual, -0.5);
+        assert_abs_diff_eq!(actual, -0.5, epsilon = 1e-6);
     }
 
     #[test]
@@ -180,7 +179,7 @@ mod tests {
         let actual = LinHanrahan::new(0.5).evaluate(&problem, &[1, 2]);
 
         // Assert: no error, and each pick is 1.0 from the other.
-        assert_approx_eq!(actual, -1.0);
+        assert_abs_diff_eq!(actual, -1.0, epsilon = 1e-6);
     }
 
     #[test]
@@ -198,6 +197,6 @@ mod tests {
 
         // Assert
         // No error, and the picks 1.0 apart count fully and by half.
-        assert_approx_eq!(actual, -0.75);
+        assert_abs_diff_eq!(actual, -0.75, epsilon = 1e-6);
     }
 }

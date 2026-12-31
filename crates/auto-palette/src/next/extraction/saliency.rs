@@ -136,13 +136,12 @@ fn scale_to_max(scores: Vec<f64>) -> Vec<f64> {
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
+
     use super::*;
-    use crate::{
-        assert_approx_eq,
-        next::{
-            image::NormalizedPosition,
-            testing::{color::gray, extraction::segment},
-        },
+    use crate::next::{
+        image::NormalizedPosition,
+        testing::{color::gray, extraction::segment},
     };
 
     #[test]
@@ -158,9 +157,9 @@ mod tests {
         let actual = Saliency::default().score(&segments);
 
         // Assert: each gray differs from one segment, the white from two.
-        assert_approx_eq!(actual[0], 0.5);
-        assert_approx_eq!(actual[1], 0.5);
-        assert_approx_eq!(actual[2], 1.0);
+        assert_abs_diff_eq!(actual[0], 0.5, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual[1], 0.5, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual[2], 1.0, epsilon = 1e-6);
     }
 
     #[test]
@@ -193,8 +192,8 @@ mod tests {
         let actual = Saliency::default().score(&segments);
 
         // Assert: the gray sees a segment three times as large as the white does.
-        assert_approx_eq!(actual[0], 1.0);
-        assert_approx_eq!(actual[1], 1.0 / 3.0);
+        assert_abs_diff_eq!(actual[0], 1.0, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual[1], 1.0 / 3.0, epsilon = 1e-6);
     }
 
     #[test]
@@ -208,7 +207,7 @@ mod tests {
 
         // Assert: the centroids are 0.2 apart, so the spatial weight is exp(-0.2² / 0.4).
         let difference = DeltaE::Okr2.difference(segment.color(), other.color());
-        assert_approx_eq!(actual, (-0.04_f64 / 0.4).exp() * difference);
+        assert_abs_diff_eq!(actual, (-0.04_f64 / 0.4).exp() * difference, epsilon = 1e-6);
     }
 
     #[test]
@@ -221,7 +220,7 @@ mod tests {
         let actual = Saliency::default().score(&[central, off_center]);
 
         // Assert: the same contrast, lowered by exp(-3 * 0.5²) for the off-center segment.
-        assert_approx_eq!(actual[0], 1.0);
-        assert_approx_eq!(actual[1], (-3.0_f64 * 0.25).exp());
+        assert_abs_diff_eq!(actual[0], 1.0, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual[1], (-3.0_f64 * 0.25).exp(), epsilon = 1e-6);
     }
 }

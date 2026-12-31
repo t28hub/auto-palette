@@ -42,13 +42,12 @@ pub(super) fn find_nearest<const N: usize>(point: Point<N>, centers: &[Point<N>]
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
+
     use super::*;
-    use crate::{
-        assert_approx_eq,
-        next::testing::{
-            color::{BLACK, WHITE, gray},
-            extraction::point_from_color,
-        },
+    use crate::next::testing::{
+        color::{BLACK, WHITE, gray},
+        extraction::point_from_color,
     };
 
     #[test]
@@ -61,8 +60,8 @@ mod tests {
 
         // Assert: 0.4 to white and 0.6 to black.
         assert_eq!(actual.center, 1);
-        assert_approx_eq!(actual.distance, 0.4);
-        assert_approx_eq!(actual.runner_up, 0.6);
+        assert_abs_diff_eq!(actual.distance, 0.4, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.runner_up, 0.6, epsilon = 1e-6);
     }
 
     #[test]

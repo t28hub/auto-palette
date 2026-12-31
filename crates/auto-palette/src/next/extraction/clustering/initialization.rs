@@ -199,16 +199,15 @@ fn draw(totals: &[f64], random: &mut SplitMix64) -> usize {
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
+
     use super::*;
-    use crate::{
-        assert_approx_eq,
-        next::{
-            color::Color,
-            extraction::point::Scale,
-            testing::{
-                color::{BLACK, WHITE, gradient, gray},
-                extraction::image,
-            },
+    use crate::next::{
+        color::Color,
+        extraction::point::Scale,
+        testing::{
+            color::{BLACK, WHITE, gradient, gray},
+            extraction::image,
         },
     };
 
@@ -251,7 +250,7 @@ mod tests {
 
         // Assert: (0.0 + 0.4 + 1.0) / 3
         let [lightness, ..] = actual[0].vector().0;
-        assert_approx_eq!(lightness, 1.4 / 3.0);
+        assert_abs_diff_eq!(lightness, 1.4 / 3.0, epsilon = 1e-6);
     }
 
     #[test]
@@ -264,7 +263,7 @@ mod tests {
 
         // Assert
         let [lightness, ..] = actual[1].vector().0;
-        assert_approx_eq!(lightness, 1.0);
+        assert_abs_diff_eq!(lightness, 1.0, epsilon = 1e-6);
     }
 
     #[test]
@@ -276,7 +275,11 @@ mod tests {
         let actual = farthest_first(&points, 2);
 
         // Assert: the mean, then an end of the row.
-        assert_approx_eq!((actual[1].normalized_position().x() - 0.5).abs(), 0.375);
+        assert_abs_diff_eq!(
+            (actual[1].normalized_position().x() - 0.5).abs(),
+            0.375,
+            epsilon = 1e-6
+        );
     }
 
     #[test]

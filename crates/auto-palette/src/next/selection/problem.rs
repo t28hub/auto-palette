@@ -258,15 +258,14 @@ impl SelectionProblem {
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
+
     use super::*;
-    use crate::{
-        assert_approx_eq,
-        next::{
-            image::Position,
-            testing::{
-                color::{BLACK, color, gray},
-                palette::{points_on_line, scored_swatch},
-            },
+    use crate::next::{
+        image::Position,
+        testing::{
+            color::{BLACK, color, gray},
+            palette::{points_on_line, scored_swatch},
         },
     };
 
@@ -319,8 +318,8 @@ mod tests {
 
         // Assert
         // The importances are 0.25 and 1.25 times the ratio.
-        assert_approx_eq!(actual.weights()[0], 0.25 / 1.5);
-        assert_approx_eq!(actual.weights()[1], 1.25 / 1.5);
+        assert_abs_diff_eq!(actual.weights()[0], 0.25 / 1.5, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.weights()[1], 1.25 / 1.5, epsilon = 1e-6);
     }
 
     #[test]
@@ -421,8 +420,8 @@ mod tests {
         let actual = problem.assign(&[0, 2]);
 
         // Assert
-        assert_approx_eq!(actual[0].ratio(), 0.8);
-        assert_approx_eq!(actual[1].ratio(), 0.2);
+        assert_abs_diff_eq!(actual[0].ratio(), 0.8, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual[1].ratio(), 0.2, epsilon = 1e-6);
     }
 
     #[test]
@@ -435,7 +434,7 @@ mod tests {
         let actual = problem.assign(&[0]);
 
         // Assert
-        assert_approx_eq!(actual[0].ratio(), 1.0);
+        assert_abs_diff_eq!(actual[0].ratio(), 1.0, epsilon = 1e-6);
     }
 
     #[test]
@@ -449,8 +448,8 @@ mod tests {
         let actual = problem.assign(&[0, 1]);
 
         // Assert
-        assert_approx_eq!(actual[0].ratio(), 0.3);
-        assert_approx_eq!(actual[1].ratio(), 0.1);
+        assert_abs_diff_eq!(actual[0].ratio(), 0.3, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual[1].ratio(), 0.1, epsilon = 1e-6);
     }
 
     #[test]

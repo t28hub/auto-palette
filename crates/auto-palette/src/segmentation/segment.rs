@@ -151,8 +151,9 @@ where
 mod tests {
     use std::collections::HashSet;
 
+    use approx::assert_abs_diff_eq;
+
     use super::*;
-    use crate::assert_approx_eq;
 
     #[test]
     fn test_new() {
@@ -245,11 +246,11 @@ mod tests {
         assert_eq!(segment1.len(), 4);
 
         let center = segment1.center();
-        assert_approx_eq!(center[0], 0.35);
-        assert_approx_eq!(center[1], 0.45);
-        assert_approx_eq!(center[2], 0.55);
-        assert_approx_eq!(center[3], 0.65);
-        assert_approx_eq!(center[4], 0.75);
+        assert_abs_diff_eq!(center[0], 0.35, epsilon = 1e-6);
+        assert_abs_diff_eq!(center[1], 0.45, epsilon = 1e-6);
+        assert_abs_diff_eq!(center[2], 0.55, epsilon = 1e-6);
+        assert_abs_diff_eq!(center[3], 0.65, epsilon = 1e-6);
+        assert_abs_diff_eq!(center[4], 0.75, epsilon = 1e-6);
     }
 
     #[test]

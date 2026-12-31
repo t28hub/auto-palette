@@ -110,12 +110,12 @@ where
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
     use rstest::rstest;
     #[cfg(feature = "wasm")]
     use serde_test::{Token, assert_de_tokens, assert_ser_tokens};
 
     use super::*;
-    use crate::assert_approx_eq;
 
     #[test]
     fn test_new() {
@@ -224,8 +224,8 @@ mod tests {
         let actual = HSL::<f32>::from(&rgb);
 
         // Assert
-        assert_approx_eq!(actual.h.to_degrees(), expected.0, 1e-3);
-        assert_approx_eq!(actual.s, expected.1, 1e-3);
-        assert_approx_eq!(actual.l, expected.2, 1e-3);
+        assert_abs_diff_eq!(actual.h.to_degrees(), expected.0, epsilon = 1e-3);
+        assert_abs_diff_eq!(actual.s, expected.1, epsilon = 1e-3);
+        assert_abs_diff_eq!(actual.l, expected.2, epsilon = 1e-3);
     }
 }

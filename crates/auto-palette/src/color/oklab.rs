@@ -118,12 +118,12 @@ where
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
     use rstest::rstest;
     #[cfg(feature = "wasm")]
     use serde_test::{Token, assert_de_tokens, assert_tokens};
 
     use super::*;
-    use crate::assert_approx_eq;
 
     #[test]
     fn test_new() {
@@ -213,9 +213,9 @@ mod tests {
         let actual = Oklab::from(&xyz);
 
         // Assert
-        assert_approx_eq!(actual.l, expected.0, 1e-3);
-        assert_approx_eq!(actual.a, expected.1, 1e-3);
-        assert_approx_eq!(actual.b, expected.2, 1e-3);
+        assert_abs_diff_eq!(actual.l, expected.0, epsilon = 1e-3);
+        assert_abs_diff_eq!(actual.a, expected.1, epsilon = 1e-3);
+        assert_abs_diff_eq!(actual.b, expected.2, epsilon = 1e-3);
     }
 
     #[test]
@@ -225,8 +225,8 @@ mod tests {
         let actual = Oklab::from(&oklch);
 
         // Assert
-        assert_approx_eq!(actual.l, 0.607);
-        assert_approx_eq!(actual.a, -0.117730);
-        assert_approx_eq!(actual.b, 0.0279367);
+        assert_abs_diff_eq!(actual.l, 0.607, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.a, -0.117730, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.b, 0.0279367, epsilon = 1e-6);
     }
 }

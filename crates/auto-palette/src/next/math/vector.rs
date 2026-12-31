@@ -57,8 +57,9 @@ impl<const N: usize> Div<f64> for Vector<N> {
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
+
     use super::*;
-    use crate::assert_approx_eq;
 
     #[test]
     fn test_distance() {
@@ -66,7 +67,7 @@ mod tests {
         let actual = Vector([0.0, 0.0]).distance(Vector([0.3, 0.4]), DistanceMetric::Euclidean);
 
         // Assert
-        assert_approx_eq!(actual, 0.5);
+        assert_abs_diff_eq!(actual, 0.5, epsilon = 1e-6);
     }
 
     #[test]

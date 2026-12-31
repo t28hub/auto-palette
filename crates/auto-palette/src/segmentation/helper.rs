@@ -75,13 +75,11 @@ where
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
     use rstest::rstest;
 
     use super::*;
-    use crate::{
-        assert_approx_eq,
-        math::{Point, matrix::MatrixView},
-    };
+    use crate::math::{Point, matrix::MatrixView};
 
     #[must_use]
     fn sample_points<T>(cols: usize, rows: usize) -> Vec<Point<T, 5>>
@@ -131,7 +129,7 @@ mod tests {
         let actual = gradient(&matrix, col, row, DistanceMetric::SquaredEuclidean);
 
         // Assert
-        assert_approx_eq!(actual, expected);
+        assert_abs_diff_eq!(actual, expected, epsilon = 1e-6);
     }
 
     #[rstest]
@@ -161,6 +159,6 @@ mod tests {
         );
 
         // Assert
-        assert_approx_eq!(actual, expected);
+        assert_abs_diff_eq!(actual, expected, epsilon = 1e-6);
     }
 }

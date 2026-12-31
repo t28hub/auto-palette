@@ -221,16 +221,14 @@ impl serde::Serialize for Color {
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
     use proptest::prelude::*;
     use rstest::rstest;
     #[cfg(feature = "serde")]
     use serde_test::{Token, assert_ser_tokens};
 
     use super::*;
-    use crate::{
-        assert_approx_eq,
-        next::testing::color::{color, gray},
-    };
+    use crate::next::testing::color::{color, gray};
 
     #[test]
     fn test_eq_matches_colors_with_same_values() {
@@ -367,7 +365,7 @@ mod tests {
 
         // Assert
         assert_eq!(actual.s, 0.0);
-        assert_approx_eq!(actual.v, 0.421_140_562_6, 1e-9);
+        assert_abs_diff_eq!(actual.v, 0.421_140_562_6, epsilon = 1e-9);
     }
 
     #[test]

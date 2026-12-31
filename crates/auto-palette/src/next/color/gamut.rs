@@ -116,10 +116,11 @@ fn difference_between(clipped: Srgb, unclipped: Oklab) -> f64 {
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
     use rstest::rstest;
 
     use super::*;
-    use crate::{assert_approx_eq, next::color::Color};
+    use crate::next::color::Color;
 
     /// A green far outside the sRGB gamut.
     const FAR_OUTSIDE: Oklch = Oklch::new(0.7, 0.4, 150.0);
@@ -142,9 +143,9 @@ mod tests {
         let actual = GamutMapping::Css.map(origin);
 
         // Assert
-        assert_approx_eq!(actual.r, 0.2, 1e-6);
-        assert_approx_eq!(actual.g, 0.4, 1e-6);
-        assert_approx_eq!(actual.b, 0.6, 1e-6);
+        assert_abs_diff_eq!(actual.r, 0.2, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.g, 0.4, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.b, 0.6, epsilon = 1e-6);
     }
 
     #[test]
@@ -207,7 +208,7 @@ mod tests {
         let chroma = to_oklch(actual).c;
         let mapped = Color::from_linear_rgb(LinearRgb::from(actual));
         let expected = Color::from_oklab(Oklab::from(Oklch::new(origin.l, chroma, origin.h)));
-        assert_approx_eq!(DeltaE::Ok.difference(mapped, expected), 0.0, 0.02);
+        assert_abs_diff_eq!(DeltaE::Ok.difference(mapped, expected), 0.0, epsilon = 0.02);
     }
 
     #[test]
@@ -216,6 +217,6 @@ mod tests {
         let actual = GamutMapping::Css.map(FAR_OUTSIDE);
 
         // Assert
-        assert_approx_eq!(to_oklch(actual).c, 0.210_391);
+        assert_abs_diff_eq!(to_oklch(actual).c, 0.210_391, epsilon = 1e-6);
     }
 }

@@ -289,13 +289,11 @@ fn gaussian(center: f64, width: f64, x: f64) -> f64 {
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
     use rstest::rstest;
 
     use super::*;
-    use crate::{
-        assert_approx_eq,
-        next::testing::color::{BLACK, WHITE},
-    };
+    use crate::next::testing::color::{BLACK, WHITE};
 
     /// Creates a color in Okhsv from its saturation and value, with a hue of 0.0.
     fn okhsv(s: f64, v: f64) -> Okhsv {
@@ -361,7 +359,7 @@ mod tests {
         let actual = Mood::PASTEL.0.score(okhsv);
 
         // Assert
-        assert_approx_eq!(actual, expected, 1e-9);
+        assert_abs_diff_eq!(actual, expected, epsilon = 1e-9);
     }
 
     #[rstest]
@@ -484,6 +482,6 @@ mod tests {
         let actual = gaussian(0.5, 0.25, x);
 
         // Assert
-        assert_approx_eq!(actual, expected, 1e-9);
+        assert_abs_diff_eq!(actual, expected, epsilon = 1e-9);
     }
 }

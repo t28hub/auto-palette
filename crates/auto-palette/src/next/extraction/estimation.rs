@@ -197,13 +197,11 @@ fn find_weighted_median(mut values: &mut [(f64, f64)]) -> f64 {
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
     use rstest::rstest;
 
     use super::*;
-    use crate::{
-        assert_approx_eq,
-        next::testing::color::{color, gray},
-    };
+    use crate::next::testing::color::{color, gray};
 
     #[test]
     fn test_new_accepts_scale() {
@@ -260,7 +258,7 @@ mod tests {
         let actual = Estimation::default().estimate(&pixels).unwrap();
 
         // Assert
-        assert_approx_eq!(actual.to_oklab().l, 0.003_526);
+        assert_abs_diff_eq!(actual.to_oklab().l, 0.003_526, epsilon = 1e-6);
     }
 
     #[test]
@@ -343,7 +341,7 @@ mod tests {
         let actual = Biweight::default().reweight(&pixels, gray(0.03));
 
         // Assert
-        assert_approx_eq!(actual.to_oklab().l, 0.025_077);
+        assert_abs_diff_eq!(actual.to_oklab().l, 0.025_077, epsilon = 1e-6);
     }
 
     #[test]

@@ -92,12 +92,13 @@ impl From<Color> for Oklab {
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
     use rstest::rstest;
     #[cfg(feature = "serde")]
     use serde_test::{Token, assert_ser_tokens};
 
     use super::*;
-    use crate::{assert_approx_eq, next::testing::color::color};
+    use crate::next::testing::color::color;
 
     #[rstest]
     #[case::without_trailing_zeros(Oklab::new(0.54, -0.1, -0.02), "oklab(0.54 -0.1 -0.02)")]
@@ -128,9 +129,9 @@ mod tests {
         let actual = Oklab::from(rgb);
 
         // Assert
-        assert_approx_eq!(actual.l, expected.l, 1e-5);
-        assert_approx_eq!(actual.a, expected.a, 1e-5);
-        assert_approx_eq!(actual.b, expected.b, 1e-5);
+        assert_abs_diff_eq!(actual.l, expected.l, epsilon = 1e-5);
+        assert_abs_diff_eq!(actual.a, expected.a, epsilon = 1e-5);
+        assert_abs_diff_eq!(actual.b, expected.b, epsilon = 1e-5);
     }
 
     #[rstest]
@@ -166,9 +167,9 @@ mod tests {
         let actual = Oklab::from(oklch);
 
         // Assert
-        assert_approx_eq!(actual.l, 0.627_955, 1e-6);
-        assert_approx_eq!(actual.a, 0.224_863, 1e-6);
-        assert_approx_eq!(actual.b, 0.125_846, 1e-6);
+        assert_abs_diff_eq!(actual.l, 0.627_955, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.a, 0.224_863, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.b, 0.125_846, epsilon = 1e-6);
     }
 
     #[test]

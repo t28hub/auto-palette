@@ -14,7 +14,7 @@ mod theme;
 
 pub use algorithm::Algorithm;
 #[cfg(test)]
-pub(crate) use assert::{assert_approx_eq, assert_color_eq};
+pub(crate) use assert::assert_color_eq;
 pub use error::{
     Error,
     ExtractionError,

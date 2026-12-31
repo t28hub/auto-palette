@@ -105,11 +105,11 @@ where
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
     #[cfg(feature = "wasm")]
     use serde_test::{Token, assert_de_tokens, assert_ser_tokens};
 
     use super::*;
-    use crate::assert_approx_eq;
 
     #[test]
     fn test_new() {
@@ -195,8 +195,8 @@ mod tests {
         let actual = LCHab::from(&lab);
 
         // Assert
-        assert_approx_eq!(actual.l, 54.617);
-        assert_approx_eq!(actual.c, 92.151710);
-        assert_approx_eq!(actual.h.to_degrees(), 27.755500);
+        assert_abs_diff_eq!(actual.l, 54.617, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.c, 92.15171, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.h.to_degrees(), 27.7555, epsilon = 1e-6);
     }
 }

@@ -71,13 +71,11 @@ impl DeltaE {
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
     use rstest::rstest;
 
     use super::*;
-    use crate::{
-        assert_approx_eq,
-        next::{math::DistanceMetric, testing::color::color},
-    };
+    use crate::next::{math::DistanceMetric, testing::color::color};
 
     #[test]
     fn test_difference_ok() {
@@ -89,7 +87,7 @@ mod tests {
         let actual = DeltaE::Ok.difference(reference, sample);
 
         // Assert
-        assert_approx_eq!(actual, 0.05);
+        assert_abs_diff_eq!(actual, 0.05, epsilon = 1e-6);
     }
 
     #[test]
@@ -102,7 +100,7 @@ mod tests {
         let actual = DeltaE::Okr2.difference(reference, sample);
 
         // Assert
-        assert_approx_eq!(actual, 0.1);
+        assert_abs_diff_eq!(actual, 0.1, epsilon = 1e-6);
     }
 
     #[test]
@@ -115,7 +113,7 @@ mod tests {
         let actual = DeltaE::Okr2.difference(reference, sample);
 
         // Assert
-        assert_approx_eq!(actual, 0.018_553);
+        assert_abs_diff_eq!(actual, 0.018_553, epsilon = 1e-6);
     }
 
     #[rstest]
@@ -130,9 +128,9 @@ mod tests {
 
         // Assert
         let [actual_l, actual_a, actual_b] = actual.0;
-        assert_approx_eq!(actual_l, l);
-        assert_approx_eq!(actual_a, a);
-        assert_approx_eq!(actual_b, b);
+        assert_abs_diff_eq!(actual_l, l, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual_a, a, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual_b, b, epsilon = 1e-6);
     }
 
     #[rstest]

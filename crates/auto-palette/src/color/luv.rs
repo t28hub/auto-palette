@@ -148,12 +148,13 @@ where
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
     use rstest::rstest;
     #[cfg(feature = "wasm")]
     use serde_test::{Token, assert_de_tokens, assert_ser_tokens};
 
     use super::*;
-    use crate::{assert_approx_eq, color::RGB};
+    use crate::color::RGB;
 
     #[test]
     fn test_new() {
@@ -264,9 +265,9 @@ mod tests {
         let actual = Luv::<_, D65>::from(&xyz);
 
         // Assert
-        assert_approx_eq!(actual.l, expected.0, 1e-3);
-        assert_approx_eq!(actual.u, expected.1, 1e-3);
-        assert_approx_eq!(actual.v, expected.2, 1e-3);
+        assert_abs_diff_eq!(actual.l, expected.0, epsilon = 1e-3);
+        assert_abs_diff_eq!(actual.u, expected.1, epsilon = 1e-3);
+        assert_abs_diff_eq!(actual.v, expected.2, epsilon = 1e-3);
     }
 
     #[test]
@@ -276,8 +277,8 @@ mod tests {
         let actual = Luv::from(&lchuv);
 
         // Assert
-        assert_approx_eq!(actual.l, 53.640);
-        assert_approx_eq!(actual.u, 165.870086);
-        assert_approx_eq!(actual.v, 24.171220);
+        assert_abs_diff_eq!(actual.l, 53.640, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.u, 165.87009, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.v, 24.17122, epsilon = 1e-6);
     }
 }

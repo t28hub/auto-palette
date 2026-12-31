@@ -78,10 +78,10 @@ fn encode(value: f64) -> f64 {
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
     use rstest::rstest;
 
     use super::*;
-    use crate::assert_approx_eq;
 
     #[rstest]
     #[case::black(0.0, 0.0)]
@@ -97,9 +97,9 @@ mod tests {
         let actual = Srgb::from(linear);
 
         // Assert
-        assert_approx_eq!(actual.r, expected, 1e-9);
-        assert_approx_eq!(actual.g, expected, 1e-9);
-        assert_approx_eq!(actual.b, expected, 1e-9);
+        assert_abs_diff_eq!(actual.r, expected, epsilon = 1e-9);
+        assert_abs_diff_eq!(actual.g, expected, epsilon = 1e-9);
+        assert_abs_diff_eq!(actual.b, expected, epsilon = 1e-9);
     }
 
     #[rstest]

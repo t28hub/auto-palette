@@ -46,13 +46,12 @@ impl<const N: usize> Centroid<N> {
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
+
     use super::*;
-    use crate::{
-        assert_approx_eq,
-        next::{
-            image::NormalizedPosition,
-            testing::{color::gray, extraction::weightless_point_from_color},
-        },
+    use crate::next::{
+        image::NormalizedPosition,
+        testing::{color::gray, extraction::weightless_point_from_color},
     };
 
     #[test]
@@ -75,9 +74,9 @@ mod tests {
 
         // Assert
         let [lightness, ..] = actual.vector().0;
-        assert_approx_eq!(lightness, 0.5);
-        assert_approx_eq!(actual.normalized_position().x(), 0.3);
-        assert_approx_eq!(actual.normalized_position().y(), 0.6);
+        assert_abs_diff_eq!(lightness, 0.5, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.normalized_position().x(), 0.3, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.normalized_position().y(), 0.6, epsilon = 1e-6);
         assert_eq!(actual.weight(), 1.0);
     }
 
