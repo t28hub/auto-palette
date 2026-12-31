@@ -13,6 +13,10 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  # Keep in sync with JUST_VERSION in ci.yml
+  JUST_VERSION: 1.59.0
+
 jobs:
   semver:
     runs-on: ubuntu-latest
@@ -29,13 +33,13 @@ jobs:
         with:
           toolchain: stable
 
-      - name: Install cargo-semver-checks
+      - name: Install just and cargo-semver-checks
         uses: taiki-e/install-action@v2.91.7
         with:
-          tool: cargo-semver-checks
+          tool: just@${{ env.JUST_VERSION }}, cargo-semver-checks
 
       - name: Check the version against the API changes
-        run: cargo semver-checks --package auto-palette
+        run: just semver
 
   publish:
     needs: semver
