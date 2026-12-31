@@ -33,7 +33,7 @@ Run commands from the root. Run `just` to list recipes, see [CONTRIBUTING.md](CO
 | Format, then lint | `just format`, then `just lint` |
 | Default Rust tests | `cargo nextest run --tests --all-features --workspace --exclude auto-palette-wasm` |
 | Focused Rust tests | `just test-lib [filter]` or `just test-cli` |
-| Check features and MSRV | `cargo check -p auto-palette --no-default-features` and `just msrv` |
+| Check features and MSRV | `just features` and `just msrv` |
 | Library docs and [examples](crates/auto-palette/examples/README.md) | `just test-doc` and `just examples` |
 | Markdown lint | `./node_modules/.bin/markdownlint-cli2 <file>` |
 | Rust benchmarks | `just bench` |

@@ -142,6 +142,29 @@ jobs:
       - name: Check for security advisories
         run: just advisories
 
+  features:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: stable
+          components: clippy
+
+      - name: Install just and cargo-hack
+        uses: taiki-e/install-action@v2.91.7
+        with:
+          tool: just@${{ env.JUST_VERSION }}, cargo-hack
+
+      - name: Lint with every combination of features
+        run: just features
+
   msrv:
     runs-on: ubuntu-latest
     timeout-minutes: 10
