@@ -154,6 +154,7 @@ fn middle(cell: Range<u32>) -> u32 {
 
 #[cfg(test)]
 mod tests {
+    use proptest::prelude::*;
     use rstest::rstest;
 
     use super::*;
@@ -213,6 +214,49 @@ mod tests {
 
         // Assert
         assert_eq!(actual, 0..3);
+    }
+
+    proptest! {
+        #[test]
+        fn test_fit_keeps_scaled_size_in_limits(
+            width in 1..=1024u32,
+            height in 1..=1024u32,
+            max_pixels in 1..=1024u32,
+        ) {
+            // Arrange
+            let original = Size::new(width, height);
+            let max_pixels = NonZeroU32::new(max_pixels).unwrap();
+
+            // Act
+            let actual = Scaling::fit(original, max_pixels);
+
+            // Assert
+            let scaled = actual.scaled_size();
+            prop_assert!((1..=width).contains(&scaled.width));
+            prop_assert!((1..=height).contains(&scaled.height));
+            prop_assert!(scaled.pixel_count() <= max_pixels.get() as usize);
+        }
+
+        #[test]
+        fn test_fit_covers_every_original_pixel_once(
+            width in 1..=1024u32,
+            height in 1..=1024u32,
+            max_pixels in 1..=1024u32,
+        ) {
+            // Arrange
+            let original = Size::new(width, height);
+            let max_pixels = NonZeroU32::new(max_pixels).unwrap();
+
+            // Act
+            let actual = Scaling::fit(original, max_pixels);
+
+            // Assert
+            let scaled = actual.scaled_size();
+            let columns: Vec<u32> = (0..scaled.width).flat_map(|x| actual.columns_of(x)).collect();
+            let rows: Vec<u32> = (0..scaled.height).flat_map(|y| actual.rows_of(y)).collect();
+            prop_assert_eq!(columns, (0..width).collect::<Vec<u32>>());
+            prop_assert_eq!(rows, (0..height).collect::<Vec<u32>>());
+        }
     }
 
     #[rstest]

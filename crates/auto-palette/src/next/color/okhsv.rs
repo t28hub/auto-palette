@@ -227,6 +227,7 @@ fn find_gamut_scale(oklab: Oklab) -> f64 {
 
 #[cfg(test)]
 mod tests {
+    use proptest::prelude::*;
     use rstest::rstest;
     #[cfg(feature = "serde")]
     use serde_test::{Token, assert_ser_tokens};
@@ -350,6 +351,30 @@ mod tests {
         // Assert
         assert_approx_eq!(actual.s, s, 1e-9);
         assert_approx_eq!(actual.v, v, 1e-9);
+    }
+
+    /// Generates colors, both of 8-bit sRGB and in or around its gamut.
+    fn any_color() -> impl Strategy<Value = Color> {
+        let srgb = any::<[u8; 3]>()
+            .prop_map(|[r, g, b]| Color::from_linear_rgb(LinearRgb::from(Rgb::new(r, g, b))));
+        let oklab = (0.0..=1.0, -0.4..=0.4, -0.4..=0.4).prop_map(|(l, a, b)| color(l, a, b));
+        prop_oneof![srgb, oklab]
+    }
+
+    proptest! {
+        #[test]
+        fn test_from_oklch_keeps_components_in_range(color in any_color()) {
+            // Arrange
+            let oklch = color.to_oklch();
+
+            // Act
+            let actual = Okhsv::from(oklch);
+
+            // Assert
+            prop_assert!((0.0..360.0).contains(&actual.h), "h: {}", actual.h);
+            prop_assert!((0.0..=1.0).contains(&actual.s), "s: {}", actual.s);
+            prop_assert!((0.0..=1.0).contains(&actual.v), "v: {}", actual.v);
+        }
     }
 
     #[test]

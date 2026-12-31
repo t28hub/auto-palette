@@ -1,6 +1,7 @@
 use super::Size;
 
 /// An image that owns its pixels, which are colors.
+#[derive(Debug)]
 pub(crate) struct ImageBuf<P> {
     /// The size of the image.
     size: Size,

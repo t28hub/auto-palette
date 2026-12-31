@@ -200,8 +200,11 @@ jobs:
     name: "test auto-palette crate on ${{ matrix.os }}"
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
+    # The weekly run tries new inputs in property tests, so a retry could hide a failure.
     env:
-      NEXTEST_RETRIES: 2
+      NEXTEST_RETRIES: ${{ github.event_name == 'schedule' && '0' || '2' }}
+      PROPTEST_CASES: ${{ github.event_name == 'schedule' && '10000' || '256' }}
+      PROPTEST_RNG_SEED: ${{ github.event_name == 'schedule' && github.run_id || '0' }}
     strategy:
       matrix:
         os: [ ubuntu-latest, macos-latest, windows-latest ]
