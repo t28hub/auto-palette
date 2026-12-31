@@ -15,6 +15,7 @@ on:
       - 'crates/auto-palette/Cargo.toml'
       - 'crates/auto-palette/benches/**'
       - 'crates/auto-palette/src/**'
+      - '!crates/auto-palette/benches/next.rs'
       - '!crates/auto-palette/src/next/**'
       - 'gfx/**'
   workflow_dispatch:

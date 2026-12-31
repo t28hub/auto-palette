@@ -1,3 +1,4 @@
+use super::nearest::Nearest;
 use crate::next::{
     color::DeltaE,
     math::{DistanceMetric, Vector},
@@ -5,6 +6,9 @@ use crate::next::{
 };
 
 /// The swatches to pick among and how many to pick.
+///
+/// Turns the swatches into weights and distances, so that picking works on indices alone, and the
+/// picks back into swatches.
 #[derive(Debug)]
 pub(crate) struct SelectionProblem {
     /// The swatches to pick among.
@@ -170,17 +174,8 @@ impl SelectionProblem {
     pub(super) fn assign(&self, picked: &[usize]) -> Vec<Swatch> {
         let mut ratios = vec![0.0; picked.len()];
         for (swatch, distances) in self.swatches.iter().zip(self.distances()) {
-            // A tie goes to the earlier pick.
-            let mut nearest = 0;
-            let mut smallest = f64::INFINITY;
-            for (slot, &candidate) in picked.iter().enumerate() {
-                let distance = distances[candidate];
-                if distance < smallest {
-                    smallest = distance;
-                    nearest = slot;
-                }
-            }
-            ratios[nearest] += swatch.ratio();
+            let nearest = Nearest::find(picked.iter().map(|&pick| distances[pick]));
+            ratios[nearest.slot] += swatch.ratio();
         }
 
         let mut assigned: Vec<Swatch> = picked
@@ -224,8 +219,8 @@ impl SelectionProblem {
     #[inline]
     pub(super) fn distances_from(&self, candidate: usize) -> &[f64] {
         let index = self.candidates[candidate];
-        let size = self.candidates.len();
-        &self.distances[index * size..][..size]
+        let candidate_count = self.candidates.len();
+        &self.distances[index * candidate_count..][..candidate_count]
     }
 
     /// Returns the indices of the swatches that can be picked.

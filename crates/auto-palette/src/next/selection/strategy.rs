@@ -48,6 +48,8 @@ impl Strategy {
 pub(crate) struct HillClimbing {
     /// The cost to lower.
     objective: Objective,
+    /// The largest number of swaps.
+    max_swaps: usize,
 }
 
 impl Default for HillClimbing {
@@ -60,6 +62,9 @@ impl HillClimbing {
     /// The smallest drop in cost that a swap must make, so that hill climbing stops.
     const IMPROVEMENT: f64 = 1e-12;
 
+    /// The largest number of swaps, far above the 20 or so that images needed.
+    const DEFAULT_MAX_SWAPS: usize = 100;
+
     /// Creates the strategy that lowers a cost.
     ///
     /// # Arguments
@@ -67,8 +72,11 @@ impl HillClimbing {
     ///
     /// # Returns
     /// The strategy with the given cost.
-    pub(super) const fn new(objective: Objective) -> Self {
-        Self { objective }
+    const fn new(objective: Objective) -> Self {
+        Self {
+            objective,
+            max_swaps: Self::DEFAULT_MAX_SWAPS,
+        }
     }
 
     /// Finds picks with a low cost, starting from greedy picks.
@@ -94,31 +102,20 @@ impl HillClimbing {
         let count = problem.count();
         let mut picked = Vec::with_capacity(count);
         for _ in 0..count {
-            // A tie keeps the first candidate.
-            let mut best = 0;
-            let mut lowest = f64::INFINITY;
-            for candidate in 0..problem.candidates().len() {
-                if picked.contains(&candidate) {
-                    continue;
-                }
-                picked.push(candidate);
-                let cost = self.objective.evaluate(problem, &picked);
-                picked.pop();
-                if cost < lowest {
-                    lowest = cost;
-                    best = candidate;
-                }
-            }
-            picked.push(best);
+            let costs = self.objective.evaluate_additions(problem, &picked);
+            let (_, candidate) =
+                find_lowest(&costs, problem.candidates().len(), &picked, f64::INFINITY)
+                    .expect("a candidate is left to pick");
+            picked.push(candidate);
         }
         picked
     }
 
-    /// Swaps one pick for another candidate while a swap lowers the cost.
+    /// Swaps one pick for another candidate while a swap lowers the cost, up to `max_swaps` times.
     ///
     /// # Arguments
     /// * `problem` - The swatches to pick among.
-    /// * `picked` - The picked candidates, as indices into the candidates.
+    /// * `picked` - The picked candidates, as indices into the candidates, at least one.
     ///
     /// # Returns
     /// The picked candidates after the last swap that lowered the cost.
@@ -127,8 +124,11 @@ impl HillClimbing {
         problem: &SelectionProblem,
         mut picked: Vec<usize>,
     ) -> Vec<usize> {
-        while let Some(swapped) = self.find_best_swap(problem, &picked) {
-            picked = swapped;
+        for _ in 0..self.max_swaps {
+            let Some(swap) = self.find_best_swap(problem, &picked) else {
+                break;
+            };
+            picked[swap.slot] = swap.candidate;
         }
         picked
     }
@@ -137,31 +137,56 @@ impl HillClimbing {
     ///
     /// # Arguments
     /// * `problem` - The swatches to pick among.
-    /// * `picked` - The picked candidates, as indices into the candidates.
+    /// * `picked` - The picked candidates, as indices into the candidates, at least one.
     ///
     /// # Returns
-    /// The picked candidates after the swap, the first one on a tie, or `None` if no swap lowers
-    /// the cost.
-    fn find_best_swap(&self, problem: &SelectionProblem, picked: &[usize]) -> Option<Vec<usize>> {
-        let mut lowest = self.objective.evaluate(problem, picked) - Self::IMPROVEMENT;
-        let mut best = None;
-        for slot in 0..picked.len() {
-            for candidate in 0..problem.candidates().len() {
-                if picked.contains(&candidate) {
-                    continue;
-                }
-
-                let mut swapped = picked.to_vec();
-                swapped[slot] = candidate;
-                let cost = self.objective.evaluate(problem, &swapped);
-                if cost < lowest {
-                    lowest = cost;
-                    best = Some(swapped);
-                }
-            }
-        }
-        best
+    /// The swap, the first one on a tie, or `None` if no swap lowers the cost.
+    fn find_best_swap(&self, problem: &SelectionProblem, picked: &[usize]) -> Option<Swap> {
+        let limit = self.objective.evaluate(problem, picked) - Self::IMPROVEMENT;
+        let costs = self.objective.evaluate_swaps(problem, picked);
+        let (slot, candidate) = find_lowest(&costs, problem.candidates().len(), picked, limit)?;
+        Some(Swap { slot, candidate })
     }
+}
+
+/// A swap of one pick for another candidate.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Swap {
+    /// The place of the pick to swap out, as an index into the picks.
+    slot: usize,
+    /// The candidate to swap in, as an index into the candidates.
+    candidate: usize,
+}
+
+/// Finds the lowest cost of a candidate that is not picked yet.
+///
+/// # Arguments
+/// * `costs` - The cost of each candidate, in one or more rows.
+/// * `candidate_count` - The number of candidates, which is the length of a row.
+/// * `picked` - The picked candidates, as indices into the candidates.
+/// * `limit` - The value that the cost must be under.
+///
+/// # Returns
+/// The row and the candidate of the lowest cost, the first one on a tie, or `None` if no cost is
+/// under `limit`.
+fn find_lowest(
+    costs: &[f64],
+    candidate_count: usize,
+    picked: &[usize],
+    limit: f64,
+) -> Option<(usize, usize)> {
+    let mut lowest = limit;
+    let mut best = None;
+    for (row, costs) in costs.chunks_exact(candidate_count).enumerate() {
+        for (candidate, &cost) in costs.iter().enumerate() {
+            if cost >= lowest || picked.contains(&candidate) {
+                continue;
+            }
+            lowest = cost;
+            best = Some((row, candidate));
+        }
+    }
+    best
 }
 
 #[cfg(test)]
@@ -170,7 +195,6 @@ mod tests {
 
     use super::*;
     use crate::next::{
-        selection::objective::LinHanrahan,
         swatch::ScoredSwatch,
         testing::{
             color::{BLACK, WHITE, color, gray},
@@ -187,8 +211,7 @@ mod tests {
     }
 
     /// Hill climbing without diversity, so the cost is the recoloring error alone.
-    const NO_DIVERSITY: HillClimbing =
-        HillClimbing::new(Objective::LinHanrahan(LinHanrahan::new(0.0)));
+    const NO_DIVERSITY: HillClimbing = HillClimbing::new(Objective::new(0.0));
 
     /// Creates the problem of picking among a large gray, a blue, and a red of the same ratio.
     fn gray_between(blue_saliency: f64, red_saliency: f64, count: usize) -> SelectionProblem {
@@ -310,7 +333,7 @@ mod tests {
         // Arrange
         let points = points_on_line(&[0.0, 1.0, 2.0, 3.0]);
         let problem = SelectionProblem::of_points(&points, &[1.0; 4], vec![0, 1, 2, 3], 3);
-        let hill_climbing = HillClimbing::new(Objective::LinHanrahan(LinHanrahan::new(0.05)));
+        let hill_climbing = HillClimbing::new(Objective::new(0.05));
 
         // Act
         let mut actual = hill_climbing.minimize(&problem);
@@ -360,6 +383,24 @@ mod tests {
     }
 
     #[test]
+    fn test_swap_while_improving_stops_at_max_swaps() {
+        // Arrange
+        // The first of the two swaps from both ends moves the first pick.
+        let points = points_on_line(&[0.0, 1.0, 2.0, 3.0, 4.0, 5.0]);
+        let problem = SelectionProblem::of_points(&points, &[1.0; 6], vec![0, 1, 2, 3, 4, 5], 2);
+        let hill_climbing = HillClimbing {
+            max_swaps: 1,
+            ..NO_DIVERSITY
+        };
+
+        // Act
+        let actual = hill_climbing.swap_while_improving(&problem, vec![0, 5]);
+
+        // Assert
+        assert_eq!(actual, [1, 5]);
+    }
+
+    #[test]
     fn test_find_best_swap_lowers_cost() {
         // Arrange
         let problem = three_on_a_line();
@@ -368,7 +409,11 @@ mod tests {
         let actual = NO_DIVERSITY.find_best_swap(&problem, &[0]);
 
         // Assert
-        assert_eq!(actual, Some(vec![1]));
+        let expected = Swap {
+            slot: 0,
+            candidate: 1,
+        };
+        assert_eq!(actual, Some(expected));
     }
 
     #[test]
@@ -393,6 +438,22 @@ mod tests {
         let actual = NO_DIVERSITY.find_best_swap(&problem, &[0]);
 
         // Assert
-        assert_eq!(actual, Some(vec![1]));
+        let expected = Swap {
+            slot: 0,
+            candidate: 1,
+        };
+        assert_eq!(actual, Some(expected));
+    }
+
+    #[test]
+    fn test_find_lowest_skips_picked() {
+        // Arrange
+        let costs = [0.0, 3.0, 2.0, 0.0, 1.0, 4.0];
+
+        // Act
+        let actual = find_lowest(&costs, 3, &[0], f64::INFINITY);
+
+        // Assert
+        assert_eq!(actual, Some((1, 1)));
     }
 }
