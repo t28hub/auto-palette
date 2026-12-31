@@ -51,6 +51,7 @@ thiserror  = { workspace = true }
 
 [dev-dependencies]
 anyhow     = { workspace = true }
+approx     = { workspace = true }
 divan      = { workspace = true }
 image      = { workspace = true, features = ["jpeg", "png"] }
 proptest   = { workspace = true }

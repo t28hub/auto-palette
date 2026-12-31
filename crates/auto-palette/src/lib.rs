@@ -1,4 +1,5 @@
 mod algorithm;
+#[cfg(test)]
 mod assert;
 pub mod color;
 mod error;
@@ -12,6 +13,8 @@ mod swatch;
 mod theme;
 
 pub use algorithm::Algorithm;
+#[cfg(test)]
+pub(crate) use assert::{assert_approx_eq, assert_color_eq};
 pub use error::{
     Error,
     ExtractionError,

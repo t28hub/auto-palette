@@ -28,6 +28,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Removed
 
 - Remove the `ImageResult` type alias, use `Result<T, ImageError>` instead. (#255)
+- Remove the `assert_approx_eq!` and `assert_color_eq!` macros, use a crate such as `approx` instead. (#494)
 
 ### Fixed
 

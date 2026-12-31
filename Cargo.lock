@@ -122,6 +122,7 @@ name = "auto-palette"
 version = "0.9.4"
 dependencies = [
  "anyhow",
+ "approx",
  "codspeed-divan-compat",
  "image",
  "num-traits",
@@ -153,6 +154,7 @@ dependencies = [
 name = "auto-palette-wasm"
 version = "0.9.4"
 dependencies = [
+ "approx",
  "auto-palette",
  "serde",
  "serde-wasm-bindgen",

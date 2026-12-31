@@ -55,13 +55,13 @@ use crate::{color::error::ColorError, math::FloatNumber};
 /// ```
 /// use std::str::FromStr;
 ///
-/// use auto_palette::{assert_approx_eq, color::Color};
+/// use auto_palette::color::Color;
 ///
 /// let color: Color<f32> = Color::from_str("#2c7de7").unwrap();
 /// assert!(color.is_light());
-/// assert_approx_eq!(color.lightness(), 52.917, 1e-3);
-/// assert_approx_eq!(color.chroma(), 61.981, 1e-3);
-/// assert_approx_eq!(color.hue().to_degrees(), 282.662, 1e-3);
+/// assert_eq!(format!("{:.2}", color.lightness()), "52.92");
+/// assert_eq!(format!("{:.2}", color.chroma()), "61.98");
+/// assert_eq!(format!("{:.2}", color.hue().to_degrees()), "282.66");
 ///
 /// let rgb = color.to_rgb();
 /// assert_eq!(format!("{}", rgb), "RGB(44, 125, 231)");

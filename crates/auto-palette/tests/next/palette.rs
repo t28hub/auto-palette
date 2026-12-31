@@ -2,10 +2,8 @@
 
 use std::path::Path;
 
-use auto_palette::{
-    assert_approx_eq,
-    next::{Mood, Palette, Segmentation, Swatch, SwatchQuery},
-};
+use approx::assert_abs_diff_eq;
+use auto_palette::next::{Mood, Palette, Segmentation, Swatch, SwatchQuery};
 use image::{GenericImageView, RgbaImage};
 use rstest::rstest;
 
@@ -413,8 +411,8 @@ fn test_extract_ratio_scaled_by_fraction() {
     let swatches = actual.swatches();
     assert_eq!(swatches.len(), 2);
     assert_eq!(swatches[0].color().to_hex_string(), "#000000");
-    assert_approx_eq!(swatches[0].ratio(), 2.0 / 3.0, 1e-9);
-    assert_approx_eq!(swatches[1].ratio(), 1.0 / 3.0, 1e-9);
+    assert_abs_diff_eq!(swatches[0].ratio(), 2.0 / 3.0, epsilon = 1e-9);
+    assert_abs_diff_eq!(swatches[1].ratio(), 1.0 / 3.0, epsilon = 1e-9);
 }
 
 #[test]
@@ -427,5 +425,5 @@ fn test_select_swatches_ratios_sum_to_one() {
 
     // Assert
     let total: f64 = actual.iter().map(Swatch::ratio).sum();
-    assert_approx_eq!(total, 1.0, 1e-9);
+    assert_abs_diff_eq!(total, 1.0, epsilon = 1e-9);
 }

@@ -2,10 +2,8 @@
 
 use std::num::NonZeroU32;
 
-use auto_palette::{
-    assert_approx_eq,
-    next::{ImageRef, Palette, PaletteBuilder, Position, Segmentation, Swatch},
-};
+use approx::assert_abs_diff_eq;
+use auto_palette::next::{ImageRef, Palette, PaletteBuilder, Position, Segmentation, Swatch};
 use proptest::{collection::vec, prelude::*, sample::select};
 
 /// An image in RGBA.
@@ -93,7 +91,7 @@ proptest! {
 
         // Assert
         let total: f64 = actual.swatches().iter().map(Swatch::ratio).sum();
-        assert_approx_eq!(total, expected_total(&image), 1e-9);
+        assert_abs_diff_eq!(total, expected_total(&image), epsilon = 1e-9);
     }
 
     #[test]
@@ -159,7 +157,7 @@ proptest! {
 
         // Assert
         let total: f64 = actual.iter().map(Swatch::ratio).sum();
-        assert_approx_eq!(total, expected_total(&image), 1e-9);
+        assert_abs_diff_eq!(total, expected_total(&image), epsilon = 1e-9);
     }
 
     #[test]

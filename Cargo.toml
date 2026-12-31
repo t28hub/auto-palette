@@ -11,6 +11,7 @@ license    = "MIT"
 
 [workspace.dependencies]
 anyhow             = "1.0.104"
+approx             = "0.5.1"
 arboard            = "3.7.0"
 assert_cmd         = "2.2.2"
 auto-palette       = { path = "crates/auto-palette", version = "0.9.4", default-features = false }
