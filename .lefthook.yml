@@ -27,6 +27,11 @@ pre-commit:
 pre-push:
   parallel: true
   jobs:
+    - name: lint branch
+      skip:
+        - ref: main
+      run: just lint-branch
+
     - name: lint rust
       glob: "**/*.rs"
       run: just lint-rust lint-doc

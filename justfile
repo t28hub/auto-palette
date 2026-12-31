@@ -104,6 +104,22 @@ lint-markdown:
 lint-workflows:
   zizmor --offline --strict-collection .github
 
+# The types of Conventional Branch in the order of its grammar, then the ones added here
+branch_types := "feature|feat|bugfix|fix|hotfix|release|chore|ai|copilot|cursor|claude|codex|build|ci|docs|perf|refactor|test"
+# Names that Dependabot and the Revert button of GitHub create
+generated_branches := "dependabot/.+|revert-[0-9]+-.+"
+
+# Lint a branch name, the current branch by default
+[group('lint')]
+lint-branch $name=`git branch --show-current`:
+  #!/bin/sh
+  # The name is empty on a detached HEAD, such as during a rebase.
+  if ! printf '%s\n' "$name" | LC_ALL=C grep -qE '^({{generated_branches}}|({{branch_types}})/[a-z0-9]+([.-][a-z0-9]+)*)?$'; then
+    echo "Invalid branch name: $name" >&2
+    echo "Use type/description, such as feat/short-description. See CONTRIBUTING.md for the rules." >&2
+    exit 1
+  fi
+
 
 # Run all checks
 [group('check')]
