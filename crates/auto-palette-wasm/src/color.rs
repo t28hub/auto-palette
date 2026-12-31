@@ -535,24 +535,22 @@ impl JsColor {
 
 #[cfg(test)]
 mod tests {
-    use auto_palette::{
-        assert_approx_eq,
-        color::{
-            Ansi16,
-            Ansi256,
-            CMYK,
-            HSL,
-            HSV,
-            Hue,
-            LCHab,
-            LCHuv,
-            Lab,
-            Luv,
-            Oklab,
-            Oklch,
-            RGB,
-            XYZ,
-        },
+    use approx::assert_abs_diff_eq;
+    use auto_palette::color::{
+        Ansi16,
+        Ansi256,
+        CMYK,
+        HSL,
+        HSV,
+        Hue,
+        LCHab,
+        LCHuv,
+        Lab,
+        Luv,
+        Oklab,
+        Oklch,
+        RGB,
+        XYZ,
     };
     use serde_wasm_bindgen::from_value;
     use wasm_bindgen_test::{wasm_bindgen_test, wasm_bindgen_test_configure};
@@ -590,7 +588,7 @@ mod tests {
         let actual = color.lightness();
 
         // Assert
-        assert_approx_eq!(actual, 67.052536);
+        assert_abs_diff_eq!(actual, 67.052536, epsilon = 1e-6);
     }
 
     #[wasm_bindgen_test]
@@ -600,7 +598,7 @@ mod tests {
         let actual = color.chroma();
 
         // Assert
-        assert_approx_eq!(actual, 85.508024);
+        assert_abs_diff_eq!(actual, 85.508024, epsilon = 1e-6);
     }
 
     #[wasm_bindgen_test]
@@ -611,7 +609,7 @@ mod tests {
         let actual: Hue = from_value(value).unwrap();
 
         // Assert
-        assert_approx_eq!(actual.to_degrees(), 59.950111);
+        assert_abs_diff_eq!(actual.to_degrees(), 59.950111, epsilon = 1e-6);
     }
 
     #[wasm_bindgen_test]
@@ -635,10 +633,10 @@ mod tests {
         let actual: CMYK = from_value(value).unwrap();
 
         // Assert
-        assert_approx_eq!(actual.c, 0.0, 0.1);
-        assert_approx_eq!(actual.m, 0.5, 0.1);
-        assert_approx_eq!(actual.y, 1.0, 0.1);
-        assert_approx_eq!(actual.k, 0.0, 0.1);
+        assert_abs_diff_eq!(actual.c, 0.0, epsilon = 0.1);
+        assert_abs_diff_eq!(actual.m, 0.5, epsilon = 0.1);
+        assert_abs_diff_eq!(actual.y, 1.0, epsilon = 0.1);
+        assert_abs_diff_eq!(actual.k, 0.0, epsilon = 0.1);
     }
 
     #[wasm_bindgen_test]
@@ -649,9 +647,9 @@ mod tests {
         let actual: HSL = from_value(value).unwrap();
 
         // Assert
-        assert_approx_eq!(actual.h.to_degrees(), 329.882352);
-        assert_approx_eq!(actual.s, 1.0);
-        assert_approx_eq!(actual.l, 0.5);
+        assert_abs_diff_eq!(actual.h.to_degrees(), 329.882352, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.s, 1.0, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.l, 0.5, epsilon = 1e-6);
     }
 
     #[wasm_bindgen_test]
@@ -662,9 +660,9 @@ mod tests {
         let actual: HSV = from_value(value).unwrap();
 
         // Assert
-        assert_approx_eq!(actual.h.to_degrees(), 329.882352);
-        assert_approx_eq!(actual.s, 1.0);
-        assert_approx_eq!(actual.v, 1.0);
+        assert_abs_diff_eq!(actual.h.to_degrees(), 329.882352, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.s, 1.0, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.v, 1.0, epsilon = 1e-6);
     }
 
     #[wasm_bindgen_test]
@@ -675,9 +673,9 @@ mod tests {
         let actual: XYZ = from_value(value).unwrap();
 
         // Assert
-        assert_approx_eq!(actual.x, 0.489579);
-        assert_approx_eq!(actual.y, 0.367015);
-        assert_approx_eq!(actual.z, 0.045060);
+        assert_abs_diff_eq!(actual.x, 0.489579, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.y, 0.367015, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.z, 0.045060, epsilon = 1e-6);
     }
 
     #[wasm_bindgen_test]
@@ -688,9 +686,9 @@ mod tests {
         let actual: Lab = from_value(value).unwrap();
 
         // Assert
-        assert_approx_eq!(actual.l, 67.052536);
-        assert_approx_eq!(actual.a, 42.818474);
-        assert_approx_eq!(actual.b, 74.014866);
+        assert_abs_diff_eq!(actual.l, 67.052536, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.a, 42.818474, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.b, 74.014866, epsilon = 1e-6);
     }
 
     #[wasm_bindgen_test]
@@ -701,9 +699,9 @@ mod tests {
         let actual: Oklab = from_value(value).unwrap();
 
         // Assert
-        assert_approx_eq!(actual.l, 0.731893);
-        assert_approx_eq!(actual.a, 0.111823);
-        assert_approx_eq!(actual.b, 0.148294);
+        assert_abs_diff_eq!(actual.l, 0.731893, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.a, 0.111823, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.b, 0.148294, epsilon = 1e-6);
     }
 
     #[wasm_bindgen_test]
@@ -714,9 +712,9 @@ mod tests {
         let actual: LCHab = from_value(value).unwrap();
 
         // Assert
-        assert_approx_eq!(actual.l, 67.052536);
-        assert_approx_eq!(actual.c, 85.508024);
-        assert_approx_eq!(actual.h.to_degrees(), 59.950111);
+        assert_abs_diff_eq!(actual.l, 67.052536, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.c, 85.508024, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.h.to_degrees(), 59.950111, epsilon = 1e-6);
     }
 
     #[wasm_bindgen_test]
@@ -727,9 +725,9 @@ mod tests {
         let actual: Luv = from_value(value).unwrap();
 
         // Assert
-        assert_approx_eq!(actual.l, 67.052536);
-        assert_approx_eq!(actual.u, 106.018257);
-        assert_approx_eq!(actual.v, 61.464573);
+        assert_abs_diff_eq!(actual.l, 67.052536, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.u, 106.018257, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.v, 61.464573, epsilon = 1e-6);
     }
 
     #[wasm_bindgen_test]
@@ -740,9 +738,9 @@ mod tests {
         let actual: Oklch = from_value(value).unwrap();
 
         // Assert
-        assert_approx_eq!(actual.l, 0.731893);
-        assert_approx_eq!(actual.c, 0.185730);
-        assert_approx_eq!(actual.h.to_degrees(), 52.981430);
+        assert_abs_diff_eq!(actual.l, 0.731893, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.c, 0.185730, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.h.to_degrees(), 52.981430, epsilon = 1e-6);
     }
 
     #[wasm_bindgen_test]
@@ -753,9 +751,9 @@ mod tests {
         let actual: LCHuv = from_value(value).unwrap();
 
         // Assert
-        assert_approx_eq!(actual.l, 67.052536);
-        assert_approx_eq!(actual.c, 122.546989);
-        assert_approx_eq!(actual.h.to_degrees(), 30.103211);
+        assert_abs_diff_eq!(actual.l, 67.052536, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.c, 122.546989, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.h.to_degrees(), 30.103211, epsilon = 1e-6);
     }
 
     #[wasm_bindgen_test]

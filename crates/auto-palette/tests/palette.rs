@@ -1,6 +1,7 @@
 use std::{path::Path, str::FromStr};
 
-use auto_palette::{Algorithm, ImageData, Palette, Rgba, Swatch, assert_color_eq, color::Color};
+use approx::assert_abs_diff_eq;
+use auto_palette::{Algorithm, ImageData, Palette, Rgba, Swatch, color::Color};
 use rstest::rstest;
 
 #[rstest]
@@ -27,7 +28,7 @@ where
     let swatches = palette.swatches();
     let actual = swatches[0].color();
     let expected = Color::<f64, _>::from_str(expected).expect("Invalid hex color format");
-    assert_color_eq!(actual, expected);
+    assert_abs_diff_eq!(actual.delta_e(&expected), 0.0, epsilon = 1.0);
 }
 
 #[test]
@@ -66,7 +67,7 @@ fn test_extract_multiple_colors() {
     .map(|hex| Color::<f64, _>::from_str(hex).expect("Invalid hex color format"))
     .collect();
     for (actual, expected) in actual_colors.iter().zip(expected_colors.iter()) {
-        assert_color_eq!(actual, expected);
+        assert_abs_diff_eq!(actual.delta_e(expected), 0.0, epsilon = 1.0);
     }
 }
 
@@ -177,6 +178,6 @@ where
         .map(|hex| Color::from_str(hex).expect("Invalid hex color format"))
         .collect();
     for (actual, expected) in actual_colors.iter().zip(expected_colors.iter()) {
-        assert_color_eq!(actual, expected);
+        assert_abs_diff_eq!(actual.delta_e(expected), 0.0, epsilon = 1.0);
     }
 }

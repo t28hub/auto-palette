@@ -24,5 +24,6 @@ wasm-bindgen       = { workspace = true }
 web-sys            = { workspace = true, features = ["ImageData"] }
 
 [dev-dependencies]
+approx            = { workspace = true }
 serde_test        = { workspace = true }
 wasm-bindgen-test = { workspace = true }

@@ -3,14 +3,13 @@
 ///
 /// # Example
 /// ```ignore
-/// use auto_palette::assert_approx_eq;
+/// use crate::assert_approx_eq;
 ///
 /// assert_approx_eq!(1.0, 1.000001);        // This will pass
 /// assert_approx_eq!(1.0, 1.0001);          // This will fail
 /// assert_approx_eq!(1.0, 1.0001, 0.0002);  // This will pass
 /// assert_approx_eq!(1.0, 1.0001, 0.00005); // This will fail
 /// ```
-#[macro_export]
 macro_rules! assert_approx_eq {
     ($a:expr, $b:expr) => {
         let a = $a as f64;
@@ -47,7 +46,6 @@ macro_rules! assert_approx_eq {
     };
 }
 
-#[macro_export]
 macro_rules! assert_color_eq {
     ($left:expr, $right:expr) => {
         let tolerance = 1.0;
@@ -79,7 +77,9 @@ macro_rules! assert_color_eq {
     };
 }
 
-#[cfg(test)]
+pub(crate) use assert_approx_eq;
+pub(crate) use assert_color_eq;
+
 mod test {
     use std::str::FromStr;
 
