@@ -215,10 +215,10 @@ where
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
     use rstest::rstest;
 
     use super::*;
-    use crate::assert_approx_eq;
 
     #[test]
     fn test_default() {
@@ -249,7 +249,7 @@ mod tests {
         let actual = Gamut::default().max_chroma(hue);
 
         // Assert
-        assert_approx_eq!(actual, expected, 1e-3);
+        assert_abs_diff_eq!(actual, expected, epsilon = 1e-3);
     }
 
     #[rstest]
@@ -262,7 +262,7 @@ mod tests {
         let actual = gamut.max_chroma(hue);
 
         // Assert
-        assert_approx_eq!(actual, expected, 1e-3);
+        assert_abs_diff_eq!(actual, expected, epsilon = 1e-3);
     }
 
     #[rstest]
@@ -276,7 +276,7 @@ mod tests {
         let actual = Gamut::default().max_chroma_at_lightness(hue, lightness);
 
         // Assert
-        assert_approx_eq!(actual, expected, 1e-3);
+        assert_abs_diff_eq!(actual, expected, epsilon = 1e-3);
     }
 
     #[rstest]
@@ -301,8 +301,8 @@ mod tests {
         let actual = gamut.xyz_to_rgb(xyz);
 
         // Assert
-        assert_approx_eq!(actual[0], expected.0, 1e-3);
-        assert_approx_eq!(actual[1], expected.1, 1e-3);
-        assert_approx_eq!(actual[2], expected.2, 1e-3);
+        assert_abs_diff_eq!(actual[0], expected.0, epsilon = 1e-3);
+        assert_abs_diff_eq!(actual[1], expected.1, epsilon = 1e-3);
+        assert_abs_diff_eq!(actual[2], expected.2, epsilon = 1e-3);
     }
 }

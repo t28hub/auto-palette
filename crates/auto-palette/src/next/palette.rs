@@ -158,15 +158,14 @@ impl Palette {
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
+
     use super::*;
-    use crate::{
-        assert_approx_eq,
-        next::{
-            color::{Color, LinearRgb, Rgb},
-            image::Position,
-            mood::Mood,
-            testing::color::{BLACK, WHITE},
-        },
+    use crate::next::{
+        color::{Color, LinearRgb, Rgb},
+        image::Position,
+        mood::Mood,
+        testing::color::{BLACK, WHITE},
     };
 
     /// Creates a color from its sRGB values.
@@ -307,8 +306,8 @@ mod tests {
 
         // Assert
         assert_eq!(actual.len(), 2);
-        assert_approx_eq!(actual[0].ratio(), 0.3);
-        assert_approx_eq!(actual[1].ratio(), 0.1);
+        assert_abs_diff_eq!(actual[0].ratio(), 0.3, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual[1].ratio(), 0.1, epsilon = 1e-6);
     }
 
     #[test]
@@ -323,7 +322,7 @@ mod tests {
         // Assert
         // The red also stands for the blue, but not for the white.
         assert_eq!(actual.len(), 1);
-        assert_approx_eq!(actual[0].ratio(), 0.4);
+        assert_abs_diff_eq!(actual[0].ratio(), 0.4, epsilon = 1e-6);
     }
 
     #[test]

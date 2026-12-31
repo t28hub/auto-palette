@@ -166,16 +166,15 @@ impl HillClimbing {
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
+
     use super::*;
-    use crate::{
-        assert_approx_eq,
-        next::{
-            selection::objective::LinHanrahan,
-            swatch::ScoredSwatch,
-            testing::{
-                color::{BLACK, WHITE, color, gray},
-                palette::{points_on_line, scored_swatch},
-            },
+    use crate::next::{
+        selection::objective::LinHanrahan,
+        swatch::ScoredSwatch,
+        testing::{
+            color::{BLACK, WHITE, color, gray},
+            palette::{points_on_line, scored_swatch},
         },
     };
 
@@ -261,7 +260,7 @@ mod tests {
 
         // Assert
         let total: f64 = actual.iter().map(|swatch| swatch.ratio()).sum();
-        assert_approx_eq!(total, 1.0);
+        assert_abs_diff_eq!(total, 1.0, epsilon = 1e-6);
     }
 
     #[test]

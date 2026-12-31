@@ -126,12 +126,12 @@ impl NormalizedPosition {
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
     use rstest::rstest;
     #[cfg(feature = "serde")]
     use serde_test::{Token, assert_ser_tokens};
 
     use super::*;
-    use crate::assert_approx_eq;
 
     #[rstest]
     #[case::origin(Position::new(0, 0), NormalizedPosition::new(0.125, 0.125))]
@@ -190,7 +190,7 @@ mod tests {
         );
 
         // Assert
-        assert_approx_eq!(actual, 0.25);
+        assert_abs_diff_eq!(actual, 0.25, epsilon = 1e-6);
     }
 
     #[test]

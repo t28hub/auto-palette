@@ -227,18 +227,16 @@ fn find_gamut_scale(oklab: Oklab) -> f64 {
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
     use proptest::prelude::*;
     use rstest::rstest;
     #[cfg(feature = "serde")]
     use serde_test::{Token, assert_ser_tokens};
 
     use super::*;
-    use crate::{
-        assert_approx_eq,
-        next::{
-            color::Rgb,
-            testing::color::{BLACK, WHITE, color, gray},
-        },
+    use crate::next::{
+        color::Rgb,
+        testing::color::{BLACK, WHITE, color, gray},
     };
 
     #[rstest]
@@ -256,9 +254,9 @@ mod tests {
         let actual = Okhsv::from(oklch);
 
         // Assert
-        assert_approx_eq!(actual.h, oklch.h, 1e-5);
-        assert_approx_eq!(actual.s, 1.0, 1e-12);
-        assert_approx_eq!(actual.v, 1.0, 1e-12);
+        assert_abs_diff_eq!(actual.h, oklch.h, epsilon = 1e-5);
+        assert_abs_diff_eq!(actual.s, 1.0, epsilon = 1e-12);
+        assert_abs_diff_eq!(actual.v, 1.0, epsilon = 1e-12);
     }
 
     #[rstest]
@@ -273,8 +271,8 @@ mod tests {
         let actual = Okhsv::from(oklch);
 
         // Assert
-        assert_approx_eq!(actual.s, s, 1e-9);
-        assert_approx_eq!(actual.v, v, 1e-9);
+        assert_abs_diff_eq!(actual.s, s, epsilon = 1e-9);
+        assert_abs_diff_eq!(actual.v, v, epsilon = 1e-9);
     }
 
     #[test]
@@ -287,8 +285,8 @@ mod tests {
         let actual = Okhsv::from(oklch);
 
         // Assert
-        assert_approx_eq!(actual.s, 0.993_496_586_3, 1e-9);
-        assert_approx_eq!(actual.v, 0.984_389_095_2, 1e-9);
+        assert_abs_diff_eq!(actual.s, 0.993_496_586_3, epsilon = 1e-9);
+        assert_abs_diff_eq!(actual.v, 0.984_389_095_2, epsilon = 1e-9);
     }
 
     #[test]
@@ -302,7 +300,7 @@ mod tests {
 
         // Assert
         assert_eq!(actual.s, 1.0);
-        assert_approx_eq!(actual.v, 0.605_354_817_9, 1e-9);
+        assert_abs_diff_eq!(actual.v, 0.605_354_817_9, epsilon = 1e-9);
     }
 
     #[rstest]
@@ -318,7 +316,7 @@ mod tests {
 
         // Assert
         assert_eq!(actual.s, 0.0);
-        assert_approx_eq!(actual.v, expected, 1e-9);
+        assert_abs_diff_eq!(actual.v, expected, epsilon = 1e-9);
     }
 
     #[test]
@@ -349,8 +347,8 @@ mod tests {
         let actual = Okhsv::from(oklch);
 
         // Assert
-        assert_approx_eq!(actual.s, s, 1e-9);
-        assert_approx_eq!(actual.v, v, 1e-9);
+        assert_abs_diff_eq!(actual.s, s, epsilon = 1e-9);
+        assert_abs_diff_eq!(actual.v, v, epsilon = 1e-9);
     }
 
     /// Generates colors, both of 8-bit sRGB and in or around its gamut.

@@ -314,12 +314,13 @@ where
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
     use rstest::rstest;
     #[cfg(feature = "wasm")]
     use serde_test::{Token, assert_de_tokens, assert_ser_tokens};
 
     use super::*;
-    use crate::{assert_approx_eq, color::white_point::D65};
+    use crate::color::white_point::D65;
 
     #[test]
     fn test_new() {
@@ -399,9 +400,9 @@ mod tests {
         let actual: Lab<f64> = Lab::<_>::from(&xyz);
 
         // Assert
-        assert_approx_eq!(actual.l, 87.737033);
-        assert_approx_eq!(actual.a, -86.184636);
-        assert_approx_eq!(actual.b, 83.181164);
+        assert_abs_diff_eq!(actual.l, 87.737033, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.a, -86.184636, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.b, 83.181164, epsilon = 1e-6);
     }
 
     #[test]
@@ -411,9 +412,9 @@ mod tests {
         let actual = Lab::from(&lchab);
 
         // Assert
-        assert_approx_eq!(actual.l, 54.617);
-        assert_approx_eq!(actual.a, 81.548002);
-        assert_approx_eq!(actual.b, 42.915383);
+        assert_abs_diff_eq!(actual.l, 54.617, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.a, 81.548002, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.b, 42.915383, epsilon = 1e-6);
     }
 
     #[rstest]
@@ -430,8 +431,8 @@ mod tests {
         let (l, a, b) = xyz_to_lab::<f32, D65>(xyz.0, xyz.1, xyz.2);
 
         // Assert
-        assert_approx_eq!(l, lab.0, 1e-3);
-        assert_approx_eq!(a, lab.1, 1e-3);
-        assert_approx_eq!(b, lab.2, 1e-3);
+        assert_abs_diff_eq!(l, lab.0, epsilon = 1e-3);
+        assert_abs_diff_eq!(a, lab.1, epsilon = 1e-3);
+        assert_abs_diff_eq!(b, lab.2, epsilon = 1e-3);
     }
 }

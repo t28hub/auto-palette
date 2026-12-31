@@ -30,10 +30,10 @@ pub(super) fn remove_toe(l: f64) -> f64 {
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
     use rstest::rstest;
 
     use super::*;
-    use crate::assert_approx_eq;
 
     #[rstest]
     #[case::black(0.0, 0.0)]
@@ -46,7 +46,7 @@ mod tests {
         let actual = apply_toe(l);
 
         // Assert
-        assert_approx_eq!(actual, expected);
+        assert_abs_diff_eq!(actual, expected, epsilon = 1e-6);
     }
 
     #[rstest]
@@ -57,6 +57,6 @@ mod tests {
         let actual = remove_toe(apply_toe(l));
 
         // Assert
-        assert_approx_eq!(actual, l, 1e-12);
+        assert_abs_diff_eq!(actual, l, epsilon = 1e-12);
     }
 }

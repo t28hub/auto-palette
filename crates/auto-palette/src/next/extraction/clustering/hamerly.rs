@@ -163,13 +163,12 @@ fn find_largest_other_moves(moves: &[f64]) -> Vec<f64> {
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
+
     use super::*;
-    use crate::{
-        assert_approx_eq,
-        next::testing::{
-            color::{BLACK, WHITE, gray},
-            extraction::{point_from_color, weightless_point_from_color},
-        },
+    use crate::next::testing::{
+        color::{BLACK, WHITE, gray},
+        extraction::{point_from_color, weightless_point_from_color},
     };
 
     #[test]
@@ -247,8 +246,8 @@ mod tests {
         hamerly.loosen(&[0.1, 0.3], &[0]);
 
         // Assert: the own move widens the upper bound, the other move the lower bound.
-        assert_approx_eq!(hamerly.bounds[0].upper, 1.1);
-        assert_approx_eq!(hamerly.bounds[0].lower, 0.7);
+        assert_abs_diff_eq!(hamerly.bounds[0].upper, 1.1, epsilon = 1e-6);
+        assert_abs_diff_eq!(hamerly.bounds[0].lower, 0.7, epsilon = 1e-6);
     }
 
     #[test]
@@ -265,8 +264,8 @@ mod tests {
         hamerly.loosen(&[0.1, 0.3], &[1]);
 
         // Assert: the lower bound falls by the second largest move.
-        assert_approx_eq!(hamerly.bounds[0].upper, 1.3);
-        assert_approx_eq!(hamerly.bounds[0].lower, 0.9);
+        assert_abs_diff_eq!(hamerly.bounds[0].upper, 1.3, epsilon = 1e-6);
+        assert_abs_diff_eq!(hamerly.bounds[0].lower, 0.9, epsilon = 1e-6);
     }
 
     #[test]
@@ -320,7 +319,7 @@ mod tests {
 
         // Assert: no search, so the lower bound stays.
         assert_eq!(center, 0);
-        assert_approx_eq!(bounds.upper, 0.4);
+        assert_abs_diff_eq!(bounds.upper, 0.4, epsilon = 1e-6);
         assert_eq!(bounds.lower, 0.0);
     }
 
@@ -336,8 +335,8 @@ mod tests {
 
         // Assert
         assert_eq!(center, 0);
-        assert_approx_eq!(bounds.upper, 0.4);
-        assert_approx_eq!(bounds.lower, 0.6);
+        assert_abs_diff_eq!(bounds.upper, 0.4, epsilon = 1e-6);
+        assert_abs_diff_eq!(bounds.lower, 0.6, epsilon = 1e-6);
     }
 
     #[test]
@@ -370,7 +369,7 @@ mod tests {
 
         // Assert: the point stays after the upper bound is measured.
         assert_eq!(center, 0);
-        assert_approx_eq!(bounds.upper, 1.0);
+        assert_abs_diff_eq!(bounds.upper, 1.0, epsilon = 1e-6);
         assert_eq!(bounds.lower, 0.0);
     }
 
@@ -380,9 +379,9 @@ mod tests {
         let actual = find_separations(&[0.0, 0.2, 1.0].map(gray).map(point_from_color));
 
         // Assert
-        assert_approx_eq!(actual[0], 0.2);
-        assert_approx_eq!(actual[1], 0.2);
-        assert_approx_eq!(actual[2], 0.8);
+        assert_abs_diff_eq!(actual[0], 0.2, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual[1], 0.2, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual[2], 0.8, epsilon = 1e-6);
     }
 
     #[test]

@@ -271,8 +271,10 @@ impl From<&RgbaImage> for ImageData<'_> {
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
+
     use super::*;
-    use crate::{Rgba, assert_approx_eq};
+    use crate::Rgba;
 
     #[test]
     fn test_new() {
@@ -444,35 +446,16 @@ mod tests {
         let actual: Vec<_> = image_data.pixels::<f64>().collect();
 
         // Assert
-        assert_eq!(actual.len(), 4);
-
-        let pixel = actual[0];
-        assert_approx_eq!(pixel[0], 0.532371);
-        assert_approx_eq!(pixel[1], 0.816032);
-        assert_approx_eq!(pixel[2], 0.765488);
-        assert_approx_eq!(pixel[3], 0.5);
-        assert_approx_eq!(pixel[4], 0.5);
-
-        let pixel = actual[1];
-        assert_approx_eq!(pixel[0], 0.0);
-        assert_approx_eq!(pixel[1], 0.501960);
-        assert_approx_eq!(pixel[2], 0.501960);
-        assert_approx_eq!(pixel[3], 1.0);
-        assert_approx_eq!(pixel[4], 0.5);
-
-        let pixel = actual[2];
-        assert_approx_eq!(pixel[0], 0.971385);
-        assert_approx_eq!(pixel[1], 0.417402);
-        assert_approx_eq!(pixel[2], 0.872457);
-        assert_approx_eq!(pixel[3], 0.5);
-        assert_approx_eq!(pixel[4], 1.0);
-
-        let pixel = actual[3];
-        assert_approx_eq!(pixel[0], 0.0);
-        assert_approx_eq!(pixel[1], 0.501960);
-        assert_approx_eq!(pixel[2], 0.501960);
-        assert_approx_eq!(pixel[3], 1.0);
-        assert_approx_eq!(pixel[4], 1.0);
+        let expected = [
+            [0.532371, 0.816032, 0.765488, 0.5, 0.5],
+            [0.0, 0.501960, 0.501960, 1.0, 0.5],
+            [0.971385, 0.417402, 0.872457, 0.5, 1.0],
+            [0.0, 0.501960, 0.501960, 1.0, 1.0],
+        ];
+        assert_eq!(actual.len(), expected.len());
+        for (actual, expected) in actual.iter().zip(&expected) {
+            assert_abs_diff_eq!(actual[..], expected[..], epsilon = 1e-6);
+        }
     }
 
     #[test]

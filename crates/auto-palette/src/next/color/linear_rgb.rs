@@ -162,10 +162,10 @@ impl From<AlphaColor<Rgb, u8>> for AlphaColor<LinearRgb> {
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
     use rstest::rstest;
 
     use super::*;
-    use crate::assert_approx_eq;
 
     #[rstest]
     #[case::black(LinearRgb::new(0.0, 0.0, 0.0), 0.0)]
@@ -178,7 +178,7 @@ mod tests {
         let actual = rgb.compute_luminance();
 
         // Assert
-        assert_approx_eq!(actual, expected);
+        assert_abs_diff_eq!(actual, expected, epsilon = 1e-6);
     }
 
     #[rstest]
@@ -194,9 +194,9 @@ mod tests {
         let actual = LinearRgb::from(rgb);
 
         // Assert
-        assert_approx_eq!(actual.r, expected);
-        assert_approx_eq!(actual.g, expected);
-        assert_approx_eq!(actual.b, expected);
+        assert_abs_diff_eq!(actual.r, expected, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.g, expected, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.b, expected, epsilon = 1e-6);
     }
 
     #[rstest]
@@ -211,9 +211,9 @@ mod tests {
         let actual = AlphaColor::<LinearRgb>::from(color).color();
 
         // Assert
-        assert_approx_eq!(actual.r, expected);
-        assert_approx_eq!(actual.g, expected);
-        assert_approx_eq!(actual.b, expected);
+        assert_abs_diff_eq!(actual.r, expected, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.g, expected, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.b, expected, epsilon = 1e-6);
     }
 
     #[rstest]
@@ -230,9 +230,9 @@ mod tests {
         let actual = LinearRgb::from(oklab);
 
         // Assert
-        assert_approx_eq!(actual.r, expected.r, 1e-5);
-        assert_approx_eq!(actual.g, expected.g, 1e-5);
-        assert_approx_eq!(actual.b, expected.b, 1e-5);
+        assert_abs_diff_eq!(actual.r, expected.r, epsilon = 1e-5);
+        assert_abs_diff_eq!(actual.g, expected.g, epsilon = 1e-5);
+        assert_abs_diff_eq!(actual.b, expected.b, epsilon = 1e-5);
     }
 
     #[rstest]
@@ -261,8 +261,8 @@ mod tests {
         let actual = LinearRgb::from(srgb);
 
         // Assert
-        assert_approx_eq!(actual.r, expected, 1e-9);
-        assert_approx_eq!(actual.g, expected, 1e-9);
-        assert_approx_eq!(actual.b, expected, 1e-9);
+        assert_abs_diff_eq!(actual.r, expected, epsilon = 1e-9);
+        assert_abs_diff_eq!(actual.g, expected, epsilon = 1e-9);
+        assert_abs_diff_eq!(actual.b, expected, epsilon = 1e-9);
     }
 }

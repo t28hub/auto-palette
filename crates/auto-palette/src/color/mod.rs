@@ -463,10 +463,10 @@ where
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
     use rstest::rstest;
 
     use super::*;
-    use crate::assert_approx_eq;
 
     #[test]
     fn test_new() {
@@ -514,7 +514,7 @@ mod tests {
         let actual = color.lightness();
 
         // Assert
-        assert_approx_eq!(actual, 91.1120);
+        assert_abs_diff_eq!(actual, 91.1120, epsilon = 1e-6);
     }
 
     #[test]
@@ -524,7 +524,7 @@ mod tests {
         let actual = color.chroma();
 
         // Assert
-        assert_approx_eq!(actual, 50.120_117);
+        assert_abs_diff_eq!(actual, 50.120_117, epsilon = 1e-6);
     }
 
     #[test]
@@ -537,7 +537,7 @@ mod tests {
         let actual = color1.delta_e(&color2);
 
         // Assert
-        assert_approx_eq!(actual, 156.460388);
+        assert_abs_diff_eq!(actual, 156.46039, epsilon = 1e-6);
     }
 
     #[rstest]
@@ -555,7 +555,7 @@ mod tests {
         let actual = color.hue();
 
         // Assert
-        assert_approx_eq!(actual.to_degrees(), expected, 1e-3);
+        assert_abs_diff_eq!(actual.to_degrees(), expected, epsilon = 1e-3);
     }
 
     #[test]
@@ -595,9 +595,9 @@ mod tests {
         let actual = color.to_hsl();
 
         // Assert
-        assert_approx_eq!(actual.h.to_degrees(), 180.0, 1e-3);
-        assert_approx_eq!(actual.s, 1.0);
-        assert_approx_eq!(actual.l, 0.5);
+        assert_abs_diff_eq!(actual.h.to_degrees(), 180.0, epsilon = 1e-3);
+        assert_abs_diff_eq!(actual.s, 1.0, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.l, 0.5, epsilon = 1e-6);
     }
 
     #[test]
@@ -607,9 +607,9 @@ mod tests {
         let actual = color.to_hsv();
 
         // Assert
-        assert_approx_eq!(actual.h.to_degrees(), 180.0, 1e-3);
-        assert_approx_eq!(actual.s, 1.0);
-        assert_approx_eq!(actual.v, 1.0);
+        assert_abs_diff_eq!(actual.h.to_degrees(), 180.0, epsilon = 1e-3);
+        assert_abs_diff_eq!(actual.s, 1.0, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.v, 1.0, epsilon = 1e-6);
     }
 
     #[test]
@@ -619,9 +619,9 @@ mod tests {
         let actual: XYZ<f32> = color.to_xyz();
 
         // Assert
-        assert_approx_eq!(actual.x, 0.5380, 1e-3);
-        assert_approx_eq!(actual.y, 0.7873, 1e-3);
-        assert_approx_eq!(actual.z, 1.0690, 1e-3);
+        assert_abs_diff_eq!(actual.x, 0.5380, epsilon = 1e-3);
+        assert_abs_diff_eq!(actual.y, 0.7873, epsilon = 1e-3);
+        assert_abs_diff_eq!(actual.z, 1.0690, epsilon = 1e-3);
     }
 
     #[test]
@@ -631,9 +631,9 @@ mod tests {
         let actual = color.to_luv();
 
         // Assert
-        assert_approx_eq!(actual.l, 91.1120);
-        assert_approx_eq!(actual.u, -70.480, 1e-3);
-        assert_approx_eq!(actual.v, -15.240, 1e-3);
+        assert_abs_diff_eq!(actual.l, 91.1120, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.u, -70.480, epsilon = 1e-3);
+        assert_abs_diff_eq!(actual.v, -15.240, epsilon = 1e-3);
     }
 
     #[test]
@@ -643,9 +643,9 @@ mod tests {
         let actual = color.to_lchuv();
 
         // Assert
-        assert_approx_eq!(actual.l, 91.1120);
-        assert_approx_eq!(actual.c, 72.109, 1e-3);
-        assert_approx_eq!(actual.h.to_degrees(), 192.202, 1e-3);
+        assert_abs_diff_eq!(actual.l, 91.1120, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.c, 72.109, epsilon = 1e-3);
+        assert_abs_diff_eq!(actual.h.to_degrees(), 192.202, epsilon = 1e-3);
     }
 
     #[test]
@@ -655,9 +655,9 @@ mod tests {
         let actual = color.to_lab();
 
         // Assert
-        assert_approx_eq!(actual.l, 91.1120);
-        assert_approx_eq!(actual.a, -48.0806);
-        assert_approx_eq!(actual.b, -14.1521);
+        assert_abs_diff_eq!(actual.l, 91.1120, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.a, -48.0806, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.b, -14.1521, epsilon = 1e-6);
     }
 
     #[test]
@@ -667,9 +667,9 @@ mod tests {
         let actual = color.to_oklab();
 
         // Assert
-        assert_approx_eq!(actual.l, 0.905, 1e-3);
-        assert_approx_eq!(actual.a, -0.149, 1e-3);
-        assert_approx_eq!(actual.b, -0.040, 1e-3);
+        assert_abs_diff_eq!(actual.l, 0.905, epsilon = 1e-3);
+        assert_abs_diff_eq!(actual.a, -0.149, epsilon = 1e-3);
+        assert_abs_diff_eq!(actual.b, -0.040, epsilon = 1e-3);
     }
 
     #[test]
@@ -679,9 +679,9 @@ mod tests {
         let actual = color.to_oklch();
 
         // Assert
-        assert_approx_eq!(actual.l, 0.905, 1e-3);
-        assert_approx_eq!(actual.c, 0.155, 1e-3);
-        assert_approx_eq!(actual.h.to_degrees(), 194.82, 1e-3);
+        assert_abs_diff_eq!(actual.l, 0.905, epsilon = 1e-3);
+        assert_abs_diff_eq!(actual.c, 0.155, epsilon = 1e-3);
+        assert_abs_diff_eq!(actual.h.to_degrees(), 194.82, epsilon = 1e-3);
     }
 
     #[test]
@@ -691,9 +691,9 @@ mod tests {
         let actual = color.to_lchab();
 
         // Assert
-        assert_approx_eq!(actual.l, 91.1120, 1e-3);
-        assert_approx_eq!(actual.c, 50.120, 1e-3);
-        assert_approx_eq!(actual.h.to_degrees(), 196.401, 1e-3);
+        assert_abs_diff_eq!(actual.l, 91.1120, epsilon = 1e-3);
+        assert_abs_diff_eq!(actual.c, 50.120, epsilon = 1e-3);
+        assert_abs_diff_eq!(actual.h.to_degrees(), 196.401, epsilon = 1e-3);
     }
 
     #[test]
@@ -751,9 +751,9 @@ mod tests {
         let actual = color1.mix(&color2, fraction);
 
         // Assert
-        assert_approx_eq!(actual.l, l, 1e-3);
-        assert_approx_eq!(actual.a, a, 1e-3);
-        assert_approx_eq!(actual.b, b, 1e-3);
+        assert_abs_diff_eq!(actual.l, l, epsilon = 1e-3);
+        assert_abs_diff_eq!(actual.a, a, epsilon = 1e-3);
+        assert_abs_diff_eq!(actual.b, b, epsilon = 1e-3);
     }
 
     #[test]
@@ -789,9 +789,9 @@ mod tests {
         let actual: Color<f32> = Color::from(0xff0080);
 
         // Assert
-        assert_approx_eq!(actual.l, 54.8888, 1e-3);
-        assert_approx_eq!(actual.a, 84.5321, 1e-3);
-        assert_approx_eq!(actual.b, 4.0656, 1e-3);
+        assert_abs_diff_eq!(actual.l, 54.8888, epsilon = 1e-3);
+        assert_abs_diff_eq!(actual.a, 84.5321, epsilon = 1e-3);
+        assert_abs_diff_eq!(actual.b, 4.0656, epsilon = 1e-3);
     }
 
     #[rstest]
@@ -832,9 +832,9 @@ mod tests {
         let actual: Color<f32> = Color::from_str(input).unwrap();
 
         // Assert
-        assert_approx_eq!(actual.l, l, 1e-3);
-        assert_approx_eq!(actual.a, a, 1e-3);
-        assert_approx_eq!(actual.b, b, 1e-3);
+        assert_abs_diff_eq!(actual.l, l, epsilon = 1e-3);
+        assert_abs_diff_eq!(actual.a, a, epsilon = 1e-3);
+        assert_abs_diff_eq!(actual.b, b, epsilon = 1e-3);
     }
 
     #[rstest]

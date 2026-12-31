@@ -67,12 +67,13 @@ impl From<Color> for Oklch {
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
     use rstest::rstest;
     #[cfg(feature = "serde")]
     use serde_test::{Token, assert_ser_tokens};
 
     use super::*;
-    use crate::{assert_approx_eq, next::testing::color::color};
+    use crate::next::testing::color::color;
 
     #[rstest]
     #[case::without_trailing_zeros(Oklch::new(0.5643, 0.09, 123.4), "oklch(0.5643 0.09 123.4)")]
@@ -101,9 +102,9 @@ mod tests {
         let actual = Oklch::from(oklab);
 
         // Assert
-        assert_approx_eq!(actual.l, expected.l, 1e-6);
-        assert_approx_eq!(actual.c, expected.c, 1e-6);
-        assert_approx_eq!(actual.h, expected.h, 1e-6);
+        assert_abs_diff_eq!(actual.l, expected.l, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.c, expected.c, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.h, expected.h, epsilon = 1e-6);
     }
 
     #[test]

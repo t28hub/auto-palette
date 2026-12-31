@@ -256,15 +256,13 @@ fn radial_distance(position: Position, size: Size) -> f64 {
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
     use rstest::rstest;
 
     use super::*;
-    use crate::{
-        assert_approx_eq,
-        next::testing::{
-            color::{BLACK, gray},
-            extraction::image,
-        },
+    use crate::next::testing::{
+        color::{BLACK, gray},
+        extraction::image,
     };
 
     /// A 2x1 image of an opaque dark pixel and a half-transparent light pixel.
@@ -327,7 +325,7 @@ mod tests {
         );
 
         // Assert: number 1 is the half-transparent pixel.
-        assert_approx_eq!(actual[0].weight(), 0.5);
+        assert_abs_diff_eq!(actual[0].weight(), 0.5, epsilon = 1e-6);
     }
 
     #[test]
@@ -339,7 +337,7 @@ mod tests {
         );
 
         // Assert
-        assert_approx_eq!(actual[0].weight(), 1.5);
+        assert_abs_diff_eq!(actual[0].weight(), 1.5, epsilon = 1e-6);
     }
 
     #[test]
@@ -353,8 +351,8 @@ mod tests {
         let actual = summarize_segments(&image, scaling, &labels, Estimation::default());
 
         // Assert: 2 opaque pixels and 1 half-transparent pixel.
-        assert_approx_eq!(actual[0].weight(), 2.0);
-        assert_approx_eq!(actual[1].weight(), 0.5);
+        assert_abs_diff_eq!(actual[0].weight(), 2.0, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual[1].weight(), 0.5, epsilon = 1e-6);
     }
 
     #[test]
@@ -379,7 +377,7 @@ mod tests {
         );
 
         // Assert: (0.25 * 1.0 + 0.75 * 0.5) / 1.5
-        assert_approx_eq!(actual[0].centroid().x(), 0.625 / 1.5);
+        assert_abs_diff_eq!(actual[0].centroid().x(), 0.625 / 1.5, epsilon = 1e-6);
     }
 
     #[test]
@@ -392,7 +390,7 @@ mod tests {
         let actual = summarize_unscaled(&image, &labels);
 
         // Assert
-        assert_approx_eq!(actual[0].radial_distance(), 0.375);
+        assert_abs_diff_eq!(actual[0].radial_distance(), 0.375, epsilon = 1e-6);
     }
 
     #[test]
@@ -412,7 +410,7 @@ mod tests {
         let actual = summarize_unscaled(&image, &labels);
 
         // Assert: (1/3 * 1.0 + 0 * 0.5) / 1.5
-        assert_approx_eq!(actual[0].radial_distance(), 2.0 / 9.0);
+        assert_abs_diff_eq!(actual[0].radial_distance(), 2.0 / 9.0, epsilon = 1e-6);
     }
 
     #[test]
@@ -481,6 +479,6 @@ mod tests {
         let actual = radial_distance(position, Size::new(4, 2));
 
         // Assert
-        assert_approx_eq!(actual, expected);
+        assert_abs_diff_eq!(actual, expected, epsilon = 1e-6);
     }
 }

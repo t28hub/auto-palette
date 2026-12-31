@@ -94,19 +94,17 @@ impl Grouping {
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
     use rstest::rstest;
 
     use super::*;
-    use crate::{
-        assert_approx_eq,
-        next::{
-            color::Color,
-            extraction::clustering::SplitMix64,
-            image::NormalizedPosition,
-            testing::{
-                color::{color, gray},
-                extraction::{cluster_naively, segment},
-            },
+    use crate::next::{
+        color::Color,
+        extraction::clustering::SplitMix64,
+        image::NormalizedPosition,
+        testing::{
+            color::{color, gray},
+            extraction::{cluster_naively, segment},
         },
     };
 
@@ -196,7 +194,7 @@ mod tests {
         let actual = Grouping::default().group(&segments, &[0.2, 0.6]);
 
         // Assert
-        assert_approx_eq!(actual[0].saliency(), 0.5);
+        assert_abs_diff_eq!(actual[0].saliency(), 0.5, epsilon = 1e-6);
     }
 
     #[test]
@@ -211,8 +209,8 @@ mod tests {
         let actual = Grouping::default().group(&segments, &[0.0; 2]);
 
         // Assert
-        assert_approx_eq!(actual[0].centroid().x(), 0.5);
-        assert_approx_eq!(actual[0].centroid().y(), 0.7);
+        assert_abs_diff_eq!(actual[0].centroid().x(), 0.5, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual[0].centroid().y(), 0.7, epsilon = 1e-6);
     }
 
     #[test]

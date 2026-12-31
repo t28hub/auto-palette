@@ -34,10 +34,10 @@ impl DistanceMetric {
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
     use rstest::rstest;
 
     use super::*;
-    use crate::assert_approx_eq;
 
     #[rstest]
     #[case::euclidean(DistanceMetric::Euclidean, 0.5)]
@@ -47,6 +47,6 @@ mod tests {
         let actual = metric.distance(Vector([0.0, 0.0]), Vector([0.3, 0.4]));
 
         // Assert
-        assert_approx_eq!(actual, expected);
+        assert_abs_diff_eq!(actual, expected, epsilon = 1e-6);
     }
 }

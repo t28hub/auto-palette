@@ -80,12 +80,12 @@ impl From<Rgb> for Hsl {
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
     use rstest::rstest;
     #[cfg(feature = "serde")]
     use serde_test::{Token, assert_ser_tokens};
 
     use super::*;
-    use crate::assert_approx_eq;
 
     #[rstest]
     #[case::without_decimal_points(Hsl::new(120.0, 0.75, 0.25), "hsl(120 75% 25%)")]
@@ -121,9 +121,9 @@ mod tests {
         let actual = Hsl::from(rgb);
 
         // Assert
-        assert_approx_eq!(actual.h, expected.h, 1e-6);
-        assert_approx_eq!(actual.s, expected.s, 1e-6);
-        assert_approx_eq!(actual.l, expected.l, 1e-6);
+        assert_abs_diff_eq!(actual.h, expected.h, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.s, expected.s, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.l, expected.l, epsilon = 1e-6);
     }
 
     #[test]

@@ -320,12 +320,13 @@ where
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
     use rstest::rstest;
     #[cfg(feature = "wasm")]
     use serde_test::{Token, assert_de_tokens, assert_ser_tokens};
 
     use super::*;
-    use crate::{assert_approx_eq, color::D65};
+    use crate::color::D65;
 
     #[test]
     fn test_new() {
@@ -405,9 +406,9 @@ mod tests {
         let actual: XYZ<f32> = XYZ::from(&rgb);
 
         // Assert
-        assert_approx_eq!(actual.x, 0.592872);
-        assert_approx_eq!(actual.y, 0.284830);
-        assert_approx_eq!(actual.z, 0.969862);
+        assert_abs_diff_eq!(actual.x, 0.592872, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.y, 0.284830, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.z, 0.969863, epsilon = 1e-6);
     }
 
     #[test]
@@ -417,9 +418,9 @@ mod tests {
         let actual: XYZ<f64> = XYZ::from(&lab);
 
         // Assert
-        assert_approx_eq!(actual.x, 0.5928);
-        assert_approx_eq!(actual.y, 0.2848);
-        assert_approx_eq!(actual.z, 0.9699);
+        assert_abs_diff_eq!(actual.x, 0.5928, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.y, 0.2848, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.z, 0.9699, epsilon = 1e-6);
     }
 
     #[rstest]
@@ -438,9 +439,9 @@ mod tests {
         let actual = XYZ::from(&luv);
 
         // Assert
-        assert_approx_eq!(actual.x, expected.0, 1e-3);
-        assert_approx_eq!(actual.y, expected.1, 1e-3);
-        assert_approx_eq!(actual.z, expected.2, 1e-3);
+        assert_abs_diff_eq!(actual.x, expected.0, epsilon = 1e-3);
+        assert_abs_diff_eq!(actual.y, expected.1, epsilon = 1e-3);
+        assert_abs_diff_eq!(actual.z, expected.2, epsilon = 1e-3);
     }
 
     #[rstest]
@@ -458,9 +459,9 @@ mod tests {
         let actual = XYZ::from(&oklab);
 
         // Assert
-        assert_approx_eq!(actual.x, expected.0, 1e-3);
-        assert_approx_eq!(actual.y, expected.1, 1e-3);
-        assert_approx_eq!(actual.z, expected.2, 1e-3);
+        assert_abs_diff_eq!(actual.x, expected.0, epsilon = 1e-3);
+        assert_abs_diff_eq!(actual.y, expected.1, epsilon = 1e-3);
+        assert_abs_diff_eq!(actual.z, expected.2, epsilon = 1e-3);
     }
 
     #[rstest]
@@ -477,9 +478,9 @@ mod tests {
         let (x, y, z) = rgb_to_xyz::<f32>(rgb.0, rgb.1, rgb.2);
 
         // Assert
-        assert_approx_eq!(x, xyz.0, 1e-3);
-        assert_approx_eq!(y, xyz.1, 1e-3);
-        assert_approx_eq!(z, xyz.2, 1e-3);
+        assert_abs_diff_eq!(x, xyz.0, epsilon = 1e-3);
+        assert_abs_diff_eq!(y, xyz.1, epsilon = 1e-3);
+        assert_abs_diff_eq!(z, xyz.2, epsilon = 1e-3);
     }
 
     #[rstest]
@@ -496,8 +497,8 @@ mod tests {
         let (x, y, z) = lab_to_xyz::<f32, D65>(lab.0, lab.1, lab.2);
 
         // Assert
-        assert_approx_eq!(x, xyz.0, 1e-3);
-        assert_approx_eq!(y, xyz.1, 1e-3);
-        assert_approx_eq!(z, xyz.2, 1e-3);
+        assert_abs_diff_eq!(x, xyz.0, epsilon = 1e-3);
+        assert_abs_diff_eq!(y, xyz.1, epsilon = 1e-3);
+        assert_abs_diff_eq!(z, xyz.2, epsilon = 1e-3);
     }
 }
