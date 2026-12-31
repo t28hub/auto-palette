@@ -343,7 +343,7 @@ jobs:
           tool: just@${{ env.JUST_VERSION }}, cargo-binstall
 
       - name: Install wasm-bindgen-cli
-        run: cargo binstall wasm-bindgen-cli --no-confirm
+        run: just setup-wasm-bindgen
 
       - name: Run unit tests
         run: just test-wasm

@@ -22,11 +22,15 @@ Please follow these steps:
 2. Install dependencies
 
    This project uses [just](https://just.systems/) as a task runner. Run `just` to see all available commands.
-   Install it from one of the [packages](https://github.com/casey/just#packages), e.g. `brew install just`, `cargo install just`, or `pnpm add -g rust-just`.
+   Install version 1.48 or later from one of the [packages](https://github.com/casey/just#packages), e.g. `brew install just`, `cargo install just`, or `pnpm add -g rust-just`.
 
    ```sh
-   just setup    # Install cargo tools (nextest, llvm-cov, wasm-pack, etc.) and Node.js dependencies
+   rustup update stable    # Cargo tools may need a recent Rust
+   just setup              # Install cargo tools (nextest, llvm-cov, wasm-pack, etc.) and Node.js dependencies
    ```
+
+   `just setup` also updates your `nightly` toolchain, and can upgrade or downgrade the tools in `~/.cargo/bin`.
+   When the `wasm-bindgen` version in `Cargo.lock` changes, run `just setup-wasm-bindgen` to install the matching `wasm-bindgen-cli`.
 
 3. Create a feature branch
 

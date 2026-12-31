@@ -1,3 +1,6 @@
+# Evaluate variables only when a recipe uses them
+set lazy
+
 # List available recipes when `just` is called without arguments
 _default:
   @{{just_executable()}} --justfile {{justfile()}} --list -u
@@ -14,15 +17,23 @@ wasm_pack_version := "0.15.1"
 # Keep in sync with ZIZMOR_VERSION in .github/workflows/ci.yml
 zizmor_version := "1.33.1"
 
+# Read from Cargo.lock, since wasm-bindgen-cli has to match wasm-bindgen
+wasm_bindgen_version := replace_regex(`cargo pkgid --locked wasm-bindgen`, '.*@', '')
+
 # Install all necessary tools and dependencies
 [group('setup')]
-setup:
+setup: && setup-wasm-bindgen
   rustup toolchain install nightly --component rustfmt
   rustup target add wasm32-unknown-unknown
   cargo install cargo-binstall
-  cargo binstall --no-confirm cargo-nextest cargo-llvm-cov cargo-deny cargo-udeps cargo-hack cargo-semver-checks wasm-bindgen-cli
+  cargo binstall --no-confirm cargo-nextest cargo-llvm-cov cargo-deny cargo-udeps cargo-hack cargo-semver-checks
   cargo binstall --no-confirm wasm-pack@{{wasm_pack_version}} zizmor@{{zizmor_version}}
   pnpm install
+
+# Install the wasm-bindgen-cli version that matches Cargo.lock
+[group('setup')]
+setup-wasm-bindgen:
+  cargo binstall --no-confirm wasm-bindgen-cli@{{wasm_bindgen_version}}
 
 
 # Run all checks before commit
