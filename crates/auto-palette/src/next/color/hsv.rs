@@ -1,6 +1,6 @@
 use std::fmt;
 
-use super::{Hue, Rgb};
+use super::{Hue, Rgb, rgb::MAX_CHANNEL};
 use crate::next::math::round;
 
 /// A color in HSV, sRGB as hue, saturation, and value.
@@ -51,7 +51,7 @@ impl From<Rgb> for Hsv {
         let min = f64::from(r.min(g).min(b));
 
         let s = if max == 0.0 { 0.0 } else { (max - min) / max };
-        Self::new(Hue::from_rgb(rgb), s, max / 255.0)
+        Self::new(Hue::from_rgb(rgb), s, max / MAX_CHANNEL)
     }
 }
 

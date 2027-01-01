@@ -1,6 +1,6 @@
 use std::fmt;
 
-use super::{Hue, Rgb};
+use super::{Hue, Rgb, rgb::MAX_CHANNEL};
 use crate::next::math::round;
 
 /// A color in HWB, sRGB as hue, whiteness, and blackness.
@@ -49,7 +49,11 @@ impl From<Rgb> for Hwb {
         let Rgb { r, g, b } = rgb;
         let max = f64::from(r.max(g).max(b));
         let min = f64::from(r.min(g).min(b));
-        Self::new(Hue::from_rgb(rgb), min / 255.0, (255.0 - max) / 255.0)
+        Self::new(
+            Hue::from_rgb(rgb),
+            min / MAX_CHANNEL,
+            (MAX_CHANNEL - max) / MAX_CHANNEL,
+        )
     }
 }
 
