@@ -21,6 +21,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Make `PaletteBuilder::algorithm` generic, so an inferred argument needs a type, such as `parse::<Algorithm>()`. (#251)
 - Pick SNIC seeds by squared distances, as SLIC does, which slightly changes its palettes. (#251)
 - Update to Rust edition 2024. (#357)
+- Speed up extraction in `@auto-palette/wasm` by about 30 to 40%, which adds about 10 KB to its gzipped size. (#501)
 - Refactor the internal segmentation module to use config structs and shared input and error types. (#251, #253)
 
 ### Deprecated
