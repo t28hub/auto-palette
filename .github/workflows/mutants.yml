@@ -1,0 +1,116 @@
+name: Run mutation tests
+
+on:
+  schedule:
+    # Every Sunday at 00:00 UTC.
+    - cron: '0 0 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Keep in sync with JUST_VERSION in ci.yml
+  JUST_VERSION: 1.59.0
+  CARGO_TERM_COLOR: always
+  # The toolchain action turns this off, but every mutant is a rebuild.
+  CARGO_INCREMENTAL: 1
+
+jobs:
+  mutants:
+    name: "test auto-palette crate with mutants (shard ${{ matrix.shard }})"
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        # Split the mutants, since one job would take hours.
+        shard: [ 0, 1, 2, 3, 4, 5, 6, 7 ]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Rust toolchain
+        # Not @stable or @nightly: those branches are rebuilt, which breaks the lockfile pin.
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: stable
+
+      - name: Install just and cargo-mutants
+        uses: taiki-e/install-action@v2.91.7
+        with:
+          tool: just@${{ env.JUST_VERSION }}, cargo-mutants
+
+      - name: Run mutation tests
+        env:
+          SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+        run: |
+          status=0
+          just mutants --shard "$SHARD" --sharding round-robin || status=$?
+          # 2 means missed mutants and 3 means timeouts, which are results to read, not failures.
+          case "$status" in
+            0 | 2 | 3) ;;
+            *) exit "$status" ;;
+          esac
+
+      - name: Save the shard results
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: mutants-${{ matrix.shard }}
+          path: mutants.out
+          retention-days: 1
+          overwrite: true
+
+  results:
+    name: merge the mutation results
+    needs: mutants
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download the shard results
+        uses: actions/download-artifact@v8.0.2
+        with:
+          pattern: mutants-*
+          path: mutants.out
+
+      - name: Summarize the mutation results
+        run: |
+          for result in caught missed timeout unviable; do
+            cat mutants.out/mutants-*/"$result.txt" | sort > "mutants.out/$result.txt"
+          done
+          {
+            echo '| Result | Mutants |'
+            echo '| --- | ---: |'
+            for result in caught missed timeout unviable; do
+              echo "| $result | $(wc -l < "mutants.out/$result.txt") |"
+            done
+            for result in missed timeout; do
+              echo
+              echo "### $result"
+              echo '```text'
+              cat "mutants.out/$result.txt"
+              echo '```'
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Save the mutation results
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: mutants
+          path: mutants.out
+          overwrite: true
+
+      # Otherwise the results of the other shards look like the whole run.
+      - name: Check that every shard finished
+        if: ${{ needs.mutants.result != 'success' }}
+        run: |
+          echo '::error::Some shards did not finish, so the results are incomplete.'
+          exit 1

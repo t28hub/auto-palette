@@ -26,7 +26,7 @@ setup: && setup-wasm-bindgen
   rustup toolchain install nightly --component rustfmt
   rustup target add wasm32-unknown-unknown
   cargo install cargo-binstall
-  cargo binstall --no-confirm cargo-nextest cargo-llvm-cov cargo-deny cargo-udeps cargo-hack cargo-semver-checks
+  cargo binstall --no-confirm cargo-nextest cargo-llvm-cov cargo-deny cargo-udeps cargo-hack cargo-semver-checks cargo-mutants
   cargo binstall --no-confirm wasm-pack@{{wasm_pack_version}} zizmor@{{zizmor_version}}
   pnpm install
 
@@ -218,6 +218,26 @@ test-wasm-js-all:
 [group('coverage')]
 coverage *args='--html':
   cargo llvm-cov nextest --all-features --package auto-palette {{args}}
+
+
+# The fixed seed gives property tests the same inputs every time, so the results change only with the code.
+# Find mutants of the 1.0.0 API that no test catches
+[group('mutants')]
+mutants *args:
+  PROPTEST_RNG_SEED=0 cargo mutants {{args}}
+
+# Find mutants that no test catches in the changes since a base, including uncommitted ones
+[group('mutants')]
+mutants-diff base='origin/main': && (mutants "--in-diff" "target/mutants.diff")
+  #!/bin/sh
+  set -eu
+  mkdir -p target
+  # Add untracked files to a copy of the index, so the diff has them but they stay unstaged.
+  cp "$(git rev-parse --git-path index)" target/mutants.index
+  export GIT_INDEX_FILE=target/mutants.index
+  git add --intent-to-add crates
+  # Unlike git diff, this ignores the user's diff settings, which can hide every mutant.
+  git diff-index -p --merge-base '{{base}}' > target/mutants.diff
 
 
 # Run Rust benchmarks

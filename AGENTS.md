@@ -44,6 +44,7 @@ Run commands from the root, and use `just` recipes instead of the commands they 
 - DBSCAN neighbor order can change border assignments and palette rankings.
 - CLI tests match exact hex strings, so a changed color or swatch count breaks them.
 - Reproduce bugs through the affected public API, CLI, or Wasm wrapper. If no test catches one, add a regression test that fails before the fix.
+- After changing logic in `src/next/`, run `just mutants-diff` and follow [CONTRIBUTING.md](CONTRIBUTING.md#mutation-tests) for missed mutants.
 - Use small, deterministic image fixtures. Explain why expected palette output changes.
 - Reproduce slowdowns and benchmark before and after with the same input, algorithm settings, and environment.
 

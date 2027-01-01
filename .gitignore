@@ -11,6 +11,9 @@ coverage/
 lcov.info
 codecov.json
 
+# Mutation testing
+mutants.out*/
+
 # Node.js
 node_modules/
 dist/
