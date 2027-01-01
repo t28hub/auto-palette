@@ -39,6 +39,24 @@ impl SplitMix64 {
         let scale = (1u64 << 53) as f64;
         top_53_bits as f64 / scale
     }
+
+    /// Generates the next index from 0 up to, but not including, `len`.
+    ///
+    /// Every index is almost equally likely.
+    ///
+    /// # Arguments
+    /// * `len` - The number of indices, at least one.
+    ///
+    /// # Returns
+    /// The next index.
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "the scaled number is below `len`"
+    )]
+    pub(crate) fn next_index(&mut self, len: usize) -> usize {
+        let scaled = u128::from(self.next_u64()) * len as u128;
+        (scaled >> u64::BITS) as usize
+    }
 }
 
 #[cfg(test)]
@@ -75,6 +93,31 @@ mod tests {
 
         // Assert: the first output for seed 0 in the reference implementation.
         assert_eq!(actual, 0xe220_a839_7b1d_cdaf);
+    }
+
+    #[test]
+    fn test_next_index() {
+        // Arrange
+        let mut random = SplitMix64::new(0);
+
+        // Act
+        let actual = random.next_index(16);
+
+        // Assert
+        // The top 4 bits of the first output, 0xe220_a839_7b1d_cdaf.
+        assert_eq!(actual, 14);
+    }
+
+    #[test]
+    fn test_next_index_of_single_index() {
+        // Arrange
+        let mut random = SplitMix64::new(0);
+
+        // Act
+        let actual = random.next_index(1);
+
+        // Assert
+        assert_eq!(actual, 0);
     }
 
     #[test]

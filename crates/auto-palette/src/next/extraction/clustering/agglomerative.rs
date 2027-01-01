@@ -91,8 +91,8 @@ mod tests {
 
     use super::*;
     use crate::next::{
-        extraction::{centroid::Centroid, clustering::random::SplitMix64},
-        math::{DistanceMetric, Vector},
+        extraction::centroid::Centroid,
+        math::{DistanceMetric, SplitMix64, Vector},
         testing::extraction::{cluster_naively, point},
     };
 

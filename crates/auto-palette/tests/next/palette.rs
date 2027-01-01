@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use approx::assert_abs_diff_eq;
-use auto_palette::next::{Mood, Palette, Segmentation, Swatch, SwatchQuery};
+use auto_palette::next::{Effort, Mood, Palette, Segmentation, Swatch, SwatchQuery};
 use image::{GenericImageView, RgbaImage};
 use rstest::rstest;
 
@@ -270,15 +270,31 @@ fn test_extract_flag_position_away_from_edge<P>(
 }
 
 #[rstest]
-#[case::dark(Mood::DARK, &["#2e2f27", "#4e625a", "#504f38", "#50672c", "#696249", "#6e2a22"])]
+#[case::dark(Mood::DARK, &["#2e2f27", "#49602d", "#4e625a", "#645b45", "#6e2a22", "#71704e"])]
 #[case::light(Mood::LIGHT, &["#ce9297", "#d2ceb1", "#d4c9d8", "#dfabb0", "#e8c6bc", "#f8f4dc"])]
-#[case::muted(Mood::MUTED, &["#2e2f27", "#5c939a", "#679145", "#696249", "#8b3730", "#b4b591"])]
+#[case::muted(Mood::MUTED, &["#2e2f27", "#53848f", "#645b45", "#698e4a", "#8b3730", "#b4b591"])]
 #[case::pastel(Mood::PASTEL, &["#d4c9d8", "#dac7cd", "#dfabb0", "#e8c6bc", "#f8f4dc"])]
 #[case::vivid(Mood::VIVID, &["#d9af1b", "#e24641", "#e2b40d", "#e4bc1d", "#ecba0c", "#f9c506"])]
 fn test_select_swatches_by_mood(#[case] mood: Mood, #[case] expected: &[&str]) {
     // Arrange
     let palette = Palette::extract(&load("parrots_rgba8.png")).unwrap();
     let query = SwatchQuery::new(6).mood(mood);
+
+    // Act
+    let actual = palette.select_swatches(query);
+
+    // Assert
+    assert_eq!(format_sorted_hex_strings(&actual), expected);
+}
+
+#[rstest]
+#[case::high(Effort::High, &["#2e2f27", "#49602d", "#4e625a", "#645b45", "#6e2a22", "#71704e"])]
+#[case::medium(Effort::Medium, &["#2e2f27", "#49602d", "#4e625a", "#645b45", "#6e2a22", "#71704e"])]
+#[case::low(Effort::Low, &["#2e2f27", "#4e625a", "#504f38", "#50672c", "#696249", "#6e2a22"])]
+fn test_select_swatches_with_effort(#[case] effort: Effort, #[case] expected: &[&str]) {
+    // Arrange
+    let palette = Palette::extract(&load("parrots_rgba8.png")).unwrap();
+    let query = SwatchQuery::new(6).mood(Mood::DARK).effort(effort);
 
     // Act
     let actual = palette.select_swatches(query);

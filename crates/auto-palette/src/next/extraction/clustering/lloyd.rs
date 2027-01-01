@@ -145,8 +145,8 @@ mod tests {
 
     use super::*;
     use crate::next::{
-        extraction::clustering::{naive::Naive, random::SplitMix64},
-        math::Vector,
+        extraction::clustering::naive::Naive,
+        math::{SplitMix64, Vector},
         testing::{
             color::{BLACK, WHITE, gray},
             extraction::{point, point_from_color},

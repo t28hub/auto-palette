@@ -3,7 +3,16 @@
 use std::num::NonZeroU32;
 
 use approx::assert_abs_diff_eq;
-use auto_palette::next::{ImageRef, Palette, PaletteBuilder, Position, Segmentation, Swatch};
+use auto_palette::next::{
+    Effort,
+    ImageRef,
+    Palette,
+    PaletteBuilder,
+    Position,
+    Segmentation,
+    Swatch,
+    SwatchQuery,
+};
 use proptest::{collection::vec, prelude::*, sample::select};
 
 /// An image in RGBA.
@@ -66,6 +75,11 @@ fn any_builder() -> impl Strategy<Value = PaletteBuilder> {
     })
 }
 
+/// Generates every effort.
+fn any_effort() -> impl Strategy<Value = Effort> {
+    select(vec![Effort::High, Effort::Medium, Effort::Low])
+}
+
 /// Computes what the ratios of the swatches of an image add up to.
 fn expected_total(image: &RgbaPixels) -> f64 {
     if image.is_transparent() { 0.0 } else { 1.0 }
@@ -112,12 +126,14 @@ proptest! {
         image in any_image(),
         builder in any_builder(),
         count in 0..=8usize,
+        effort in any_effort(),
     ) {
         // Arrange
         let palette = image.extract(&builder);
+        let query = SwatchQuery::new(count).effort(effort);
 
         // Act
-        let actual = palette.select_swatches(count);
+        let actual = palette.select_swatches(query);
 
         // Assert
         let limit = count.min(palette.len());
@@ -129,12 +145,14 @@ proptest! {
         image in any_image(),
         builder in any_builder(),
         count in 1..=8usize,
+        effort in any_effort(),
     ) {
         // Arrange
         let palette = image.extract(&builder);
+        let query = SwatchQuery::new(count).effort(effort);
 
         // Act
-        let actual = palette.select_swatches(count);
+        let actual = palette.select_swatches(query);
 
         // Assert
         for swatch in actual {
@@ -148,12 +166,14 @@ proptest! {
         image in any_image(),
         builder in any_builder(),
         count in 1..=8usize,
+        effort in any_effort(),
     ) {
         // Arrange
         let palette = image.extract(&builder);
+        let query = SwatchQuery::new(count).effort(effort);
 
         // Act
-        let actual = palette.select_swatches(count);
+        let actual = palette.select_swatches(query);
 
         // Assert
         let total: f64 = actual.iter().map(Swatch::ratio).sum();
@@ -165,14 +185,16 @@ proptest! {
         image in any_image(),
         builder in any_builder(),
         count in 1..=8usize,
+        effort in any_effort(),
     ) {
         // Arrange
         let first_palette = image.extract(&builder);
         let second_palette = image.extract(&builder);
+        let query = SwatchQuery::new(count).effort(effort);
 
         // Act
-        let first = first_palette.select_swatches(count);
-        let second = second_palette.select_swatches(count);
+        let first = first_palette.select_swatches(query.clone());
+        let second = second_palette.select_swatches(query);
 
         // Assert
         prop_assert_eq!(first, second);

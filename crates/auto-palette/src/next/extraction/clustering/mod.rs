@@ -12,10 +12,7 @@ mod lloyd;
 mod naive;
 mod nearest;
 mod node;
-mod random;
 
-#[cfg(test)]
-pub(crate) use self::random::SplitMix64;
 pub(crate) use self::{
     agglomerative::Agglomerative,
     algorithm::ClusteringAlgorithm,
