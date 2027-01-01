@@ -10,9 +10,11 @@
 //! Hsl ← Rgb ← Srgb ⇄ LinearRgb
 //! Hsv ← Rgb
 //! Hwb ← Rgb
+//! Cmyk ← Rgb
 //! ```
 
 mod alpha_color;
+mod cmyk;
 mod delta_e;
 mod gamut;
 mod hsl;
@@ -37,6 +39,7 @@ pub(crate) use self::{
     srgb::Srgb,
 };
 pub use self::{
+    cmyk::Cmyk,
     hsl::Hsl,
     hsv::Hsv,
     hue::Hue,
@@ -47,7 +50,7 @@ pub use self::{
     rgb::Rgb,
 };
 
-/// A color, read as RGB, HSL, HSV, HWB, OKLab, OKLCh, or Okhsv.
+/// A color, read as RGB, HSL, HSV, HWB, CMYK, OKLab, OKLCh, or Okhsv.
 ///
 /// `==` compares the OKLab values, so colors with the same hex string can still differ.
 ///
@@ -65,6 +68,7 @@ pub use self::{
 /// assert_eq!(color.to_hsl().h.to_degrees(), 0.0);
 /// assert_eq!(color.to_hsv().to_string(), "hsv(0 100% 100%)");
 /// assert_eq!(color.to_hwb().to_string(), "hwb(0 0% 0%)");
+/// assert_eq!(color.to_cmyk().to_string(), "cmyk(0% 100% 100% 0%)");
 /// assert_eq!(
 ///     color.to_oklab().to_string(),
 ///     "oklab(0.62796 0.22486 0.12585)"
@@ -182,6 +186,16 @@ impl Color {
     #[must_use]
     pub fn to_hwb(self) -> Hwb {
         Hwb::from(self.to_rgb())
+    }
+
+    /// Converts the color to CMYK.
+    ///
+    /// # Returns
+    /// The values of [`Color::to_rgb`] in CMYK.
+    #[inline]
+    #[must_use]
+    pub fn to_cmyk(self) -> Cmyk {
+        Cmyk::from(self.to_rgb())
     }
 
     /// Formats the color as a hexadecimal string.
@@ -468,6 +482,19 @@ mod tests {
 
         // Assert
         let expected = Hwb::new(Hue::from_degrees(120.0), 0.0, 0.0);
+        assert_eq!(actual, expected);
+    }
+
+    #[test]
+    fn test_to_cmyk() {
+        // Arrange
+        let color = Color::from_linear_rgb(LinearRgb::from(Rgb::new(0, 255, 0)));
+
+        // Act
+        let actual = color.to_cmyk();
+
+        // Assert
+        let expected = Cmyk::new(1.0, 0.0, 1.0, 0.0);
         assert_eq!(actual, expected);
     }
 
