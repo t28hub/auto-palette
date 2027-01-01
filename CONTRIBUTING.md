@@ -102,6 +102,13 @@ Property tests use [proptest](https://proptest-rs.github.io/proptest/) to check 
 - When a test fails, proptest saves the seed of the input under `proptest-regressions` and tries it first in later runs. To reproduce a failure in CI, add the `cc` line in the log to the file that the log names.
 - Commit the saved file with the fix, and add an ordinary test with the failing input. After a change to how inputs are generated, a seed can produce a different input.
 
+## Mutation Tests
+
+[cargo-mutants](https://mutants.rs/) breaks the code in one place at a time and lists the changes, called mutants, that no test catches. It covers `crates/auto-palette/src/next/`.
+
+- Run `just mutants-diff` to check your changes since `origin/main`. All of `next` takes hours with `just mutants`, so a [weekly workflow](.github/workflows/mutants.yml) runs it and lists the missed mutants in its summary.
+- For a missed mutant, add a test that checks the result it changes. If no test can catch it, exclude it in `.cargo/mutants.toml` with the reason.
+
 ## Releases
 
 1. Move the Unreleased entries in `CHANGELOG.md` to a dated section.

@@ -37,3 +37,9 @@ opt-level = 3
 
 [profile.release]
 lto = true
+
+# For cargo-mutants, which rebuilds for every mutant: level 1 builds faster than 3, and level 0 tests are too slow.
+[profile.mutants]
+inherits  = "test"
+opt-level = 1
+debug     = "none"

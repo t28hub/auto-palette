@@ -1,0 +1,14 @@
+all_features  = true
+examine_globs = ["crates/auto-palette/src/next/**/*.rs"]
+profile       = "mutants"
+
+# Skip the tests of the current API and the doc tests, which take most of the time.
+additional_cargo_test_args = ["--lib", "--test", "next"]
+
+# Mutants that no test can be expected to catch. Match them by function, since line numbers shift.
+exclude_re = [
+  # Differs only when a color difference equals the threshold exactly.
+  "replace < with <= in map_like_css$",
+  # Visits the same cells in the reverse order.
+  'replace \+= with -= in Grid<N>::find_near$',
+]
