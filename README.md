@@ -85,7 +85,7 @@ cargo install auto-palette-cli
 Then pass it an image:
 
 ```sh
-$ auto-palette-cli path/to/your_image.jpg --count 6 --color-space rgb --output-format table
+$ auto-palette path/to/your_image.jpg --count 6 --color-space rgb --output-format table
 +---+-------------------+------------+------------+
 | # | Color             | Position   | Population |
 +---+-------------------+------------+------------+

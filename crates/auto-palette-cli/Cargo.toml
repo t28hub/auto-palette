@@ -13,6 +13,12 @@ license.workspace    = true
 keywords             = ["color", "color-extraction", "color-palette", "image", "palette"]
 categories           = ["algorithms", "command-line-utilities", "graphics", "multimedia::images"]
 
+[[bin]]
+# The docs would overwrite those of the `auto-palette` library.
+doc  = false
+name = "auto-palette"
+path = "src/main.rs"
+
 [dependencies]
 anyhow       = { workspace = true }
 arboard      = { workspace = true }

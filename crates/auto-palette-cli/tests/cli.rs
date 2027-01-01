@@ -17,7 +17,7 @@ use rstest::rstest;
 /// The auto-palette command.
 #[must_use]
 fn auto_palette() -> Command {
-    Command::cargo_bin("auto-palette-cli").unwrap()
+    Command::cargo_bin("auto-palette").unwrap()
 }
 
 #[test]
@@ -77,7 +77,7 @@ fn test_closed_stdout(#[case] path: &str) {
     let (reader, writer) = io::pipe().unwrap();
     drop(reader);
 
-    let assert = process::Command::cargo_bin("auto-palette-cli")
+    let assert = process::Command::cargo_bin("auto-palette")
         .unwrap()
         .arg(path)
         .arg("--algorithm")

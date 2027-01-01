@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Rename the CLI command from `auto-palette-cli` to `auto-palette`. Run `cargo uninstall auto-palette-cli` before upgrading. (#476)
 - Raise the minimum supported Rust version from 1.86 to 1.88. (#295)
 - Replace `Error::PaletteExtractionError` with `Error::Extraction`, and `Error::SwatchSelectionError` with `Error::Selection`. (#255)
 - Merge `Error::UnsupportedAlgorithm` and `Error::UnsupportedTheme` into `Error::Unsupported`. (#255)
