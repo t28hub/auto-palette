@@ -8,7 +8,7 @@ pub(super) struct Nearest {
     /// The distance to the nearest center.
     pub(super) distance: f64,
     /// The distance to the second nearest center, infinite if there is one center.
-    pub(super) runner_up: f64,
+    pub(super) second_distance: f64,
 }
 
 /// Finds the nearest centers of a point by measuring every center.
@@ -22,21 +22,21 @@ pub(super) struct Nearest {
 pub(super) fn find_nearest<const N: usize>(point: Point<N>, centers: &[Point<N>]) -> Nearest {
     let mut center = 0;
     let mut squared = f64::INFINITY;
-    let mut runner_up_squared = f64::INFINITY;
+    let mut second_squared = f64::INFINITY;
     for (index, &other) in centers.iter().enumerate() {
         let distance = point.distance(other, DistanceMetric::SquaredEuclidean);
         if distance < squared {
-            runner_up_squared = squared;
+            second_squared = squared;
             squared = distance;
             center = index;
-        } else if distance < runner_up_squared {
-            runner_up_squared = distance;
+        } else if distance < second_squared {
+            second_squared = distance;
         }
     }
     Nearest {
         center,
         distance: squared.sqrt(),
-        runner_up: runner_up_squared.sqrt(),
+        second_distance: second_squared.sqrt(),
     }
 }
 
@@ -61,7 +61,7 @@ mod tests {
         // Assert: 0.4 to white and 0.6 to black.
         assert_eq!(actual.center, 1);
         assert_abs_diff_eq!(actual.distance, 0.4, epsilon = 1e-6);
-        assert_abs_diff_eq!(actual.runner_up, 0.6, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.second_distance, 0.6, epsilon = 1e-6);
     }
 
     #[test]
@@ -74,7 +74,7 @@ mod tests {
 
         // Assert
         assert_eq!(actual.center, 0);
-        assert_eq!(actual.distance, actual.runner_up);
+        assert_eq!(actual.distance, actual.second_distance);
     }
 
     #[test]
@@ -83,6 +83,6 @@ mod tests {
         let actual = find_nearest(point_from_color(BLACK), &[point_from_color(WHITE)]);
 
         // Assert
-        assert_eq!(actual.runner_up, f64::INFINITY);
+        assert_eq!(actual.second_distance, f64::INFINITY);
     }
 }

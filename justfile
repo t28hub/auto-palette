@@ -223,7 +223,7 @@ coverage *args='--html':
 # Run Rust benchmarks
 [group('bench')]
 bench:
-  cargo bench --package auto-palette
+  cargo bench --package auto-palette --features unstable-next
 
 # Run WASM JavaScript benchmarks
 [group('bench')]

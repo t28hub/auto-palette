@@ -139,6 +139,10 @@ impl Palette {
     #[must_use]
     pub fn select_swatches(&self, query: impl Into<SwatchQuery>) -> Vec<Swatch> {
         let query = query.into();
+        if query.count() == 0 {
+            return Vec::new();
+        }
+
         let mut scored_swatches = Vec::with_capacity(self.len());
         for (&swatch, &saliency) in self.swatches.iter().zip(&self.saliencies) {
             let Some(degree) = query.measure(swatch.color()) else {
@@ -276,6 +280,18 @@ mod tests {
 
         // Assert
         assert_eq!(actual.len(), 1);
+    }
+
+    #[test]
+    fn test_select_swatches_zero_count() {
+        // Arrange
+        let palette = Palette::of_colors(black_and_white());
+
+        // Act
+        let actual = palette.select_swatches(0);
+
+        // Assert
+        assert_eq!(actual.len(), 0);
     }
 
     #[test]

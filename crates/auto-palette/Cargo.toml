@@ -42,6 +42,11 @@ required-features = ["image"]
 harness = false
 name    = "algorithm"
 
+[[bench]]
+harness           = false
+name              = "next"
+required-features = ["unstable-next"]
+
 [dependencies]
 image      = { workspace = true, optional = true }
 num-traits = { workspace = true }

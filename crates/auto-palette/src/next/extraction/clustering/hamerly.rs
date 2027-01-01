@@ -109,7 +109,7 @@ impl Bounds {
         let nearest = find_nearest(point, centers);
         *center = nearest.center;
         self.upper = nearest.distance;
-        self.lower = nearest.runner_up;
+        self.lower = nearest.second_distance;
     }
 }
 
