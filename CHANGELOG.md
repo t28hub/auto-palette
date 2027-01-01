@@ -40,6 +40,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Security
 
 - Upgrade Vite and drop `rimraf` to resolve vulnerabilities in npm development dependencies. (#293)
+- Upgrade `ws`, an npm development dependency, to fix two denial-of-service vulnerabilities. (#503)
 
 ## [v0.9.4](https://github.com/t28hub/auto-palette/compare/v0.9.3...v0.9.4) - 2026-12-28
 
