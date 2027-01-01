@@ -8,12 +8,14 @@
 //! ```text
 //! Rgb → LinearRgb ⇄ Oklab ⇄ Oklch → Okhsv
 //! Hsl ← Rgb ← Srgb ⇄ LinearRgb
+//! Hsv ← Rgb
 //! ```
 
 mod alpha_color;
 mod delta_e;
 mod gamut;
 mod hsl;
+mod hsv;
 mod hue;
 mod linear_rgb;
 mod okhsv;
@@ -32,9 +34,9 @@ pub(crate) use self::{
     linear_rgb::LinearRgb,
     srgb::Srgb,
 };
-pub use self::{hsl::Hsl, hue::Hue, okhsv::Okhsv, oklab::Oklab, oklch::Oklch, rgb::Rgb};
+pub use self::{hsl::Hsl, hsv::Hsv, hue::Hue, okhsv::Okhsv, oklab::Oklab, oklch::Oklch, rgb::Rgb};
 
-/// A color, read as RGB, HSL, OKLab, OKLCh, or Okhsv.
+/// A color, read as RGB, HSL, HSV, OKLab, OKLCh, or Okhsv.
 ///
 /// `==` compares the OKLab values, so colors with the same hex string can still differ.
 ///
@@ -50,6 +52,7 @@ pub use self::{hsl::Hsl, hue::Hue, okhsv::Okhsv, oklab::Oklab, oklch::Oklch, rgb
 /// assert_eq!(color.to_rgb().to_string(), "rgb(255, 0, 0)");
 /// assert_eq!(color.to_hsl().to_string(), "hsl(0 100% 50%)");
 /// assert_eq!(color.to_hsl().h.to_degrees(), 0.0);
+/// assert_eq!(color.to_hsv().to_string(), "hsv(0 100% 100%)");
 /// assert_eq!(
 ///     color.to_oklab().to_string(),
 ///     "oklab(0.62796 0.22486 0.12585)"
@@ -147,6 +150,16 @@ impl Color {
     #[must_use]
     pub fn to_hsl(self) -> Hsl {
         Hsl::from(self.to_rgb())
+    }
+
+    /// Converts the color to HSV.
+    ///
+    /// # Returns
+    /// The values of [`Color::to_rgb`] in HSV.
+    #[inline]
+    #[must_use]
+    pub fn to_hsv(self) -> Hsv {
+        Hsv::from(self.to_rgb())
     }
 
     /// Formats the color as a hexadecimal string.
@@ -354,7 +367,8 @@ mod tests {
         let actual = color.to_oklch();
 
         // Assert
-        assert_eq!(actual, Oklch::new(0.5, 0.0, Hue::from_degrees(0.0)));
+        let expected = Oklch::new(0.5, 0.0, Hue::from_degrees(0.0));
+        assert_eq!(actual, expected);
     }
 
     #[test]
@@ -378,8 +392,10 @@ mod tests {
         // Act
         let actual = color.to_rgb();
 
-        // Assert: still a green.
-        assert_eq!(actual, Rgb::new(0, 194, 72));
+        // Assert
+        // Still a green.
+        let expected = Rgb::new(0, 194, 72);
+        assert_eq!(actual, expected);
     }
 
     #[test]
@@ -391,7 +407,8 @@ mod tests {
         let actual = color.to_hsl();
 
         // Assert
-        assert_eq!(actual, Hsl::new(Hue::from_degrees(120.0), 1.0, 0.5));
+        let expected = Hsl::new(Hue::from_degrees(120.0), 1.0, 0.5);
+        assert_eq!(actual, expected);
     }
 
     #[test]
@@ -404,6 +421,19 @@ mod tests {
 
         // Assert
         assert_eq!([actual.h.to_degrees(), actual.s], [0.0, 0.0]);
+    }
+
+    #[test]
+    fn test_to_hsv() {
+        // Arrange
+        let color = Color::from_linear_rgb(LinearRgb::from(Rgb::new(0, 255, 0)));
+
+        // Act
+        let actual = color.to_hsv();
+
+        // Assert
+        let expected = Hsv::new(Hue::from_degrees(120.0), 1.0, 1.0);
+        assert_eq!(actual, expected);
     }
 
     #[test]
