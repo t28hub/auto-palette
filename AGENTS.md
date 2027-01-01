@@ -1,18 +1,18 @@
 # AGENTS.md
 
-auto-palette extracts colors from images via a Rust library, CLI, and Wasm package for browsers and Node.js.
+auto-palette extracts prominent color palettes from images. It is available as a Rust library and CLI tool, with WebAssembly bindings for browsers and Node.js.
 
 ## Project Structure
 
 | Path | Responsibility |
 | --- | --- |
-| `crates/auto-palette/` | Core color and palette algorithms, with `src/next/` gated by `unstable-next`. |
-| `crates/auto-palette-cli/` | CLI arguments and output formats, with integration tests in `tests/`. |
-| `crates/auto-palette-wasm/` | Rust Wasm bindings. |
-| `packages/auto-palette-wasm/` | `@auto-palette/wasm` TypeScript wrapper, bundling, and tests. |
-| `gfx/` | Image fixtures for tests and examples. |
+| `crates/auto-palette/` | Rust library, with the experimental API in `src/next/` behind `unstable-next`. |
+| `crates/auto-palette-cli/` | CLI tool built on the library, with integration tests in `tests/`. |
+| `crates/auto-palette-wasm/` | WebAssembly bindings for the library, written in Rust. |
+| `packages/auto-palette-wasm/` | `@auto-palette/wasm`, the TypeScript wrapper of the bindings for browsers and Node.js. |
+| `gfx/` | Images for tests, benchmarks, examples, and READMEs. |
 
-The CLI and Wasm use the stable `Palette` API.
+The CLI tool and WebAssembly bindings use the stable `Palette` API.
 
 ## Development Guidelines
 
@@ -26,21 +26,21 @@ The CLI and Wasm use the stable `Palette` API.
 
 ## Commands
 
-Run commands from the root. Run `just` to list recipes, see [CONTRIBUTING.md](CONTRIBUTING.md#pull-requests) for setup, and see [CI](.github/workflows/ci.yml) for checks by target.
+Run commands from the root, and use `just` recipes instead of the commands they wrap. Run `just` to list recipes, see [CONTRIBUTING.md](CONTRIBUTING.md#pull-requests) for setup, and see [CI](.github/workflows/ci.yml) for checks by target.
 
 | Task | Command |
 | --- | --- |
 | Format, then lint | `just format`, then `just lint` |
-| Default Rust tests | `cargo nextest run --tests --all-features --workspace --exclude auto-palette-wasm` |
-| Focused Rust tests | `just test-lib [filter]` or `just test-cli` |
+| Default Rust tests | `just test-lib`, then `just test-cli` |
+| Focused Rust tests | `just test-lib <filter>` |
 | Check features and MSRV | `just features` and `just msrv` |
 | Library docs and [examples](crates/auto-palette/examples/README.md) | `just test-doc` and `just examples` |
-| Markdown lint | `./node_modules/.bin/markdownlint-cli2 <file>` |
+| Markdown lint | `just lint-markdown` |
 | Rust benchmarks | `just bench` |
 
 ## Testing
 
-- Run default tests for Rust core or CLI changes. They enable `unstable-next` and cover the CLI's use of the library.
+- Run default tests for Rust core or CLI changes. `just test-lib` enables `unstable-next`, and `just test-cli` covers the CLI's use of the library.
 - DBSCAN neighbor order can change border assignments and palette rankings.
 - CLI tests match exact hex strings, so a changed color or swatch count breaks them.
 - Reproduce bugs through the affected public API, CLI, or Wasm wrapper. If no test catches one, add a regression test that fails before the fix.
