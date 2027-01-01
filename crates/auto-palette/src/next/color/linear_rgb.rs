@@ -1,6 +1,6 @@
 use std::sync::LazyLock;
 
-use super::{AlphaColor, Oklab, Rgb, Srgb};
+use super::{AlphaColor, Oklab, Rgb, Srgb, rgb::MAX_CHANNEL};
 use crate::next::math::{Matrix, Vector};
 
 /// A color in linear sRGB.
@@ -47,7 +47,7 @@ impl From<Rgb> for LinearRgb {
     fn from(Rgb { r, g, b }: Rgb) -> Self {
         /// The linear values of the 256 gamma-encoded sRGB channel values.
         static SRGB_TO_LINEAR: LazyLock<[f64; 256]> =
-            LazyLock::new(|| std::array::from_fn(|value| decode(value as f64 / 255.0)));
+            LazyLock::new(|| std::array::from_fn(|value| decode(value as f64 / MAX_CHANNEL)));
 
         let table: &[f64; 256] = &SRGB_TO_LINEAR;
         Self::new(

@@ -2,6 +2,9 @@ use std::fmt;
 
 use super::Srgb;
 
+/// The largest value of an 8-bit channel.
+pub(super) const MAX_CHANNEL: f64 = 255.0;
+
 /// A color in 8-bit sRGB, the usual RGB of hex codes such as `#ff00ab`.
 ///
 /// See [`Color`](super::Color) for an example.
@@ -61,7 +64,7 @@ impl From<Srgb> for Rgb {
     reason = "the value is clamped to 0 to 255"
 )]
 fn quantize(value: f64) -> u8 {
-    let scaled = (value.clamp(0.0, 1.0) * 255.0).round();
+    let scaled = (value.clamp(0.0, 1.0) * MAX_CHANNEL).round();
     scaled as u8
 }
 

@@ -1,6 +1,6 @@
 use std::fmt;
 
-use super::{Hue, Rgb};
+use super::{Hue, Rgb, rgb::MAX_CHANNEL};
 use crate::next::math::round;
 
 /// A color in HSL, sRGB as hue, saturation, and lightness.
@@ -47,7 +47,7 @@ impl fmt::Display for Hsl {
 impl From<Rgb> for Hsl {
     fn from(rgb: Rgb) -> Self {
         /// The sum of the largest and smallest channels of white.
-        const MAX_SUM: f64 = 510.0;
+        const MAX_SUM: f64 = 2.0 * MAX_CHANNEL;
 
         let Rgb { r, g, b } = rgb;
         let max = f64::from(r.max(g).max(b));
