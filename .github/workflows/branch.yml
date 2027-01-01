@@ -1,4 +1,4 @@
-name: Branch
+name: Check branch name
 
 on:
   pull_request:

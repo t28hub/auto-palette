@@ -1,4 +1,4 @@
-name: FOSSA
+name: Run FOSSA scan
 
 on:
   push:
