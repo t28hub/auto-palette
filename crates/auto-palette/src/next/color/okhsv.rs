@@ -23,6 +23,7 @@
 use super::{
     Color,
     GamutMapping,
+    Hue,
     LinearRgb,
     Oklab,
     Oklch,
@@ -42,8 +43,8 @@ use super::{
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
 #[non_exhaustive]
 pub struct Okhsv {
-    /// The hue in degrees, the same as in OKLCh.
-    pub h: f64,
+    /// The hue, the same as in OKLCh.
+    pub h: Hue,
     /// The saturation, from 0.0 for a gray to 1.0 for the most vivid sRGB color of the hue.
     pub s: f64,
     /// The value, from 0.0 for black to 1.0 for white and the most vivid sRGB color of the hue.
@@ -54,14 +55,14 @@ impl Okhsv {
     /// Creates a color in Okhsv from its hue, saturation, and value.
     ///
     /// # Arguments
-    /// * `h` - The hue in degrees.
+    /// * `h` - The hue.
     /// * `s` - The saturation.
     /// * `v` - The value.
     ///
     /// # Returns
     /// An Okhsv color with the given `h`, `s`, and `v` values.
     #[inline]
-    pub(crate) const fn new(h: f64, s: f64, v: f64) -> Self {
+    pub(crate) const fn new(h: Hue, s: f64, v: f64) -> Self {
         Self { h, s, v }
     }
 }
@@ -254,7 +255,7 @@ mod tests {
         let actual = Okhsv::from(oklch);
 
         // Assert
-        assert_abs_diff_eq!(actual.h, oklch.h, epsilon = 1e-5);
+        assert_abs_diff_eq!(actual.h.to_degrees(), oklch.h.to_degrees(), epsilon = 1e-5);
         assert_abs_diff_eq!(actual.s, 1.0, epsilon = 1e-12);
         assert_abs_diff_eq!(actual.v, 1.0, epsilon = 1e-12);
     }
@@ -322,7 +323,7 @@ mod tests {
     #[test]
     fn test_from_oklch_subnormal_lightness() {
         // Arrange
-        let oklch = Oklch::new(1e-310, 0.0, 0.0);
+        let oklch = Oklch::new(1e-310, 0.0, Hue::from_degrees(0.0));
 
         // Act
         let actual = Okhsv::from(oklch);
@@ -369,7 +370,6 @@ mod tests {
             let actual = Okhsv::from(oklch);
 
             // Assert
-            prop_assert!((0.0..360.0).contains(&actual.h), "h: {}", actual.h);
             prop_assert!((0.0..=1.0).contains(&actual.s), "s: {}", actual.s);
             prop_assert!((0.0..=1.0).contains(&actual.v), "v: {}", actual.v);
         }
@@ -391,7 +391,7 @@ mod tests {
     #[cfg(feature = "serde")]
     fn test_serialize() {
         // Arrange
-        let okhsv = Okhsv::new(120.0, 0.75, 0.25);
+        let okhsv = Okhsv::new(Hue::from_degrees(120.0), 0.75, 0.25);
 
         // Assert
         assert_ser_tokens(

@@ -98,7 +98,7 @@ mod tests {
     use serde_test::{Token, assert_ser_tokens};
 
     use super::*;
-    use crate::next::testing::color::color;
+    use crate::next::{color::Hue, testing::color::color};
 
     #[rstest]
     #[case::without_trailing_zeros(Oklab::new(0.54, -0.1, -0.02), "oklab(0.54 -0.1 -0.02)")]
@@ -161,7 +161,7 @@ mod tests {
     #[test]
     fn test_from_oklch() {
         // Arrange
-        let oklch = Oklch::new(0.627_955, 0.257_683, 29.233_834);
+        let oklch = Oklch::new(0.627_955, 0.257_683, Hue::from_degrees(29.233_834));
 
         // Act
         let actual = Oklab::from(oklch);

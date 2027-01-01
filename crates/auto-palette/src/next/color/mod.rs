@@ -14,6 +14,7 @@ mod alpha_color;
 mod delta_e;
 mod gamut;
 mod hsl;
+mod hue;
 mod linear_rgb;
 mod okhsv;
 mod oklab;
@@ -31,7 +32,7 @@ pub(crate) use self::{
     linear_rgb::LinearRgb,
     srgb::Srgb,
 };
-pub use self::{hsl::Hsl, okhsv::Okhsv, oklab::Oklab, oklch::Oklch, rgb::Rgb};
+pub use self::{hsl::Hsl, hue::Hue, okhsv::Okhsv, oklab::Oklab, oklch::Oklch, rgb::Rgb};
 
 /// A color, read as RGB, HSL, OKLab, OKLCh, or Okhsv.
 ///
@@ -48,6 +49,7 @@ pub use self::{hsl::Hsl, okhsv::Okhsv, oklab::Oklab, oklch::Oklch, rgb::Rgb};
 /// assert_eq!(color.to_string(), "#ff0000");
 /// assert_eq!(color.to_rgb().to_string(), "rgb(255, 0, 0)");
 /// assert_eq!(color.to_hsl().to_string(), "hsl(0 100% 50%)");
+/// assert_eq!(color.to_hsl().h.to_degrees(), 0.0);
 /// assert_eq!(
 ///     color.to_oklab().to_string(),
 ///     "oklab(0.62796 0.22486 0.12585)"
@@ -352,7 +354,7 @@ mod tests {
         let actual = color.to_oklch();
 
         // Assert
-        assert_eq!(actual, Oklch::new(0.5, 0.0, 0.0));
+        assert_eq!(actual, Oklch::new(0.5, 0.0, Hue::from_degrees(0.0)));
     }
 
     #[test]
@@ -371,7 +373,7 @@ mod tests {
     #[test]
     fn test_to_rgb_maps_color_outside_gamut() {
         // Arrange
-        let color = Color::from_oklab(Oklab::from(Oklch::new(0.7, 0.4, 150.0)));
+        let color = Color::from_oklab(Oklab::from(Oklch::new(0.7, 0.4, Hue::from_degrees(150.0))));
 
         // Act
         let actual = color.to_rgb();
@@ -389,7 +391,7 @@ mod tests {
         let actual = color.to_hsl();
 
         // Assert
-        assert_eq!(actual, Hsl::new(120.0, 1.0, 0.5));
+        assert_eq!(actual, Hsl::new(Hue::from_degrees(120.0), 1.0, 0.5));
     }
 
     #[test]
@@ -401,7 +403,7 @@ mod tests {
         let actual = color.to_hsl();
 
         // Assert
-        assert_eq!([actual.h, actual.s], [0.0, 0.0]);
+        assert_eq!([actual.h.to_degrees(), actual.s], [0.0, 0.0]);
     }
 
     #[test]
