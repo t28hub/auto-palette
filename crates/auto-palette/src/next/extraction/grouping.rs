@@ -100,8 +100,8 @@ mod tests {
     use super::*;
     use crate::next::{
         color::Color,
-        extraction::clustering::SplitMix64,
         image::NormalizedPosition,
+        math::SplitMix64,
         testing::{
             color::{color, gray},
             extraction::{cluster_naively, segment},

@@ -1,7 +1,6 @@
-use super::random::SplitMix64;
 use crate::next::{
     extraction::{centroid::Centroid, point::Point},
-    math::DistanceMetric,
+    math::{DistanceMetric, SplitMix64},
 };
 
 /// A method that selects the initial centers of k-means.

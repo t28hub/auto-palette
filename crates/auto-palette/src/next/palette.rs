@@ -130,6 +130,8 @@ impl Palette {
     /// toward those that meet it better. The ratios are still shares of the whole image, so they add
     /// up to the share of the colors that meet the condition, which can be less than 1.0.
     ///
+    /// An [`Effort`](crate::next::Effort) in the query trades how good the swatches are for speed.
+    ///
     /// # Arguments
     /// * `query` - The largest number of swatches, none for 0, or a [`SwatchQuery`].
     ///
@@ -156,7 +158,7 @@ impl Palette {
         }
 
         let problem = SelectionProblem::of_swatches(&scored_swatches, query.count());
-        Strategy::default().apply(&problem)
+        Strategy::from(query.selection_effort()).apply(&problem)
     }
 }
 

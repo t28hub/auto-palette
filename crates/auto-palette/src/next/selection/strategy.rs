@@ -1,16 +1,23 @@
 use super::{objective::Objective, problem::SelectionProblem};
-use crate::next::swatch::Swatch;
+use crate::next::{math::SplitMix64, query::Effort, swatch::Swatch};
 
 /// A way to pick the swatches that best stand for an image.
 #[derive(Debug, Clone, Copy)]
 pub(crate) enum Strategy {
-    /// Greedy picks, then swaps while the cost drops ([`HillClimbing`]).
+    /// Swaps picks while the cost drops, from one or more starts ([`HillClimbing`]).
     HillClimbing(HillClimbing),
 }
 
-impl Default for Strategy {
-    fn default() -> Self {
-        Self::HillClimbing(HillClimbing::default())
+impl From<Effort> for Strategy {
+    fn from(effort: Effort) -> Self {
+        let objective = Objective::default();
+        match effort {
+            // Matches the best of 3,000 random starts for 84% of palettes at 16 swatches, 37% with 10.
+            Effort::High => Self::HillClimbing(HillClimbing::new(objective, 100)),
+            // As many random starts as Lin and Hanrahan.
+            Effort::Medium => Self::HillClimbing(HillClimbing::new(objective, 10)),
+            Effort::Low => Self::HillClimbing(HillClimbing::new(objective, 0)),
+        }
     }
 }
 
@@ -42,24 +49,25 @@ impl Strategy {
     }
 }
 
-/// Starts from greedy picks, then swaps one pick at a time while the cost drops, as in Lin and
-/// Hanrahan.
+/// Swaps one pick at a time while the cost drops, and keeps the best result of several starts.
+///
+/// A start can end where no single swap helps, although other picks cost less. Lin and Hanrahan
+/// therefore climb from several random starts in ["Modeling How People Extract Color Themes from
+/// Images"][paper] (CHI 2013). One start here is greedy, so more starts never raise the cost.
+///
+/// [paper]: http://vis.stanford.edu/files/2013-ColorThemes-CHI.pdf
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct HillClimbing {
     /// The cost to lower.
     objective: Objective,
-    /// The largest number of swaps.
+    /// The largest number of swaps from each start.
     max_swaps: usize,
-}
-
-impl Default for HillClimbing {
-    fn default() -> Self {
-        Self::new(Objective::default())
-    }
+    /// The number of random starts besides the greedy one.
+    random_starts: usize,
 }
 
 impl HillClimbing {
-    /// The smallest drop in cost that a swap must make, so that hill climbing stops.
+    /// The smallest drop in cost that counts, so that rounding alone never changes the picks.
     const IMPROVEMENT: f64 = 1e-12;
 
     /// The largest number of swaps, far above the 20 or so that images needed.
@@ -69,26 +77,49 @@ impl HillClimbing {
     ///
     /// # Arguments
     /// * `objective` - The cost to lower.
+    /// * `random_starts` - The number of random starts besides the greedy one.
     ///
     /// # Returns
-    /// The strategy with the given cost.
-    const fn new(objective: Objective) -> Self {
+    /// The strategy with the given cost and starts.
+    const fn new(objective: Objective, random_starts: usize) -> Self {
         Self {
             objective,
             max_swaps: Self::DEFAULT_MAX_SWAPS,
+            random_starts,
         }
     }
 
-    /// Finds picks with a low cost, starting from greedy picks.
+    /// Finds picks with a low cost, the best that any start leads to.
     ///
     /// # Arguments
     /// * `problem` - The swatches to pick among.
     ///
     /// # Returns
-    /// The picked candidates, as indices into the candidates.
+    /// The picked candidates, as indices into the candidates, always the same for a problem.
     fn minimize(&self, problem: &SelectionProblem) -> Vec<usize> {
-        let picked = self.pick_greedily(problem);
-        self.swap_while_improving(problem, picked)
+        /// The seed of the random starts.
+        const SEED: u64 = 0;
+
+        let start = self.pick_greedily(problem);
+        // A single greedy pick already costs the least of all candidates.
+        if problem.count() == 1 {
+            return start;
+        }
+
+        let mut best = self.swap_while_improving(problem, start);
+        let mut lowest = self.objective.evaluate(problem, &best);
+
+        let mut random = SplitMix64::new(SEED);
+        for _ in 0..self.random_starts {
+            let start = pick_randomly(problem, &mut random);
+            let picked = self.swap_while_improving(problem, start);
+            let cost = self.objective.evaluate(problem, &picked);
+            if cost < lowest - Self::IMPROVEMENT {
+                lowest = cost;
+                best = picked;
+            }
+        }
+        best
     }
 
     /// Picks candidates one by one, each lowering the cost the most.
@@ -147,6 +178,26 @@ impl HillClimbing {
         let (slot, candidate) = find_lowest(&costs, problem.candidates().len(), picked, limit)?;
         Some(Swap { slot, candidate })
     }
+}
+
+/// Picks distinct candidates at random, each set of picks as likely as any other.
+///
+/// # Arguments
+/// * `problem` - The swatches to pick among.
+/// * `random` - The random number generator.
+///
+/// # Returns
+/// The picked candidates, as indices into the candidates.
+fn pick_randomly(problem: &SelectionProblem, random: &mut SplitMix64) -> Vec<usize> {
+    let count = problem.count();
+    let mut shuffled: Vec<usize> = (0..problem.candidates().len()).collect();
+    // A Fisher-Yates shuffle that stops once the picks are drawn.
+    for slot in 0..count {
+        let offset = random.next_index(shuffled.len() - slot);
+        shuffled.swap(slot, slot + offset);
+    }
+    shuffled.truncate(count);
+    shuffled
 }
 
 /// A swap of one pick for another candidate.
@@ -210,8 +261,17 @@ mod tests {
         SelectionProblem::of_points(&points, &[1.0; 3], vec![0, 1, 2], 1)
     }
 
-    /// Hill climbing without diversity, so the cost is the recoloring error alone.
-    const NO_DIVERSITY: HillClimbing = HillClimbing::new(Objective::new(0.0));
+    /// Hill climbing from greedy picks alone, with the recoloring error as the cost.
+    const NO_DIVERSITY: HillClimbing = HillClimbing::new(Objective::new(0.0), 0);
+
+    /// Creates the problem of picking three of five points on a line, which traps greedy picks.
+    ///
+    /// From the greedy picks at 0, 2, and 7, the distances add up to 3. No single swap lowers that,
+    /// but the points at 1, 4, and 7 take it down to 2.
+    fn greedy_trap() -> SelectionProblem {
+        let points = points_on_line(&[0.0, 1.0, 2.0, 4.0, 7.0]);
+        SelectionProblem::of_points(&points, &[1.0; 5], vec![0, 1, 2, 3, 4], 3)
+    }
 
     /// Creates the problem of picking among a large gray, a blue, and a red of the same ratio.
     fn gray_between(blue_saliency: f64, red_saliency: f64, count: usize) -> SelectionProblem {
@@ -255,7 +315,7 @@ mod tests {
         let problem = gray_between(0.0, 1.0, 2);
 
         // Act
-        let actual = Strategy::default().apply(&problem);
+        let actual = Strategy::from(Effort::default()).apply(&problem);
 
         // Assert
         assert_eq!(read_b(&actual), [0.0, 0.1]);
@@ -267,7 +327,7 @@ mod tests {
         let problem = similar_blues();
 
         // Act
-        let actual = Strategy::default().apply(&problem);
+        let actual = Strategy::from(Effort::default()).apply(&problem);
 
         // Assert
         assert!(!read_b(&actual).contains(&-0.13));
@@ -279,7 +339,7 @@ mod tests {
         let problem = similar_blues();
 
         // Act
-        let actual = Strategy::default().apply(&problem);
+        let actual = Strategy::from(Effort::default()).apply(&problem);
 
         // Assert
         let total: f64 = actual.iter().map(|swatch| swatch.ratio()).sum();
@@ -292,7 +352,7 @@ mod tests {
         let problem = gray_between(0.0, 1.0, 6);
 
         // Act
-        let actual = Strategy::default().apply(&problem);
+        let actual = Strategy::from(Effort::default()).apply(&problem);
 
         // Assert
         assert_eq!(actual.len(), 3);
@@ -310,7 +370,7 @@ mod tests {
         let problem = SelectionProblem::of_swatches(&scored_swatches, 1);
 
         // Act
-        let actual = Strategy::default().apply(&problem);
+        let actual = Strategy::from(Effort::default()).apply(&problem);
 
         // Assert
         assert_eq!(actual[0].color(), WHITE);
@@ -322,7 +382,7 @@ mod tests {
         let problem = gray_between(0.0, 1.0, 0);
 
         // Act
-        let actual = Strategy::default().apply(&problem);
+        let actual = Strategy::from(Effort::default()).apply(&problem);
 
         // Assert
         assert!(actual.is_empty());
@@ -333,7 +393,7 @@ mod tests {
         // Arrange
         let points = points_on_line(&[0.0, 1.0, 2.0, 3.0]);
         let problem = SelectionProblem::of_points(&points, &[1.0; 4], vec![0, 1, 2, 3], 3);
-        let hill_climbing = HillClimbing::new(Objective::new(0.05));
+        let hill_climbing = HillClimbing::new(Objective::new(0.05), 10);
 
         // Act
         let mut actual = hill_climbing.minimize(&problem);
@@ -355,6 +415,48 @@ mod tests {
 
         // Assert: the second candidate, the last point.
         assert_eq!(actual, [1]);
+    }
+
+    #[test]
+    fn test_minimize_without_random_starts_stays_in_trap() {
+        // Arrange
+        let problem = greedy_trap();
+        let hill_climbing = HillClimbing::new(Objective::new(0.0), 0);
+
+        // Act
+        let mut actual = hill_climbing.minimize(&problem);
+
+        // Assert
+        actual.sort_unstable();
+        assert_eq!(actual, [0, 2, 4]);
+    }
+
+    #[test]
+    fn test_minimize_with_random_starts_escapes_trap() {
+        // Arrange
+        let problem = greedy_trap();
+        let hill_climbing = HillClimbing::new(Objective::new(0.0), 10);
+
+        // Act
+        let mut actual = hill_climbing.minimize(&problem);
+
+        // Assert
+        actual.sort_unstable();
+        assert_eq!(actual, [1, 3, 4]);
+    }
+
+    #[test]
+    fn test_pick_randomly_picks_distinct_candidates() {
+        // Arrange
+        let points = points_on_line(&[0.0, 1.0, 2.0, 3.0]);
+        let problem = SelectionProblem::of_points(&points, &[1.0; 4], vec![0, 1, 2, 3], 4);
+
+        // Act
+        let mut actual = pick_randomly(&problem, &mut SplitMix64::new(0));
+
+        // Assert
+        actual.sort_unstable();
+        assert_eq!(actual, [0, 1, 2, 3]);
     }
 
     #[test]

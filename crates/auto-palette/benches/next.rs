@@ -1,4 +1,4 @@
-use auto_palette::next::{ImageRef, Palette};
+use auto_palette::next::{Effort, ImageRef, Palette, SwatchQuery};
 use divan::Bencher;
 
 fn main() {
@@ -18,8 +18,24 @@ fn extract_photo() -> Palette {
     Palette::extract(image).unwrap_or_else(|error| panic!("Failed to extract palette: {error:?}"))
 }
 
-#[divan::bench(args = [6, 16, 32, 64])]
-fn bench_select_swatches(bencher: Bencher, count: usize) {
+/// Measures selecting swatches with an effort.
+fn bench_effort(bencher: Bencher, count: usize, effort: Effort) {
     let palette = extract_photo();
-    bencher.bench(|| palette.select_swatches(count));
+    let query = SwatchQuery::new(count).effort(effort);
+    bencher.bench(|| palette.select_swatches(query.clone()));
+}
+
+#[divan::bench(args = [1, 6, 16, 32, 64])]
+fn bench_select_swatches_high_effort(bencher: Bencher, count: usize) {
+    bench_effort(bencher, count, Effort::High);
+}
+
+#[divan::bench(args = [1, 6, 16, 32, 64])]
+fn bench_select_swatches_medium_effort(bencher: Bencher, count: usize) {
+    bench_effort(bencher, count, Effort::Medium);
+}
+
+#[divan::bench(args = [1, 6, 16, 32, 64])]
+fn bench_select_swatches_low_effort(bencher: Bencher, count: usize) {
+    bench_effort(bencher, count, Effort::Low);
 }

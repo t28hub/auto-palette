@@ -1,8 +1,8 @@
 use crate::next::{color::Color, mood::Mood};
 
-/// The number of swatches to select and a condition on their colors.
+/// The number of swatches to select, a condition on their colors, and the effort of the selection.
 ///
-/// A number of swatches converts into a query without a condition.
+/// A number of swatches converts into a query without a condition and with the default effort.
 ///
 /// # Examples
 /// ```
@@ -28,6 +28,8 @@ pub struct SwatchQuery {
     count: usize,
     /// The condition on the colors, if any.
     mood: Option<Mood>,
+    /// The balance between speed and quality of the selection.
+    effort: Effort,
 }
 
 impl SwatchQuery {
@@ -37,10 +39,14 @@ impl SwatchQuery {
     /// * `count` - The largest number of swatches, none for 0.
     ///
     /// # Returns
-    /// A query without a condition on the colors.
+    /// A query without a condition on the colors and with the default effort.
     #[must_use]
     pub const fn new(count: usize) -> Self {
-        Self { count, mood: None }
+        Self {
+            count,
+            mood: None,
+            effort: Effort::Medium,
+        }
     }
 
     /// Sets the condition on the colors, in place of any set before.
@@ -56,6 +62,19 @@ impl SwatchQuery {
         self
     }
 
+    /// Sets the balance between speed and quality of the selection.
+    ///
+    /// # Arguments
+    /// * `effort` - The effort, higher for better swatches and lower for speed.
+    ///
+    /// # Returns
+    /// The query with the given effort.
+    #[must_use]
+    pub fn effort(mut self, effort: Effort) -> Self {
+        self.effort = effort;
+        self
+    }
+
     /// Returns the largest number of swatches.
     ///
     /// # Returns
@@ -63,6 +82,15 @@ impl SwatchQuery {
     #[inline]
     pub(crate) const fn count(&self) -> usize {
         self.count
+    }
+
+    /// Returns the balance between speed and quality of the selection.
+    ///
+    /// # Returns
+    /// The effort given to [`Self::effort`], or the default one.
+    #[inline]
+    pub(crate) const fn selection_effort(&self) -> Effort {
+        self.effort
     }
 
     /// Measures how well a color meets the condition, if well enough to be selected.
@@ -90,6 +118,38 @@ impl From<usize> for SwatchQuery {
     fn from(count: usize) -> Self {
         Self::new(count)
     }
+}
+
+/// The balance between speed and quality when selecting swatches.
+///
+/// A higher effort finds better swatches, but takes longer.
+///
+/// # Examples
+/// ```
+/// use auto_palette::next::{Effort, ImageRef, Palette, SwatchQuery};
+///
+/// let pixels = [
+///     255, 0, 0, 255, // Red
+///     0, 0, 255, 255, // Blue
+/// ];
+/// let image = ImageRef::from_rgba8(&pixels, 2, 1)?;
+/// let palette = Palette::extract(image)?;
+///
+/// let query = SwatchQuery::new(6).effort(Effort::Low);
+/// let swatches = palette.select_swatches(query);
+/// assert_eq!(swatches.len(), 2);
+/// # Ok::<(), auto_palette::next::Error>(())
+/// ```
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum Effort {
+    /// The best swatches, but the slowest.
+    High,
+    /// Good swatches at a moderate speed.
+    #[default]
+    Medium,
+    /// The fastest, but with less accurate swatches.
+    Low,
 }
 
 #[cfg(test)]
@@ -139,6 +199,24 @@ mod tests {
 
         // Assert
         assert_eq!(actual, Some(1.0));
+    }
+
+    #[test]
+    fn test_new_uses_default_effort() {
+        // Act
+        let actual = SwatchQuery::new(6);
+
+        // Assert
+        assert_eq!(actual.selection_effort(), Effort::default());
+    }
+
+    #[test]
+    fn test_effort_replaces_default_effort() {
+        // Act
+        let actual = SwatchQuery::new(6).effort(Effort::Low);
+
+        // Assert
+        assert_eq!(actual.selection_effort(), Effort::Low);
     }
 
     #[test]

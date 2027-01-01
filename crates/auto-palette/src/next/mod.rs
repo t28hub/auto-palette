@@ -64,6 +64,6 @@ pub use error::{Error, ErrorKind};
 pub use image::{ImageRef, PixelFormat, Position};
 pub use mood::Mood;
 pub use palette::Palette;
-pub use query::SwatchQuery;
+pub use query::{Effort, SwatchQuery};
 pub use segmentation::Segmentation;
 pub use swatch::Swatch;
