@@ -9,6 +9,7 @@
 //! Rgb → LinearRgb ⇄ Oklab ⇄ Oklch → Okhsv
 //! Hsl ← Rgb ← Srgb ⇄ LinearRgb
 //! Hsv ← Rgb
+//! Hwb ← Rgb
 //! ```
 
 mod alpha_color;
@@ -17,6 +18,7 @@ mod gamut;
 mod hsl;
 mod hsv;
 mod hue;
+mod hwb;
 mod linear_rgb;
 mod okhsv;
 mod oklab;
@@ -34,9 +36,18 @@ pub(crate) use self::{
     linear_rgb::LinearRgb,
     srgb::Srgb,
 };
-pub use self::{hsl::Hsl, hsv::Hsv, hue::Hue, okhsv::Okhsv, oklab::Oklab, oklch::Oklch, rgb::Rgb};
+pub use self::{
+    hsl::Hsl,
+    hsv::Hsv,
+    hue::Hue,
+    hwb::Hwb,
+    okhsv::Okhsv,
+    oklab::Oklab,
+    oklch::Oklch,
+    rgb::Rgb,
+};
 
-/// A color, read as RGB, HSL, HSV, OKLab, OKLCh, or Okhsv.
+/// A color, read as RGB, HSL, HSV, HWB, OKLab, OKLCh, or Okhsv.
 ///
 /// `==` compares the OKLab values, so colors with the same hex string can still differ.
 ///
@@ -53,6 +64,7 @@ pub use self::{hsl::Hsl, hsv::Hsv, hue::Hue, okhsv::Okhsv, oklab::Oklab, oklch::
 /// assert_eq!(color.to_hsl().to_string(), "hsl(0 100% 50%)");
 /// assert_eq!(color.to_hsl().h.to_degrees(), 0.0);
 /// assert_eq!(color.to_hsv().to_string(), "hsv(0 100% 100%)");
+/// assert_eq!(color.to_hwb().to_string(), "hwb(0 0% 0%)");
 /// assert_eq!(
 ///     color.to_oklab().to_string(),
 ///     "oklab(0.62796 0.22486 0.12585)"
@@ -160,6 +172,16 @@ impl Color {
     #[must_use]
     pub fn to_hsv(self) -> Hsv {
         Hsv::from(self.to_rgb())
+    }
+
+    /// Converts the color to HWB.
+    ///
+    /// # Returns
+    /// The values of [`Color::to_rgb`] in HWB.
+    #[inline]
+    #[must_use]
+    pub fn to_hwb(self) -> Hwb {
+        Hwb::from(self.to_rgb())
     }
 
     /// Formats the color as a hexadecimal string.
@@ -433,6 +455,19 @@ mod tests {
 
         // Assert
         let expected = Hsv::new(Hue::from_degrees(120.0), 1.0, 1.0);
+        assert_eq!(actual, expected);
+    }
+
+    #[test]
+    fn test_to_hwb() {
+        // Arrange
+        let color = Color::from_linear_rgb(LinearRgb::from(Rgb::new(0, 255, 0)));
+
+        // Act
+        let actual = color.to_hwb();
+
+        // Assert
+        let expected = Hwb::new(Hue::from_degrees(120.0), 0.0, 0.0);
         assert_eq!(actual, expected);
     }
 
