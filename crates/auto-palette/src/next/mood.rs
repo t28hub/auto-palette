@@ -293,11 +293,14 @@ mod tests {
     use rstest::rstest;
 
     use super::*;
-    use crate::next::testing::color::{BLACK, WHITE};
+    use crate::next::{
+        color::Hue,
+        testing::color::{BLACK, WHITE},
+    };
 
     /// Creates a color in Okhsv from its saturation and value, with a hue of 0.0.
     fn okhsv(s: f64, v: f64) -> Okhsv {
-        Okhsv::new(0.0, s, v)
+        Okhsv::new(Hue::from_degrees(0.0), s, v)
     }
 
     #[rstest]

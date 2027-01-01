@@ -120,13 +120,13 @@ mod tests {
     use rstest::rstest;
 
     use super::*;
-    use crate::next::color::Color;
+    use crate::next::color::{Color, Hue};
 
     /// A green far outside the sRGB gamut.
-    const FAR_OUTSIDE: Oklch = Oklch::new(0.7, 0.4, 150.0);
+    const FAR_OUTSIDE: Oklch = Oklch::new(0.7, 0.4, Hue::from_degrees(150.0));
 
     /// A blue so dark that the search runs out of precision before it returns.
-    const VERY_DARK: Oklch = Oklch::new(0.01, 0.1, 225.0);
+    const VERY_DARK: Oklch = Oklch::new(0.01, 0.1, Hue::from_degrees(225.0));
 
     /// Converts a color in sRGB to OKLCh.
     fn to_oklch(srgb: Srgb) -> Oklch {
@@ -151,7 +151,7 @@ mod tests {
     #[test]
     fn test_map_white_above_lightness() {
         // Arrange
-        let origin = Oklch::new(1.2, 0.1, 30.0);
+        let origin = Oklch::new(1.2, 0.1, Hue::from_degrees(30.0));
 
         // Act
         let actual = GamutMapping::Css.map(origin);
@@ -163,7 +163,7 @@ mod tests {
     #[test]
     fn test_map_black_below_lightness() {
         // Arrange
-        let origin = Oklch::new(-0.1, 0.1, 30.0);
+        let origin = Oklch::new(-0.1, 0.1, Hue::from_degrees(30.0));
 
         // Act
         let actual = GamutMapping::Css.map(origin);
@@ -177,7 +177,7 @@ mod tests {
     #[case::nan(f64::NAN)]
     fn test_map_chroma_not_finite(#[case] chroma: f64) {
         // Arrange
-        let origin = Oklch::new(0.5, chroma, 30.0);
+        let origin = Oklch::new(0.5, chroma, Hue::from_degrees(30.0));
 
         // Act
         let actual = GamutMapping::Css.map(origin);
