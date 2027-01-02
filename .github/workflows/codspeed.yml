@@ -7,7 +7,6 @@ on:
   pull_request:
     branches:
       - 'main'
-    # Only the files that affect the benchmarks, which do not enable `unstable-next`.
     paths:
       - '.github/workflows/codspeed.yml'
       - 'Cargo.lock'
@@ -15,8 +14,6 @@ on:
       - 'crates/auto-palette/Cargo.toml'
       - 'crates/auto-palette/benches/**'
       - 'crates/auto-palette/src/**'
-      - '!crates/auto-palette/benches/next.rs'
-      - '!crates/auto-palette/src/next/**'
       - 'gfx/**'
   workflow_dispatch:
 
@@ -59,7 +56,7 @@ jobs:
           tool: cargo-codspeed
 
       - name: Build the benchmark target(s)
-        run: cargo codspeed build --package auto-palette
+        run: cargo codspeed build --package auto-palette --features unstable-next
 
       - name: Run the benchmarks
         uses: CodSpeedHQ/action@v5.8.3
