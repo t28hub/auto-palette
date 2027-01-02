@@ -214,10 +214,10 @@ test-wasm-js-all:
   pnpm --filter @auto-palette/wasm test
 
 
-# Run auto-palette tests with coverage
+# Run auto-palette library and CLI tests with coverage
 [group('coverage')]
 coverage *args='--html':
-  cargo llvm-cov nextest --all-features --package auto-palette {{args}}
+  cargo llvm-cov nextest --all-features --package auto-palette --package auto-palette-cli {{args}}
 
 
 # The fixed seed gives property tests the same inputs every time, so the results change only with the code.

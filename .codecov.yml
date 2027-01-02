@@ -1,7 +1,10 @@
 coverage:
   status:
     project:
+      # Only the core crate, so that the smaller packages do not shift its baseline.
       default:
+        paths:
+          - "crates/auto-palette/**"
         target: auto
         threshold: 0.5%
         removed_code_behavior: off
@@ -9,7 +12,23 @@ coverage:
       default:
         target: 90%
 
+component_management:
+  individual_components:
+    - component_id: core
+      name: auto-palette
+      paths:
+        - "crates/auto-palette/**"
+    - component_id: cli
+      name: auto-palette-cli
+      paths:
+        - "crates/auto-palette-cli/**"
+    - component_id: wasm-js
+      name: "@auto-palette/wasm"
+      paths:
+        - "packages/auto-palette-wasm/**"
+
 comment:
+  layout: "header, diff, components, files, footer"
   require_changes: true
 
 codecov:
