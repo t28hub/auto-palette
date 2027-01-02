@@ -8,7 +8,7 @@ use crate::next::extraction::{centroid::Centroid, point::Point};
 pub(crate) struct Lloyd {
     /// The largest number of iterations.
     max_iterations: NonZeroU32,
-    /// The squared distance at or below which a moving center counts as settled.
+    /// The largest distance that a center can move and still count as settled.
     tolerance: f64,
 }
 
@@ -16,14 +16,11 @@ impl Lloyd {
     /// The default for `max_iterations`.
     const DEFAULT_MAX_ITERATIONS: NonZeroU32 = NonZeroU32::new(50).unwrap();
 
-    /// The default for `tolerance`.
-    const DEFAULT_TOLERANCE: f64 = 1e-5;
-
     /// Creates Lloyd's algorithm with the given options.
     ///
     /// # Arguments
     /// * `max_iterations` - The largest number of iterations.
-    /// * `tolerance` - The squared distance at or below which a moving center counts as settled.
+    /// * `tolerance` - The largest distance that a center can move and still count as settled.
     ///
     /// # Returns
     /// Lloyd's algorithm, or `None` if `tolerance` is negative or not finite.
@@ -50,12 +47,11 @@ impl Lloyd {
     /// * `factor` - The factor for the points, finite and not negative.
     ///
     /// # Returns
-    /// Lloyd's algorithm with the same `max_iterations`, and the tolerance times `factor` squared.
+    /// Lloyd's algorithm with the same `max_iterations`, and the tolerance times `factor`.
     #[inline]
     pub(crate) fn scale_tolerance(self, factor: f64) -> Self {
         Self {
-            // Multiplies twice, as `factor * factor` alone can underflow.
-            tolerance: self.tolerance * factor * factor,
+            tolerance: self.tolerance * factor,
             ..self
         }
     }
@@ -96,7 +92,7 @@ impl Lloyd {
             let centroids = assignment.assign(points, centers, &moves, &mut assigned);
             moves = update(centers, &centroids);
             let shift = moves.iter().copied().fold(0.0, f64::max);
-            if shift.powi(2) <= self.tolerance {
+            if shift <= self.tolerance {
                 break;
             }
         }
@@ -108,7 +104,7 @@ impl Default for Lloyd {
     fn default() -> Self {
         Self {
             max_iterations: Self::DEFAULT_MAX_ITERATIONS,
-            tolerance: Self::DEFAULT_TOLERANCE,
+            tolerance: 1e-5_f64.sqrt(),
         }
     }
 }
@@ -173,20 +169,18 @@ mod tests {
         assert!(actual.is_none());
     }
 
-    #[rstest]
-    #[case::half(0.5, 0.5, 0.125)]
-    #[case::tiny(2f64.powi(1000), 2f64.powi(-540), 2f64.powi(-80))]
-    fn test_scale_tolerance(#[case] tolerance: f64, #[case] factor: f64, #[case] expected: f64) {
+    #[test]
+    fn test_scale_tolerance() {
         // Arrange
-        let lloyd = Lloyd::new(Lloyd::DEFAULT_MAX_ITERATIONS, tolerance).unwrap();
+        let lloyd = Lloyd::new(Lloyd::DEFAULT_MAX_ITERATIONS, 0.5).unwrap();
 
         // Act
-        let actual = lloyd.scale_tolerance(factor);
+        let actual = lloyd.scale_tolerance(0.25);
 
         // Assert
         assert_eq!(
             (actual.max_iterations, actual.tolerance),
-            (Lloyd::DEFAULT_MAX_ITERATIONS, expected)
+            (Lloyd::DEFAULT_MAX_ITERATIONS, 0.125)
         );
     }
 
