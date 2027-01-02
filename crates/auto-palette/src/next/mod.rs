@@ -43,10 +43,10 @@
     clippy::todo
 )]
 
-mod builder;
 mod color;
 mod error;
 mod extraction;
+mod extractor;
 mod image;
 mod math;
 mod mood;
@@ -58,9 +58,9 @@ mod swatch;
 #[cfg(test)]
 mod testing;
 
-pub use builder::PaletteBuilder;
 pub use color::{Cmyk, Color, Hsl, Hsv, Hue, Hwb, Okhsv, Oklab, Oklch, Rgb};
 pub use error::{Error, ErrorKind};
+pub use extractor::Extractor;
 pub use image::{ImageRef, PixelFormat, Position};
 pub use mood::Mood;
 pub use palette::Palette;

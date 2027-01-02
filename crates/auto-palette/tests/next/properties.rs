@@ -5,9 +5,9 @@ use std::num::NonZeroU32;
 use approx::assert_abs_diff_eq;
 use auto_palette::next::{
     Effort,
+    Extractor,
     ImageRef,
     Palette,
-    PaletteBuilder,
     Position,
     Segmentation,
     Swatch,
@@ -28,9 +28,9 @@ struct RgbaPixels {
 
 impl RgbaPixels {
     /// Extracts the palette of the image.
-    fn extract(&self, builder: &PaletteBuilder) -> Palette {
+    fn extract(&self, extractor: &Extractor) -> Palette {
         let image = ImageRef::from_rgba8(&self.pixels, self.width, self.height).unwrap();
-        builder.extract(image).unwrap()
+        extractor.extract(image).unwrap()
     }
 
     /// Checks whether a position is inside the image.
@@ -59,8 +59,8 @@ fn any_image() -> impl Strategy<Value = RgbaPixels> {
     })
 }
 
-/// Generates builders of every segmentation, some of which scale the images down.
-fn any_builder() -> impl Strategy<Value = PaletteBuilder> {
+/// Generates extractors of every segmentation, some of which scale the images down.
+fn any_extractor() -> impl Strategy<Value = Extractor> {
     let segmentation = select(vec![
         Segmentation::Dbscan,
         Segmentation::KMeans,
@@ -69,7 +69,7 @@ fn any_builder() -> impl Strategy<Value = PaletteBuilder> {
         Segmentation::Wu,
     ]);
     (segmentation, 1..=1024u32).prop_map(|(segmentation, max_pixels)| {
-        Palette::builder()
+        Palette::extractor()
             .segmentation(segmentation)
             .max_pixels(NonZeroU32::new(max_pixels).unwrap())
     })
@@ -87,9 +87,9 @@ fn expected_total(image: &RgbaPixels) -> f64 {
 
 proptest! {
     #[test]
-    fn test_extract_positions_inside_image(image in any_image(), builder in any_builder()) {
+    fn test_extract_positions_inside_image(image in any_image(), extractor in any_extractor()) {
         // Act
-        let actual = image.extract(&builder);
+        let actual = image.extract(&extractor);
 
         // Assert
         for swatch in actual.swatches() {
@@ -99,9 +99,9 @@ proptest! {
     }
 
     #[test]
-    fn test_extract_ratios_sum_to_one(image in any_image(), builder in any_builder()) {
+    fn test_extract_ratios_sum_to_one(image in any_image(), extractor in any_extractor()) {
         // Act
-        let actual = image.extract(&builder);
+        let actual = image.extract(&extractor);
 
         // Assert
         let total: f64 = actual.swatches().iter().map(Swatch::ratio).sum();
@@ -111,11 +111,11 @@ proptest! {
     #[test]
     fn test_extract_same_swatches_from_same_image(
         image in any_image(),
-        builder in any_builder(),
+        extractor in any_extractor(),
     ) {
         // Act
-        let first = image.extract(&builder);
-        let second = image.extract(&builder);
+        let first = image.extract(&extractor);
+        let second = image.extract(&extractor);
 
         // Assert
         prop_assert_eq!(first.swatches(), second.swatches());
@@ -124,12 +124,12 @@ proptest! {
     #[test]
     fn test_select_swatches_respects_count(
         image in any_image(),
-        builder in any_builder(),
+        extractor in any_extractor(),
         count in 0..=8usize,
         effort in any_effort(),
     ) {
         // Arrange
-        let palette = image.extract(&builder);
+        let palette = image.extract(&extractor);
         let query = SwatchQuery::new(count).effort(effort);
 
         // Act
@@ -143,12 +143,12 @@ proptest! {
     #[test]
     fn test_select_swatches_positions_inside_image(
         image in any_image(),
-        builder in any_builder(),
+        extractor in any_extractor(),
         count in 1..=8usize,
         effort in any_effort(),
     ) {
         // Arrange
-        let palette = image.extract(&builder);
+        let palette = image.extract(&extractor);
         let query = SwatchQuery::new(count).effort(effort);
 
         // Act
@@ -164,12 +164,12 @@ proptest! {
     #[test]
     fn test_select_swatches_ratios_sum_to_one(
         image in any_image(),
-        builder in any_builder(),
+        extractor in any_extractor(),
         count in 1..=8usize,
         effort in any_effort(),
     ) {
         // Arrange
-        let palette = image.extract(&builder);
+        let palette = image.extract(&extractor);
         let query = SwatchQuery::new(count).effort(effort);
 
         // Act
@@ -183,13 +183,13 @@ proptest! {
     #[test]
     fn test_select_swatches_same_from_same_image(
         image in any_image(),
-        builder in any_builder(),
+        extractor in any_extractor(),
         count in 1..=8usize,
         effort in any_effort(),
     ) {
         // Arrange
-        let first_palette = image.extract(&builder);
-        let second_palette = image.extract(&builder);
+        let first_palette = image.extract(&extractor);
+        let second_palette = image.extract(&extractor);
         let query = SwatchQuery::new(count).effort(effort);
 
         // Act

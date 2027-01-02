@@ -12,7 +12,7 @@
 /// ];
 /// let image = ImageRef::from_rgba8(&pixels, 2, 1)?;
 ///
-/// let palette = Palette::builder()
+/// let palette = Palette::extractor()
 ///     .segmentation(Segmentation::Slic)
 ///     .extract(image)?;
 /// assert_eq!(palette.len(), 2);
