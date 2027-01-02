@@ -66,10 +66,13 @@ impl Grouping {
 
                 let medoid = segments[cluster.find_medoid(&points)];
                 let mean = centroid.point().expect("a segment has weight");
-                let centroid = mean.normalized_position();
-                let weight = mean.weight();
-                let saliency = weighted_saliency / weight;
-                SegmentGroup::new(ids, medoid.color(), centroid, weight, saliency)
+                SegmentGroup {
+                    segments: ids,
+                    color: medoid.color(),
+                    centroid: mean.normalized_position(),
+                    weight: mean.weight(),
+                    saliency: weighted_saliency / mean.weight(),
+                }
             })
             .collect()
     }
@@ -182,7 +185,7 @@ mod tests {
         let actual = Grouping::default().group(&segments, &[0.0; 2]);
 
         // Assert
-        assert_eq!(actual[0].weight(), 4.0);
+        assert_eq!(actual[0].weight, 4.0);
     }
 
     #[test]
@@ -194,7 +197,7 @@ mod tests {
         let actual = Grouping::default().group(&segments, &[0.2, 0.6]);
 
         // Assert
-        assert_abs_diff_eq!(actual[0].saliency(), 0.5, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual[0].saliency, 0.5, epsilon = 1e-6);
     }
 
     #[test]
@@ -209,8 +212,8 @@ mod tests {
         let actual = Grouping::default().group(&segments, &[0.0; 2]);
 
         // Assert
-        assert_abs_diff_eq!(actual[0].centroid().x(), 0.5, epsilon = 1e-6);
-        assert_abs_diff_eq!(actual[0].centroid().y(), 0.7, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual[0].centroid.x(), 0.5, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual[0].centroid.y(), 0.7, epsilon = 1e-6);
     }
 
     #[test]
@@ -226,7 +229,7 @@ mod tests {
         let actual = Grouping::default().group(&segments, &[0.0; 3]);
 
         // Assert
-        assert_eq!(actual[0].color(), gray(0.505));
+        assert_eq!(actual[0].color, gray(0.505));
     }
 
     #[test]

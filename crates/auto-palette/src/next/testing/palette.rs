@@ -23,12 +23,17 @@ pub(crate) fn points_on_line(xs: &[f64]) -> Vec<Vector<3>> {
 /// * `ratio` - The ratio of the image that the swatch covers.
 ///
 /// # Returns
-/// The swatch of `color` at the top-left pixel.
+/// The swatch of `color` at the top-left pixel with a saliency of 0.5.
 pub(crate) fn swatch(color: Color, ratio: f64) -> Swatch {
-    Swatch::new(color, Position::new(0, 0), ratio)
+    Swatch {
+        color,
+        position: Position::new(0, 0),
+        ratio,
+        saliency: 0.5,
+    }
 }
 
-/// Creates a swatch that stands out by half and fully meets the mood.
+/// Creates a swatch that fully meets the mood.
 ///
 /// # Arguments
 /// * `color` - The color of the swatch.
@@ -39,7 +44,6 @@ pub(crate) fn swatch(color: Color, ratio: f64) -> Swatch {
 pub(crate) fn scored_swatch(color: Color, ratio: f64) -> ScoredSwatch {
     ScoredSwatch {
         swatch: swatch(color, ratio),
-        saliency: 0.5,
         degree: 1.0,
     }
 }

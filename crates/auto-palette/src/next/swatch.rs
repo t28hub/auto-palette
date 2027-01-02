@@ -41,36 +41,21 @@ use crate::next::{color::Color, image::Position};
 /// # }
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
 pub struct Swatch {
     /// The color that stands for an area of similar colors in the image.
-    color: Color,
+    pub(crate) color: Color,
     /// A pixel well inside the area of the color.
-    position: Position,
+    pub(crate) position: Position,
     /// The share of the whole image that the color stands for.
-    ratio: f64,
+    pub(crate) ratio: f64,
+    /// How much the part of the image that the color stands for stands out, from 0.0 to 1.0.
+    #[cfg_attr(feature = "serde", serde(skip))]
+    pub(crate) saliency: f64,
 }
 
 impl Swatch {
-    /// Creates a swatch.
-    ///
-    /// # Arguments
-    /// * `color` - The color that stands for an area of similar colors in the image.
-    /// * `position` - A pixel well inside the area of the color.
-    /// * `ratio` - The share of the whole image that the color stands for.
-    ///
-    /// # Returns
-    /// A swatch of the given parts.
-    #[inline]
-    pub(crate) const fn new(color: Color, position: Position, ratio: f64) -> Self {
-        Self {
-            color,
-            position,
-            ratio,
-        }
-    }
-
     /// Returns the color that stands for an area of similar colors in the image.
     ///
     /// # Returns
@@ -108,13 +93,18 @@ impl Swatch {
     }
 }
 
-/// A swatch with its scores.
+impl PartialEq for Swatch {
+    fn eq(&self, other: &Self) -> bool {
+        // Users cannot see the saliency, so it must not make swatches differ.
+        self.color == other.color && self.position == other.position && self.ratio == other.ratio
+    }
+}
+
+/// A swatch with its score for a mood.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct ScoredSwatch {
     /// The swatch.
     pub(crate) swatch: Swatch,
-    /// How much the swatch stands out, from 0.0 to 1.0.
-    pub(crate) saliency: f64,
     /// How well the swatch meets the mood, from 0.0 to 1.0.
     pub(crate) degree: f64,
 }
@@ -128,48 +118,49 @@ mod tests {
     use super::*;
     use crate::next::testing::color::{BLACK, WHITE};
 
-    #[test]
-    fn test_new() {
-        // Act
-        let actual = Swatch::new(BLACK, Position::new(3, 4), 0.25);
+    /// A black swatch that covers a quarter of the image.
+    const SWATCH: Swatch = Swatch {
+        color: BLACK,
+        position: Position::new(3, 4),
+        ratio: 0.25,
+        saliency: 0.5,
+    };
 
+    #[test]
+    fn test_getters() {
         // Assert
-        assert_eq!(actual.color(), BLACK);
-        assert_eq!(actual.position(), Position::new(3, 4));
-        assert_eq!(actual.ratio(), 0.25);
+        assert_eq!(SWATCH.color(), BLACK);
+        assert_eq!(SWATCH.position(), Position::new(3, 4));
+        assert_eq!(SWATCH.ratio(), 0.25);
     }
 
     #[test]
-    fn test_eq_matches_swatches_with_same_values() {
+    fn test_eq_ignores_saliency() {
         // Arrange
-        let first = Swatch::new(BLACK, Position::new(3, 4), 0.25);
-        let second = Swatch::new(BLACK, Position::new(3, 4), 0.25);
+        let other = Swatch {
+            saliency: 1.0,
+            ..SWATCH
+        };
 
         // Assert
-        assert_eq!(first, second);
+        assert_eq!(SWATCH, other);
     }
 
     #[rstest]
-    #[case::color(Swatch::new(WHITE, Position::new(3, 4), 0.25))]
-    #[case::position(Swatch::new(BLACK, Position::new(4, 3), 0.25))]
-    #[case::ratio(Swatch::new(BLACK, Position::new(3, 4), 0.5))]
+    #[case::color(Swatch { color: WHITE, ..SWATCH })]
+    #[case::position(Swatch { position: Position::new(4, 3), ..SWATCH })]
+    #[case::ratio(Swatch { ratio: 0.5, ..SWATCH })]
     fn test_eq_distinguishes_swatches_with_one_different_value(#[case] other: Swatch) {
-        // Arrange
-        let swatch = Swatch::new(BLACK, Position::new(3, 4), 0.25);
-
         // Assert
-        assert_ne!(swatch, other);
+        assert_ne!(SWATCH, other);
     }
 
     #[test]
     #[cfg(feature = "serde")]
     fn test_serialize() {
-        // Arrange
-        let swatch = Swatch::new(BLACK, Position::new(3, 4), 0.25);
-
         // Assert
         assert_ser_tokens(
-            &swatch,
+            &SWATCH,
             &[
                 Token::Struct {
                     name: "Swatch",
