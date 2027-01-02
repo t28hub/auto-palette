@@ -11,11 +11,13 @@
 //! Hsv ← Rgb
 //! Hwb ← Rgb
 //! Cmyk ← Rgb
+//! Ansi256 ← Rgb
 //! Lch ← Lab ← LinearRgb
 //! Xyz ← LinearRgb
 //! ```
 
 mod alpha_color;
+mod ansi256;
 mod cmyk;
 mod delta_e;
 mod gamut;
@@ -46,6 +48,7 @@ pub(crate) use self::{
     white_point::WhitePoint,
 };
 pub use self::{
+    ansi256::Ansi256,
     cmyk::Cmyk,
     hsl::Hsl,
     hsv::Hsv,
@@ -60,7 +63,8 @@ pub use self::{
     xyz::Xyz,
 };
 
-/// A color, read as RGB, HSL, HSV, HWB, CMYK, CIELAB, CIELCh, CIE XYZ, OKLab, OKLCh, or Okhsv.
+/// A color, read as RGB, HSL, HSV, HWB, CMYK, CIELAB, CIELCh, CIE XYZ, OKLab, OKLCh, Okhsv, or ANSI
+/// 256.
 ///
 /// `==` compares the OKLab values, so colors with the same hex string can still differ.
 ///
@@ -91,6 +95,7 @@ pub use self::{
 /// );
 /// assert_eq!(color.to_oklch().to_string(), "oklch(0.62796 0.25768 29.23)");
 /// assert_eq!(format!("{:.2}", color.to_okhsv().s), "1.00");
+/// assert_eq!(color.to_ansi256().code(), 196);
 /// # Ok::<(), auto_palette::next::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -242,6 +247,16 @@ impl Color {
     #[must_use]
     pub fn to_xyz(self) -> Xyz {
         Xyz::from(LinearRgb::from(self.0))
+    }
+
+    /// Converts the color to the 256-color palette of terminals.
+    ///
+    /// # Returns
+    /// The color of the palette that looks the closest to [`Color::to_rgb`].
+    #[inline]
+    #[must_use]
+    pub fn to_ansi256(self) -> Ansi256 {
+        Ansi256::from(self.to_rgb())
     }
 
     /// Formats the color as a hexadecimal string.
@@ -600,6 +615,18 @@ mod tests {
         assert_abs_diff_eq!(actual.x, 0.216_595, epsilon = 1e-6);
         assert_abs_diff_eq!(actual.y, 0.145_999, epsilon = 1e-6);
         assert_abs_diff_eq!(actual.z, 0.594_365, epsilon = 1e-6);
+    }
+
+    #[test]
+    fn test_to_ansi256() {
+        // Arrange
+        let color = Color::from_linear_rgb(LinearRgb::from(Rgb::new(0, 255, 0)));
+
+        // Act
+        let actual = color.to_ansi256();
+
+        // Assert
+        assert_eq!(actual.code(), 46);
     }
 
     #[test]
