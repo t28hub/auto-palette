@@ -1,6 +1,6 @@
 use std::fmt;
 
-use super::{LinearRgb, WhitePoint};
+use super::{LinearRgb, WhitePoint, linear_rgb::compute_xyz_offsets};
 use crate::next::math::{Matrix, Vector, round};
 
 /// A color in CIELAB with the D50 white point, as in CSS.
@@ -46,16 +46,6 @@ impl fmt::Display for Lab {
     }
 }
 
-/// The matrix from the green and blue of linear sRGB to XYZ relative to the D65 white.
-///
-/// `lin_sRGB_to_XYZ` of [CSS Color 4](https://www.w3.org/TR/css-color-4/#color-conversion-code),
-/// without the column of red.
-const GREEN_BLUE_TO_XYZ: Matrix<3, 2> = Matrix([
-    [87_881.0 / 245_763.0, 12_673.0 / 70_218.0],
-    [175_762.0 / 245_763.0, 12_673.0 / 175_545.0],
-    [87_881.0 / 737_289.0, 1_001_167.0 / 1_053_270.0],
-]);
-
 /// The matrix that adapts XYZ from the D65 white to the D50 white.
 ///
 /// `D65_to_D50` of [CSS Color 4](https://www.w3.org/TR/css-color-4/#color-conversion-code).
@@ -79,15 +69,15 @@ const D65_TO_D50: Matrix<3, 3> = Matrix([
 
 /// Converts through XYZ relative to the D50 white.
 impl From<LinearRgb> for Lab {
-    fn from(LinearRgb { r, g, b }: LinearRgb) -> Self {
-        // A gray is a scaled white, so offsets from red keep its a and b at exactly 0.0.
-        let offsets = Vector([g - r, b - r]);
-        let Vector([x, y, z]) = D65_TO_D50 * (GREEN_BLUE_TO_XYZ * offsets);
-
+    fn from(rgb: LinearRgb) -> Self {
+        let Vector([x, y, z]) = D65_TO_D50 * compute_xyz_offsets(rgb);
         let [white_x, _, white_z] = WhitePoint::D50.to_xyz();
-        let x = compress(r + x / white_x);
-        let y = compress(r + y);
-        let z = compress(r + z / white_z);
+
+        // Adding offsets to the gray keeps a and b of a gray at exactly 0.0.
+        let gray = rgb.r;
+        let x = compress(gray + x / white_x);
+        let y = compress(gray + y);
+        let z = compress(gray + z / white_z);
         Self::new(116.0 * y - 16.0, 500.0 * (x - y), 200.0 * (y - z))
     }
 }

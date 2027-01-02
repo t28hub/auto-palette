@@ -152,6 +152,31 @@ pub(super) fn convert_lms([l, m, s]: [f64; 3]) -> LinearRgb {
     LinearRgb::new(s + r, s + g, s + b)
 }
 
+/// Computes the XYZ offsets of a color from the gray with the same red value.
+///
+/// A gray is a scaled white, so adding the offsets to it keeps a gray free of rounding errors.
+///
+/// # Arguments
+/// * `rgb` - The color in linear sRGB.
+///
+/// # Returns
+/// The offsets in XYZ relative to the D65 white, at exactly 0.0 for a gray.
+#[inline]
+pub(super) fn compute_xyz_offsets(LinearRgb { r, g, b }: LinearRgb) -> Vector<3> {
+    /// The matrix from the green and blue of linear sRGB to XYZ.
+    ///
+    /// `lin_sRGB_to_XYZ` of
+    /// [CSS Color 4](https://www.w3.org/TR/css-color-4/#color-conversion-code), without the column
+    /// of red.
+    const GREEN_BLUE_TO_XYZ: Matrix<3, 2> = Matrix([
+        [87_881.0 / 245_763.0, 12_673.0 / 70_218.0],
+        [175_762.0 / 245_763.0, 12_673.0 / 175_545.0],
+        [87_881.0 / 737_289.0, 1_001_167.0 / 1_053_270.0],
+    ]);
+
+    GREEN_BLUE_TO_XYZ * Vector([g - r, b - r])
+}
+
 /// Decodes the color to linear sRGB and scales the alpha to 0.0 to 1.0.
 impl From<AlphaColor<Rgb, u8>> for AlphaColor<LinearRgb> {
     #[inline]

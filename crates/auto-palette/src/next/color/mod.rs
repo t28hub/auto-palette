@@ -12,6 +12,7 @@
 //! Hwb ← Rgb
 //! Cmyk ← Rgb
 //! Lch ← Lab ← LinearRgb
+//! Xyz ← LinearRgb
 //! ```
 
 mod alpha_color;
@@ -32,6 +33,7 @@ mod rgb;
 mod srgb;
 mod toe;
 mod white_point;
+mod xyz;
 
 use std::fmt;
 
@@ -55,9 +57,10 @@ pub use self::{
     oklab::Oklab,
     oklch::Oklch,
     rgb::Rgb,
+    xyz::Xyz,
 };
 
-/// A color, read as RGB, HSL, HSV, HWB, CMYK, CIELAB, CIELCh, OKLab, OKLCh, or Okhsv.
+/// A color, read as RGB, HSL, HSV, HWB, CMYK, CIELAB, CIELCh, CIE XYZ, OKLab, OKLCh, or Okhsv.
 ///
 /// `==` compares the OKLab values, so colors with the same hex string can still differ.
 ///
@@ -78,6 +81,10 @@ pub use self::{
 /// assert_eq!(color.to_cmyk().to_string(), "cmyk(0% 100% 100% 0%)");
 /// assert_eq!(color.to_lab().to_string(), "lab(54.29 80.8 69.89)");
 /// assert_eq!(color.to_lch().to_string(), "lch(54.29 106.84 40.86)");
+/// assert_eq!(
+///     color.to_xyz().to_string(),
+///     "color(xyz 0.41239 0.21264 0.01933)"
+/// );
 /// assert_eq!(
 ///     color.to_oklab().to_string(),
 ///     "oklab(0.62796 0.22486 0.12585)"
@@ -225,6 +232,16 @@ impl Color {
     #[must_use]
     pub fn to_lch(self) -> Lch {
         Lch::from(self.to_lab())
+    }
+
+    /// Converts the color to CIE XYZ.
+    ///
+    /// # Returns
+    /// The color in CIE XYZ, with the D65 white point.
+    #[inline]
+    #[must_use]
+    pub fn to_xyz(self) -> Xyz {
+        Xyz::from(LinearRgb::from(self.0))
     }
 
     /// Formats the color as a hexadecimal string.
@@ -568,6 +585,21 @@ mod tests {
         // Assert
         assert_abs_diff_eq!(actual.l, 53.585_013, epsilon = 1e-4);
         assert_eq!([actual.c, actual.h.to_degrees()], [0.0, 0.0]);
+    }
+
+    #[test]
+    fn test_to_xyz() {
+        // Arrange
+        // The color `#7654cd` of CSS Color 4.
+        let color = Color::from_linear_rgb(LinearRgb::from(Rgb::new(118, 84, 205)));
+
+        // Act
+        let actual = color.to_xyz();
+
+        // Assert
+        assert_abs_diff_eq!(actual.x, 0.216_595, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.y, 0.145_999, epsilon = 1e-6);
+        assert_abs_diff_eq!(actual.z, 0.594_365, epsilon = 1e-6);
     }
 
     #[test]
