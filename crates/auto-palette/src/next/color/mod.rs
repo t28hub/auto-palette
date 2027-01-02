@@ -11,7 +11,7 @@
 //! Hsv ← Rgb
 //! Hwb ← Rgb
 //! Cmyk ← Rgb
-//! Lab ← LinearRgb
+//! Lch ← Lab ← LinearRgb
 //! ```
 
 mod alpha_color;
@@ -23,6 +23,7 @@ mod hsv;
 mod hue;
 mod hwb;
 mod lab;
+mod lch;
 mod linear_rgb;
 mod okhsv;
 mod oklab;
@@ -49,13 +50,14 @@ pub use self::{
     hue::Hue,
     hwb::Hwb,
     lab::Lab,
+    lch::Lch,
     okhsv::Okhsv,
     oklab::Oklab,
     oklch::Oklch,
     rgb::Rgb,
 };
 
-/// A color, read as RGB, HSL, HSV, HWB, CMYK, CIELAB, OKLab, OKLCh, or Okhsv.
+/// A color, read as RGB, HSL, HSV, HWB, CMYK, CIELAB, CIELCh, OKLab, OKLCh, or Okhsv.
 ///
 /// `==` compares the OKLab values, so colors with the same hex string can still differ.
 ///
@@ -75,6 +77,7 @@ pub use self::{
 /// assert_eq!(color.to_hwb().to_string(), "hwb(0 0% 0%)");
 /// assert_eq!(color.to_cmyk().to_string(), "cmyk(0% 100% 100% 0%)");
 /// assert_eq!(color.to_lab().to_string(), "lab(54.29 80.8 69.89)");
+/// assert_eq!(color.to_lch().to_string(), "lch(54.29 106.84 40.86)");
 /// assert_eq!(
 ///     color.to_oklab().to_string(),
 ///     "oklab(0.62796 0.22486 0.12585)"
@@ -212,6 +215,16 @@ impl Color {
     #[must_use]
     pub fn to_lab(self) -> Lab {
         Lab::from(LinearRgb::from(self.0))
+    }
+
+    /// Converts the color to CIELCh.
+    ///
+    /// # Returns
+    /// The values of [`Color::to_lab`] in CIELCh.
+    #[inline]
+    #[must_use]
+    pub fn to_lch(self) -> Lch {
+        Lch::from(self.to_lab())
     }
 
     /// Formats the color as a hexadecimal string.
@@ -527,6 +540,34 @@ mod tests {
         assert_abs_diff_eq!(actual.l, 44.357_72, epsilon = 1e-4);
         assert_abs_diff_eq!(actual.a, 36.047_9, epsilon = 1e-4);
         assert_abs_diff_eq!(actual.b, -58.985_9, epsilon = 1e-4);
+    }
+
+    #[test]
+    fn test_to_lch() {
+        // Arrange
+        // The color `#7654cd` of CSS Color 4.
+        let color = Color::from_linear_rgb(LinearRgb::from(Rgb::new(118, 84, 205)));
+
+        // Act
+        let actual = color.to_lch();
+
+        // Assert
+        assert_abs_diff_eq!(actual.l, 44.357_72, epsilon = 1e-4);
+        assert_abs_diff_eq!(actual.c, 69.128_78, epsilon = 1e-4);
+        assert_abs_diff_eq!(actual.h.to_degrees(), 301.430_25, epsilon = 1e-4);
+    }
+
+    #[test]
+    fn test_to_lch_without_hue_for_gray() {
+        // Arrange
+        let color = Color::from_linear_rgb(LinearRgb::from(Rgb::new(128, 128, 128)));
+
+        // Act
+        let actual = color.to_lch();
+
+        // Assert
+        assert_abs_diff_eq!(actual.l, 53.585_013, epsilon = 1e-4);
+        assert_eq!([actual.c, actual.h.to_degrees()], [0.0, 0.0]);
     }
 
     #[test]
