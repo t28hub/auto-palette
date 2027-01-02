@@ -58,7 +58,22 @@ mod swatch;
 #[cfg(test)]
 mod testing;
 
-pub use color::{Cmyk, Color, Hsl, Hsv, Hue, Hwb, Lab, Lch, Okhsv, Oklab, Oklch, Rgb, Xyz};
+pub use color::{
+    Ansi256,
+    Cmyk,
+    Color,
+    Hsl,
+    Hsv,
+    Hue,
+    Hwb,
+    Lab,
+    Lch,
+    Okhsv,
+    Oklab,
+    Oklch,
+    Rgb,
+    Xyz,
+};
 pub use error::{Error, ErrorKind};
 pub use extractor::Extractor;
 pub use image::{ImageRef, PixelFormat, Position};
