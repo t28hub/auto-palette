@@ -11,6 +11,7 @@
 //! Hsv ← Rgb
 //! Hwb ← Rgb
 //! Cmyk ← Rgb
+//! Lab ← LinearRgb
 //! ```
 
 mod alpha_color;
@@ -21,6 +22,7 @@ mod hsl;
 mod hsv;
 mod hue;
 mod hwb;
+mod lab;
 mod linear_rgb;
 mod okhsv;
 mod oklab;
@@ -28,6 +30,7 @@ mod oklch;
 mod rgb;
 mod srgb;
 mod toe;
+mod white_point;
 
 use std::fmt;
 
@@ -37,6 +40,7 @@ pub(crate) use self::{
     gamut::GamutMapping,
     linear_rgb::LinearRgb,
     srgb::Srgb,
+    white_point::WhitePoint,
 };
 pub use self::{
     cmyk::Cmyk,
@@ -44,13 +48,14 @@ pub use self::{
     hsv::Hsv,
     hue::Hue,
     hwb::Hwb,
+    lab::Lab,
     okhsv::Okhsv,
     oklab::Oklab,
     oklch::Oklch,
     rgb::Rgb,
 };
 
-/// A color, read as RGB, HSL, HSV, HWB, CMYK, OKLab, OKLCh, or Okhsv.
+/// A color, read as RGB, HSL, HSV, HWB, CMYK, CIELAB, OKLab, OKLCh, or Okhsv.
 ///
 /// `==` compares the OKLab values, so colors with the same hex string can still differ.
 ///
@@ -69,6 +74,7 @@ pub use self::{
 /// assert_eq!(color.to_hsv().to_string(), "hsv(0 100% 100%)");
 /// assert_eq!(color.to_hwb().to_string(), "hwb(0 0% 0%)");
 /// assert_eq!(color.to_cmyk().to_string(), "cmyk(0% 100% 100% 0%)");
+/// assert_eq!(color.to_lab().to_string(), "lab(54.29 80.8 69.89)");
 /// assert_eq!(
 ///     color.to_oklab().to_string(),
 ///     "oklab(0.62796 0.22486 0.12585)"
@@ -196,6 +202,16 @@ impl Color {
     #[must_use]
     pub fn to_cmyk(self) -> Cmyk {
         Cmyk::from(self.to_rgb())
+    }
+
+    /// Converts the color to CIELAB.
+    ///
+    /// # Returns
+    /// The color in CIELAB, with the D50 white point.
+    #[inline]
+    #[must_use]
+    pub fn to_lab(self) -> Lab {
+        Lab::from(LinearRgb::from(self.0))
     }
 
     /// Formats the color as a hexadecimal string.
@@ -496,6 +512,21 @@ mod tests {
         // Assert
         let expected = Cmyk::new(1.0, 0.0, 1.0, 0.0);
         assert_eq!(actual, expected);
+    }
+
+    #[test]
+    fn test_to_lab() {
+        // Arrange
+        // The color `#7654cd` of CSS Color 4.
+        let color = Color::from_linear_rgb(LinearRgb::from(Rgb::new(118, 84, 205)));
+
+        // Act
+        let actual = color.to_lab();
+
+        // Assert
+        assert_abs_diff_eq!(actual.l, 44.357_72, epsilon = 1e-4);
+        assert_abs_diff_eq!(actual.a, 36.047_9, epsilon = 1e-4);
+        assert_abs_diff_eq!(actual.b, -58.985_9, epsilon = 1e-4);
     }
 
     #[test]

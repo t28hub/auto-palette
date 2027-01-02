@@ -9,6 +9,8 @@ additional_cargo_test_args = ["--lib", "--test", "next"]
 exclude_re = [
   # Differs only when a color difference equals the threshold exactly.
   "replace < with <= in map_like_css$",
+  # Differs only where the cube root and the straight line meet, at the same value.
+  "replace > with >= in compress$",
   # Visits the same cells in the reverse order.
   'replace \+= with -= in Grid<N>::find_near$',
   # Already calls `Extractor::default`.
