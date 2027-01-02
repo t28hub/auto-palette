@@ -1,8 +1,8 @@
 use crate::next::{
     Error,
     ImageRef,
-    builder::PaletteBuilder,
     extraction::ExtractedColor,
+    extractor::Extractor,
     query::SwatchQuery,
     selection::{SelectionProblem, Strategy},
     swatch::{ScoredSwatch, Swatch},
@@ -39,7 +39,7 @@ pub struct Palette {
 impl Palette {
     /// Extracts the colors of an image with the default options.
     ///
-    /// The same as `Palette::builder().extract(image)`.
+    /// The same as `Palette::extractor().extract(image)`.
     ///
     /// # Arguments
     /// * `image` - An [`ImageRef`], or an `image` crate buffer with feature `image-0_25`.
@@ -54,16 +54,16 @@ impl Palette {
         I: TryInto<ImageRef<'a>>,
         Error: From<I::Error>,
     {
-        Self::builder().extract(image)
+        Self::extractor().extract(image)
     }
 
-    /// Creates a builder to extract colors with options other than the defaults.
+    /// Creates an extractor to set options other than the defaults.
     ///
     /// # Returns
-    /// A builder with the default options.
+    /// An extractor with the default options.
     #[must_use]
-    pub fn builder() -> PaletteBuilder {
-        PaletteBuilder::default()
+    pub fn extractor() -> Extractor {
+        Extractor::default()
     }
 
     /// Creates a palette of the colors extracted from an image.

@@ -196,10 +196,10 @@ where
 fn test_extract_flag_colors_with_segmentation(#[case] segmentation: Segmentation) {
     // Arrange
     let image = load("flags/za.png");
-    let builder = Palette::builder().segmentation(segmentation);
+    let extractor = Palette::extractor().segmentation(segmentation);
 
     // Act
-    let actual = builder.extract(&image).unwrap();
+    let actual = extractor.extract(&image).unwrap();
 
     // Assert
     let swatches = actual.select_swatches(6);
@@ -254,10 +254,10 @@ fn test_extract_flag_position_away_from_edge<P>(
 {
     // Arrange
     let image = load(path);
-    let builder = Palette::builder().segmentation(segmentation);
+    let extractor = Palette::extractor().segmentation(segmentation);
 
     // Act
-    let actual = builder.extract(&image).unwrap();
+    let actual = extractor.extract(&image).unwrap();
 
     // Assert
     let swatches = actual.select_swatches(6);
@@ -332,10 +332,10 @@ fn test_extract_position_in_widest_area_of_color(#[case] segmentation: Segmentat
     // Arrange
     // A black line above a black square, with (150, 150) at the center of the square.
     let image = load("shapes/black_line_and_square.png");
-    let builder = Palette::builder().segmentation(segmentation);
+    let extractor = Palette::extractor().segmentation(segmentation);
 
     // Act
-    let actual = builder.extract(&image).unwrap();
+    let actual = extractor.extract(&image).unwrap();
 
     // Assert
     let position = find_swatch(actual.swatches(), "#000000").position();

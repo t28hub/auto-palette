@@ -2,21 +2,21 @@
 //!
 //! 1. [`Preprocessor`] scales the image down along a [`Scaling`] into the prepared image, and
 //!    converts its colors.
-//! 2. Segmentation splits the prepared image into [`Segment`](segment::Segment)s of similar
-//!    pixels, and [`Saliency`](saliency::Saliency) scores how much each one stands out.
-//! 3. [`Grouping`](grouping::Grouping) joins segments into [`SegmentGroup`](group::SegmentGroup)s.
-//! 4. [`Placement`](placement::Placement) finds the position of each group.
+//! 2. [`SegmentationAlgorithm`] splits the prepared image into [`Segment`](segment::Segment)s of
+//!    similar pixels, and [`Saliency`] scores how much each one stands out.
+//! 3. [`Grouping`] joins segments into [`SegmentGroup`](group::SegmentGroup)s.
+//! 4. [`Placement`] finds the position of each group.
 //!
-//! [`Extractor`] runs the stages after the first and returns [`ExtractedColor`]s. These stages work
-//! in the prepared image, but measure the area of each segment in original pixels and place each
-//! group in the original image, from the same [`Scaling`].
+//! Each group becomes an [`ExtractedColor`]. The stages after the first work in the prepared image,
+//! but measure the area of each segment in original pixels and place each group in the original
+//! image, from the same [`Scaling`].
 //!
 //! [`Scaling`]: crate::next::image::Scaling
 
 mod centroid;
 mod clustering;
+mod color;
 mod estimation;
-mod extractor;
 mod group;
 mod grouping;
 mod placement;
@@ -28,8 +28,14 @@ mod segmentation;
 mod tolerance;
 
 pub(crate) use self::{
-    extractor::{ExtractedColor, Extractor},
+    color::ExtractedColor,
+    estimation::Estimation,
+    grouping::Grouping,
+    placement::Placement,
     preprocessing::Preprocessor,
+    saliency::Saliency,
+    segment::summarize_segments,
+    segmentation::SegmentationAlgorithm,
 };
 #[cfg(test)]
 pub(crate) use self::{point::Point, segment::Segment};
