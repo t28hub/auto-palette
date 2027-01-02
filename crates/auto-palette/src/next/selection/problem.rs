@@ -1,7 +1,7 @@
 use super::nearest::Nearest;
 use crate::next::{
     color::DeltaE,
-    math::{DistanceMetric, Vector},
+    math::Vector,
     swatch::{ScoredSwatch, Swatch},
 };
 
@@ -133,7 +133,7 @@ impl SelectionProblem {
         for &point in points {
             for &index in &candidates {
                 let other = points[index];
-                distances.push(point.distance(other, DistanceMetric::Euclidean));
+                distances.push(point.distance(other));
             }
         }
 

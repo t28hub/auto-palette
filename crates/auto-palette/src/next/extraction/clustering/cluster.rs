@@ -2,10 +2,7 @@ use std::collections::hash_map::Entry;
 
 use rustc_hash::FxHashMap;
 
-use crate::next::{
-    extraction::point::Point,
-    math::{DistanceMetric, Vector},
-};
+use crate::next::{extraction::point::Point, math::Vector};
 
 /// A group of points.
 #[derive(Debug, Clone, PartialEq)]
@@ -108,9 +105,7 @@ impl<const N: usize> Location<N> {
         others
             .iter()
             .map(|other| {
-                let distance = self
-                    .vector
-                    .distance(other.vector, DistanceMetric::Euclidean);
+                let distance = self.vector.distance(other.vector);
                 other.weight * distance
             })
             .sum()

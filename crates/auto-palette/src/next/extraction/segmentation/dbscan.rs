@@ -11,7 +11,6 @@ use crate::next::{
         segmentation::{SegmentId, candidate::Candidate},
     },
     image::{ImageBuf, Position, Size},
-    math::DistanceMetric,
 };
 
 /// Density-Based Spatial Clustering of Applications with Noise, on the grid of pixels.
@@ -50,11 +49,8 @@ impl Dbscan {
         let mut partition = Partition::new(&points, image.size(), capacity);
 
         // Merge adjacent pixels of similar colors.
-        let threshold = self.epsilon * self.epsilon;
-        partition.add_segments(|point: Point<3>, other: Point<3>| {
-            let distance = point.distance(other, DistanceMetric::SquaredEuclidean);
-            distance <= threshold
-        });
+        partition
+            .add_segments(|point: Point<3>, other: Point<3>| point.is_within(other, self.epsilon));
 
         // Merge the rest by position, so that no segment takes in a whole noisy area.
         partition.add_segments(|_: Point<3>, _: Point<3>| true);
@@ -283,7 +279,7 @@ impl<'a> Partition<'a> {
             queue.push(Candidate {
                 index: neighbor as u32,
                 segment: id,
-                distance: center.distance(point, DistanceMetric::SquaredEuclidean),
+                distance_squared: center.distance_squared(point),
             });
         });
     }

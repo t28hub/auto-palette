@@ -10,15 +10,15 @@ pub(super) struct Candidate {
     /// The segment to join.
     pub(super) segment: SegmentId,
     /// The squared distance to the centroid of the segment.
-    pub(super) distance: f64,
+    pub(super) distance_squared: f64,
 }
 
 impl Ord for Candidate {
     fn cmp(&self, other: &Self) -> Ordering {
         // In priority order, not field order: the closest pixel first, ties to the lowest index.
         // Non-negative floats sort like their bits, which compare faster.
-        (other.distance.to_bits(), other.index, other.segment).cmp(&(
-            self.distance.to_bits(),
+        (other.distance_squared.to_bits(), other.index, other.segment).cmp(&(
+            self.distance_squared.to_bits(),
             self.index,
             self.segment,
         ))
@@ -46,11 +46,11 @@ mod tests {
     use super::*;
 
     /// Creates a candidate of a pixel.
-    fn candidate(index: u32, segment: u32, distance: f64) -> Candidate {
+    fn candidate(index: u32, segment: u32, distance_squared: f64) -> Candidate {
         Candidate {
             index,
             segment: SegmentId::new(segment),
-            distance,
+            distance_squared,
         }
     }
 

@@ -1,7 +1,7 @@
 use crate::next::{
     color::{AlphaColor, Color, DeltaE, Oklab},
     image::{ImageBuf, NormalizedPosition},
-    math::{DistanceMetric, Vector},
+    math::Vector,
 };
 
 /// A weighted point in N dimensions, such as the color and position of a pixel.
@@ -40,13 +40,37 @@ impl<const N: usize> Point<N> {
     ///
     /// # Arguments
     /// * `other` - The point to measure the distance to.
-    /// * `metric` - The metric for the distance.
     ///
     /// # Returns
-    /// The distance between the two points.
+    /// The Euclidean distance between the two points.
     #[inline(always)]
-    pub(crate) fn distance(self, other: Self, metric: DistanceMetric) -> f64 {
-        self.vector.distance(other.vector, metric)
+    pub(crate) fn distance(self, other: Self) -> f64 {
+        self.vector.distance(other.vector)
+    }
+
+    /// Measures the squared distance to another point, which is faster than the distance.
+    ///
+    /// # Arguments
+    /// * `other` - The point to measure the squared distance to.
+    ///
+    /// # Returns
+    /// The square of the Euclidean distance between the two points.
+    #[inline(always)]
+    pub(crate) fn distance_squared(self, other: Self) -> f64 {
+        self.vector.distance_squared(other.vector)
+    }
+
+    /// Checks whether another point is within a radius.
+    ///
+    /// # Arguments
+    /// * `other` - The point to check.
+    /// * `radius` - The largest distance to `other`, 0.0 or more.
+    ///
+    /// # Returns
+    /// `true` if the distance to `other` is at most `radius`.
+    #[inline(always)]
+    pub(crate) fn is_within(self, other: Self, radius: f64) -> bool {
+        self.distance_squared(other) <= radius * radius
     }
 
     /// Returns the coordinates of the point.
@@ -193,6 +217,7 @@ impl Scale {
 #[cfg(test)]
 mod tests {
     use approx::assert_abs_diff_eq;
+    use rstest::rstest;
 
     use super::*;
     use crate::next::testing::{
@@ -310,10 +335,41 @@ mod tests {
         let other = Point::new(WHITE, NormalizedPosition::new(0.3, 0.4), 1.0);
 
         // Act
-        let actual = point.distance(other, DistanceMetric::SquaredEuclidean);
+        let actual = point.distance(other);
 
-        // Assert: 1.0 in color plus 0.25 in position.
+        // Assert
+        // The square root of 1.0 in color plus 0.25 in position.
+        assert_abs_diff_eq!(actual, 1.25_f64.sqrt(), epsilon = 1e-6);
+    }
+
+    #[test]
+    fn test_distance_squared() {
+        // Arrange
+        let point = Point::new(BLACK, NormalizedPosition::new(0.0, 0.0), 1.0);
+        let other = Point::new(WHITE, NormalizedPosition::new(0.3, 0.4), 1.0);
+
+        // Act
+        let actual = point.distance_squared(other);
+
+        // Assert
+        // 1.0 in color plus 0.25 in position.
         assert_abs_diff_eq!(actual, 1.25, epsilon = 1e-6);
+    }
+
+    #[rstest]
+    #[case::inside(0.75, true)]
+    #[case::on_boundary(0.5, true)]
+    #[case::outside(0.25, false)]
+    fn test_is_within(#[case] radius: f64, #[case] expected: bool) {
+        // Arrange
+        let other = point([0.5, 0.0], 1.0);
+        let point = point([0.0, 0.0], 1.0);
+
+        // Act
+        let actual = point.is_within(other, radius);
+
+        // Assert
+        assert_eq!(actual, expected);
     }
 
     #[test]

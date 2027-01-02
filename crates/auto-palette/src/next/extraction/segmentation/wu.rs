@@ -6,7 +6,7 @@ use crate::next::{
     color::{AlphaColor, Color},
     extraction::{centroid::Centroid, point::Point, segmentation::SegmentId},
     image::ImageBuf,
-    math::{DistanceMetric, Vector},
+    math::Vector,
 };
 
 /// The number of bins on each axis of the histogram.
@@ -194,9 +194,9 @@ impl ColorBox {
 /// The error of the box less the errors of its two parts.
 fn measure_error_decrease(below: Point<3>, above: Point<3>) -> f64 {
     // The same as subtracting the errors, but needs only the means and the weights.
-    let distance = below.distance(above, DistanceMetric::SquaredEuclidean);
+    let distance_squared = below.distance_squared(above);
     let weight = below.weight() + above.weight();
-    below.weight() * above.weight() / weight * distance
+    below.weight() * above.weight() / weight * distance_squared
 }
 
 /// Collects the pixels of similar colors into cells.
@@ -278,7 +278,7 @@ mod tests {
         image::Size,
         testing::{
             color::{BLACK, WHITE, color, gray},
-            extraction::image,
+            extraction::{image, point},
         },
     };
 
@@ -377,6 +377,20 @@ mod tests {
         let is_with_black = actual[1] == actual[0];
         let is_with_white = actual[1] == actual[2];
         assert_eq!([is_with_black, is_with_white], expected);
+    }
+
+    #[test]
+    fn test_measure_error_decrease() {
+        // Arrange
+        let below = point([0.0, 0.0, 0.0], 1.0);
+        let above = point([0.5, 0.0, 0.0], 3.0);
+
+        // Act
+        let actual = measure_error_decrease(below, above);
+
+        // Assert
+        // The mean is 0.375 away from `below` and 0.125 from `above`: 0.375² + 3 × 0.125².
+        assert_eq!(actual, 0.1875);
     }
 
     #[rstest]

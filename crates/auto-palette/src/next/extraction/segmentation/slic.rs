@@ -8,7 +8,7 @@ use crate::next::{
         segmentation::{SegmentId, compactness, grid::Grid},
     },
     image::{ImageBuf, Position, Size},
-    math::{DistanceMetric, Vector},
+    math::Vector,
 };
 
 /// Simple Linear Iterative Clustering, which moves centers from a grid like local k-means.
@@ -188,11 +188,9 @@ fn assign(
             .filter(|&index| !points[index].is_weightless());
         // `for_each` runs faster than `for` over nested ranges.
         opaque.for_each(|index| {
-            let distance = center
-                .point
-                .distance(points[index], DistanceMetric::SquaredEuclidean);
-            if nearest_centers[index].is_none_or(|(shortest, _)| distance < shortest) {
-                nearest_centers[index] = Some((distance, SegmentId::new(id)));
+            let distance_squared = center.point.distance_squared(points[index]);
+            if nearest_centers[index].is_none_or(|(shortest, _)| distance_squared < shortest) {
+                nearest_centers[index] = Some((distance_squared, SegmentId::new(id)));
             }
         });
     }
@@ -269,7 +267,7 @@ mod tests {
     use super::*;
     use crate::next::testing::{
         color::{BLACK, WHITE},
-        extraction::image,
+        extraction::{image, point},
     };
 
     /// Creates SLIC that aims for `segments` segments.
@@ -370,5 +368,26 @@ mod tests {
         let first = Some(SegmentId::new(0));
         let second = Some(SegmentId::new(1));
         assert_eq!(actual, [first, None, None, None, None, None, None, second]);
+    }
+
+    #[test]
+    fn test_assign_first_center_on_tie() {
+        // Arrange
+        // The middle pixel is as near to the first center as to the second.
+        let points = [0.0, 0.5, 1.0].map(|x| point([0.0, 0.0, 0.0, x, 0.0], 1.0));
+        let size = Size::new(3, 1);
+        let grid = Grid::fit(size, NonZeroU32::MIN);
+        let centers = [0, 2].map(|index| Center {
+            point: points[index],
+            coordinates: coordinates_of(index, size),
+        });
+        let mut labels = [None; 3];
+
+        // Act
+        assign(&points, grid, &centers, &mut labels);
+
+        // Assert
+        let expected = [0, 0, 1].map(|id| Some(SegmentId::new(id)));
+        assert_eq!(labels, expected);
     }
 }

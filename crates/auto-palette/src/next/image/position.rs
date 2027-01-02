@@ -1,5 +1,5 @@
 use super::Size;
-use crate::next::math::{DistanceMetric, Vector};
+use crate::next::math::Vector;
 
 /// A position in an image, as the column and row of a pixel.
 ///
@@ -110,17 +110,16 @@ impl NormalizedPosition {
         1.0 / f64::from(size.width.max(size.height))
     }
 
-    /// Measures the distance to another position.
+    /// Measures the squared distance to another position.
     ///
     /// # Arguments
-    /// * `other` - The position to measure the distance to.
-    /// * `metric` - The metric for the distance.
+    /// * `other` - The position to measure the squared distance to.
     ///
     /// # Returns
-    /// The distance between the two positions.
+    /// The square of the Euclidean distance between the two positions.
     #[inline(always)]
-    pub(crate) fn distance(self, other: Self, metric: DistanceMetric) -> f64 {
-        Vector([self.x, self.y]).distance(Vector([other.x, other.y]), metric)
+    pub(crate) fn distance_squared(self, other: Self) -> f64 {
+        Vector([self.x, self.y]).distance_squared(Vector([other.x, other.y]))
     }
 }
 
@@ -182,12 +181,10 @@ mod tests {
     }
 
     #[test]
-    fn test_distance() {
+    fn test_distance_squared() {
         // Act
-        let actual = NormalizedPosition::new(0.0, 0.0).distance(
-            NormalizedPosition::new(0.3, 0.4),
-            DistanceMetric::SquaredEuclidean,
-        );
+        let actual =
+            NormalizedPosition::new(0.0, 0.0).distance_squared(NormalizedPosition::new(0.3, 0.4));
 
         // Assert
         assert_abs_diff_eq!(actual, 0.25, epsilon = 1e-6);

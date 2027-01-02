@@ -1,7 +1,5 @@
 use std::ops::{AddAssign, Div, Mul};
 
-use super::DistanceMetric;
-
 /// An `N`-dimensional vector.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct Vector<const N: usize>(pub(crate) [f64; N]);
@@ -11,13 +9,29 @@ impl<const N: usize> Vector<N> {
     ///
     /// # Arguments
     /// * `other` - The vector to measure the distance to.
-    /// * `metric` - The metric for the distance.
     ///
     /// # Returns
-    /// The distance between the two vectors.
+    /// The Euclidean distance between the two vectors.
     #[inline(always)]
-    pub(crate) fn distance(self, other: Self, metric: DistanceMetric) -> f64 {
-        metric.distance(self, other)
+    pub(crate) fn distance(self, other: Self) -> f64 {
+        self.distance_squared(other).sqrt()
+    }
+
+    /// Measures the squared distance to another vector, which is faster than the distance.
+    ///
+    /// # Arguments
+    /// * `other` - The vector to measure the squared distance to.
+    ///
+    /// # Returns
+    /// The square of the Euclidean distance between the two vectors.
+    #[inline(always)]
+    pub(crate) fn distance_squared(self, other: Self) -> f64 {
+        let mut sum = 0.0;
+        for i in 0..N {
+            let difference = self.0[i] - other.0[i];
+            sum += difference * difference;
+        }
+        sum
     }
 }
 
@@ -64,10 +78,19 @@ mod tests {
     #[test]
     fn test_distance() {
         // Act
-        let actual = Vector([0.0, 0.0]).distance(Vector([0.3, 0.4]), DistanceMetric::Euclidean);
+        let actual = Vector([0.0, 0.0]).distance(Vector([0.3, 0.4]));
 
         // Assert
         assert_abs_diff_eq!(actual, 0.5, epsilon = 1e-6);
+    }
+
+    #[test]
+    fn test_distance_squared() {
+        // Act
+        let actual = Vector([0.0, 0.0]).distance_squared(Vector([0.3, 0.4]));
+
+        // Assert
+        assert_abs_diff_eq!(actual, 0.25, epsilon = 1e-6);
     }
 
     #[test]

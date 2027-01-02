@@ -3,7 +3,7 @@ use std::{cmp::Ordering, collections::BinaryHeap, mem};
 use rustc_hash::FxHashMap;
 
 use super::{grid::Grid, node::Node};
-use crate::next::math::{DistanceMetric, Vector};
+use crate::next::math::Vector;
 
 /// A formula for the distance between two clusters.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -142,7 +142,7 @@ fn measure_farthest<const N: usize>(first: &Node<N>, second: &Node<N>, limit: f6
     let mut farthest: f64 = 0.0;
     for &first_vector in first.vectors() {
         for &second_vector in second.vectors() {
-            let distance = first_vector.distance(second_vector, DistanceMetric::Euclidean);
+            let distance = first_vector.distance(second_vector);
             if distance >= limit {
                 return None;
             }
@@ -177,7 +177,7 @@ fn merge_by_centroid_linkage<const N: usize>(nodes: Vec<Node<N>>, threshold: f64
         if merged_away {
             continue;
         }
-        let current_distance = means[lower].distance(means[upper], DistanceMetric::Euclidean);
+        let current_distance = means[lower].distance(means[upper]);
         let moved = current_distance != pair.distance;
         if moved {
             continue;
@@ -209,7 +209,7 @@ fn insert_mean<const N: usize>(
     pairs: &mut BinaryHeap<Pair>,
 ) {
     for other in grid.find_near(means[index]) {
-        let distance = means[index].distance(means[other], DistanceMetric::Euclidean);
+        let distance = means[index].distance(means[other]);
         if distance < threshold {
             pairs.push(Pair::new(index, other, distance));
         }

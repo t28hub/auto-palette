@@ -1,8 +1,5 @@
 use super::{assignment::Assignment, nearest::find_nearest};
-use crate::next::{
-    extraction::{centroid::Centroid, point::Point},
-    math::DistanceMetric,
-};
+use crate::next::extraction::{centroid::Centroid, point::Point};
 
 /// Hamerly's assignment, which skips the points whose bounds keep them on their center.
 ///
@@ -101,7 +98,7 @@ impl Bounds {
             return;
         }
 
-        self.upper = point.distance(centers[*center], DistanceMetric::Euclidean);
+        self.upper = point.distance(centers[*center]);
         if self.upper < bound {
             return;
         }
@@ -125,13 +122,13 @@ fn find_separations<const N: usize>(centers: &[Point<N>]) -> Vec<f64> {
         .iter()
         .enumerate()
         .map(|(index, &center)| {
-            let squared = centers
+            let nearest_squared = centers
                 .iter()
                 .enumerate()
                 .filter(|&(other, _)| other != index)
-                .map(|(_, &other)| center.distance(other, DistanceMetric::SquaredEuclidean))
+                .map(|(_, &other)| center.distance_squared(other))
                 .fold(f64::INFINITY, f64::min);
-            squared.sqrt()
+            nearest_squared.sqrt()
         })
         .collect()
 }

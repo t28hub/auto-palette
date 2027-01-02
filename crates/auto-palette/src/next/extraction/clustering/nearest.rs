@@ -1,4 +1,4 @@
-use crate::next::{extraction::point::Point, math::DistanceMetric};
+use crate::next::extraction::point::Point;
 
 /// The nearest and the second nearest centers of a point.
 #[derive(Debug)]
@@ -21,21 +21,21 @@ pub(super) struct Nearest {
 /// The nearest center and the distances to the two nearest centers.
 pub(super) fn find_nearest<const N: usize>(point: Point<N>, centers: &[Point<N>]) -> Nearest {
     let mut center = 0;
-    let mut squared = f64::INFINITY;
+    let mut nearest_squared = f64::INFINITY;
     let mut second_squared = f64::INFINITY;
     for (index, &other) in centers.iter().enumerate() {
-        let distance = point.distance(other, DistanceMetric::SquaredEuclidean);
-        if distance < squared {
-            second_squared = squared;
-            squared = distance;
+        let distance_squared = point.distance_squared(other);
+        if distance_squared < nearest_squared {
+            second_squared = nearest_squared;
+            nearest_squared = distance_squared;
             center = index;
-        } else if distance < second_squared {
-            second_squared = distance;
+        } else {
+            second_squared = second_squared.min(distance_squared);
         }
     }
     Nearest {
         center,
-        distance: squared.sqrt(),
+        distance: nearest_squared.sqrt(),
         second_distance: second_squared.sqrt(),
     }
 }

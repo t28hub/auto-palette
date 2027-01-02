@@ -92,7 +92,7 @@ mod tests {
     use super::*;
     use crate::next::{
         extraction::centroid::Centroid,
-        math::{DistanceMetric, SplitMix64, Vector},
+        math::{SplitMix64, Vector},
         testing::extraction::{cluster_naively, point},
     };
 
@@ -124,8 +124,7 @@ mod tests {
                 let mut farthest: f64 = 0.0;
                 for &member in first {
                     for &other in second {
-                        let distance =
-                            points[member].distance(points[other], DistanceMetric::Euclidean);
+                        let distance = points[member].distance(points[other]);
                         farthest = farthest.max(distance);
                     }
                 }
@@ -134,7 +133,7 @@ mod tests {
             Linkage::Centroid => {
                 let first_mean = find_mean(points, first);
                 let second_mean = find_mean(points, second);
-                first_mean.distance(second_mean, DistanceMetric::Euclidean)
+                first_mean.distance(second_mean)
             }
         }
     }

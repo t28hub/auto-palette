@@ -1,6 +1,6 @@
 use crate::next::{
     color::{AlphaColor, Color, Oklab},
-    math::{DistanceMetric, Vector},
+    math::Vector,
 };
 
 /// A method that chooses one color to represent some pixels.
@@ -103,7 +103,7 @@ impl Biweight {
             let vector = Vector([l, a, b]);
 
             // Tukey's weight: (1 - u²)² for u = distance / scale < 1, else 0, times the opacity.
-            let distance = vector.distance(target, DistanceMetric::Euclidean);
+            let distance = vector.distance(target);
             let ratio = distance / self.scale;
             let squared_ratio = ratio * ratio;
             let closeness = (1.0 - squared_ratio).max(0.0);
