@@ -59,6 +59,7 @@ mod swatch;
 mod testing;
 
 pub use color::{
+    Ansi16,
     Ansi256,
     Cmyk,
     Color,
