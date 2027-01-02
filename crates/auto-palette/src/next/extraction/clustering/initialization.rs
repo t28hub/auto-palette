@@ -1,6 +1,6 @@
 use crate::next::{
     extraction::{centroid::Centroid, point::Point},
-    math::{DistanceMetric, SplitMix64},
+    math::SplitMix64,
 };
 
 /// A method that selects the initial centers of k-means.
@@ -159,8 +159,8 @@ fn shrink<const N: usize>(distances: &mut [f64], points: &[Point<N>], center: Po
 /// The smaller of `distance` and the weight of `point` times its squared distance to `center`.
 #[inline]
 fn nearest_distance<const N: usize>(distance: f64, point: Point<N>, center: Point<N>) -> f64 {
-    let squared = point.distance(center, DistanceMetric::SquaredEuclidean);
-    let weighted = point.weight() * squared;
+    let distance_squared = point.distance_squared(center);
+    let weighted = point.weight() * distance_squared;
     distance.min(weighted)
 }
 

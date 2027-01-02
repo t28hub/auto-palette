@@ -8,7 +8,6 @@ use crate::next::{
         segmentation::{SegmentId, candidate::Candidate, compactness, grid::Grid},
     },
     image::{ImageBuf, Position, Size},
-    math::DistanceMetric,
 };
 
 /// Simple Non-Iterative Clustering, which grows segments from seeds on a grid.
@@ -171,11 +170,11 @@ fn add_pixel(
         if point.is_weightless() {
             point = point.with_color_of(center);
         }
-        let distance = center.distance(point, DistanceMetric::SquaredEuclidean);
+        let distance_squared = center.distance_squared(point);
         queue.push(Candidate {
             index: neighbor as u32,
             segment,
-            distance,
+            distance_squared,
         });
     }
 }

@@ -1,5 +1,5 @@
 use super::segment::Segment;
-use crate::next::{color::DeltaE, math::DistanceMetric};
+use crate::next::color::DeltaE;
 
 /// A method that scores each segment by how much it stands out.
 #[derive(Debug, Clone, Copy)]
@@ -100,10 +100,8 @@ impl RegionContrast {
     /// # Returns
     /// The color difference, scaled by the size of `other` and the nearness of the centroids.
     fn contrast(&self, segment: Segment, other: Segment) -> f64 {
-        let squared_distance = segment
-            .centroid()
-            .distance(other.centroid(), DistanceMetric::SquaredEuclidean);
-        let spatial_weight = (-squared_distance / self.spatial_falloff).exp();
+        let distance_squared = segment.centroid().distance_squared(other.centroid());
+        let spatial_weight = (-distance_squared / self.spatial_falloff).exp();
         let difference = self.delta_e.difference(segment.color(), other.color());
         spatial_weight * other.weight() * difference
     }

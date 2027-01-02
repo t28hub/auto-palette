@@ -2,7 +2,6 @@ use super::{group::SegmentGroup, segmentation::SegmentId, tolerance::ColorTolera
 use crate::next::{
     color::{AlphaColor, Color},
     image::{ImageBuf, Position, Scaling, Size},
-    math::DistanceMetric,
 };
 
 /// A method that places each group at the pixel farthest inside the areas of its color.
@@ -67,11 +66,11 @@ impl Placement {
             let group = &groups[group_index];
             let position = size.position_of(index);
             let normalized = position.normalize(size);
-            let distance = normalized.distance(group.centroid(), DistanceMetric::SquaredEuclidean);
+            let distance_squared = normalized.distance_squared(group.centroid());
             let candidate = Candidate {
                 position,
                 depth: depths[index],
-                distance,
+                distance_squared,
             };
 
             let best = &mut best_candidates[group_index];
@@ -200,7 +199,7 @@ struct Candidate {
     /// The number of steps from the pixel to the outside of the area.
     depth: u32,
     /// The squared distance to the centroid of the group.
-    distance: f64,
+    distance_squared: f64,
 }
 
 impl Candidate {
@@ -213,7 +212,7 @@ impl Candidate {
     /// `true` if this pixel is deeper, or as deep and nearer to the centroid.
     fn is_better_than(self, other: Self) -> bool {
         if self.depth == other.depth {
-            return self.distance < other.distance;
+            return self.distance_squared < other.distance_squared;
         }
         self.depth > other.depth
     }
@@ -306,6 +305,20 @@ mod tests {
 
         // Assert
         assert_eq!(actual, [Position::new(1, 1)]);
+    }
+
+    #[test]
+    fn test_find_positions_on_first_pixel_on_tie() {
+        // Arrange
+        // All four pixels are as deep and as near to the centroid.
+        let image = image(&[[Some(BLACK); 2]; 2]);
+
+        // Act
+        let actual =
+            Placement::default().find_positions(&image, &labels([[0; 2]; 2]), &[black_group(&[0])]);
+
+        // Assert
+        assert_eq!(actual, [Position::new(0, 0)]);
     }
 
     #[test]

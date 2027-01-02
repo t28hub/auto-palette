@@ -1,10 +1,7 @@
 use std::num::NonZeroU32;
 
 use super::{assignment::Assignment, hamerly::Hamerly};
-use crate::next::{
-    extraction::{centroid::Centroid, point::Point},
-    math::DistanceMetric,
-};
+use crate::next::extraction::{centroid::Centroid, point::Point};
 
 /// Lloyd's algorithm, which moves each center to the mean of its points until the centers settle.
 #[derive(Debug, Clone, Copy)]
@@ -130,7 +127,7 @@ fn update<const N: usize>(centers: &mut [Point<N>], centroids: &[Centroid<N>]) -
         let Some(mean) = centroid.point() else {
             continue;
         };
-        *moved = center.distance(mean, DistanceMetric::Euclidean);
+        *moved = center.distance(mean);
         *center = mean;
     }
     moves

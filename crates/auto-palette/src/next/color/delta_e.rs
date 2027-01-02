@@ -75,7 +75,7 @@ mod tests {
     use rstest::rstest;
 
     use super::*;
-    use crate::next::{math::DistanceMetric, testing::color::color};
+    use crate::next::testing::color::color;
 
     #[test]
     fn test_difference_ok() {
@@ -142,9 +142,7 @@ mod tests {
         let sample = color(0.6, -0.02, 0.04);
 
         // Act
-        let actual = delta_e
-            .embed(reference)
-            .distance(delta_e.embed(sample), DistanceMetric::Euclidean);
+        let actual = delta_e.embed(reference).distance(delta_e.embed(sample));
 
         // Assert
         assert_eq!(actual, delta_e.difference(reference, sample));
