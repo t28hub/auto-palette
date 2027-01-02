@@ -11,12 +11,14 @@
 //! Hsv ← Rgb
 //! Hwb ← Rgb
 //! Cmyk ← Rgb
+//! Ansi16 ← Rgb
 //! Ansi256 ← Rgb
 //! Lch ← Lab ← LinearRgb
 //! Xyz ← LinearRgb
 //! ```
 
 mod alpha_color;
+mod ansi16;
 mod ansi256;
 mod cmyk;
 mod delta_e;
@@ -28,6 +30,7 @@ mod hwb;
 mod lab;
 mod lch;
 mod linear_rgb;
+mod nearest;
 mod okhsv;
 mod oklab;
 mod oklch;
@@ -48,6 +51,7 @@ pub(crate) use self::{
     white_point::WhitePoint,
 };
 pub use self::{
+    ansi16::Ansi16,
     ansi256::Ansi256,
     cmyk::Cmyk,
     hsl::Hsl,
@@ -63,8 +67,8 @@ pub use self::{
     xyz::Xyz,
 };
 
-/// A color, read as RGB, HSL, HSV, HWB, CMYK, CIELAB, CIELCh, CIE XYZ, OKLab, OKLCh, Okhsv, or ANSI
-/// 256.
+/// A color, read as RGB, HSL, HSV, HWB, CMYK, CIELAB, CIELCh, CIE XYZ, OKLab, OKLCh, Okhsv, ANSI
+/// 16, or ANSI 256.
 ///
 /// `==` compares the OKLab values, so colors with the same hex string can still differ.
 ///
@@ -95,6 +99,7 @@ pub use self::{
 /// );
 /// assert_eq!(color.to_oklch().to_string(), "oklch(0.62796 0.25768 29.23)");
 /// assert_eq!(format!("{:.2}", color.to_okhsv().s), "1.00");
+/// assert_eq!(color.to_ansi16().foreground(), 91);
 /// assert_eq!(color.to_ansi256().code(), 196);
 /// # Ok::<(), auto_palette::next::Error>(())
 /// ```
@@ -247,6 +252,16 @@ impl Color {
     #[must_use]
     pub fn to_xyz(self) -> Xyz {
         Xyz::from(LinearRgb::from(self.0))
+    }
+
+    /// Converts the color to the 16-color palette of terminals.
+    ///
+    /// # Returns
+    /// The color of the palette that looks the closest to [`Color::to_rgb`].
+    #[inline]
+    #[must_use]
+    pub fn to_ansi16(self) -> Ansi16 {
+        Ansi16::from(self.to_rgb())
     }
 
     /// Converts the color to the 256-color palette of terminals.
@@ -615,6 +630,18 @@ mod tests {
         assert_abs_diff_eq!(actual.x, 0.216_595, epsilon = 1e-6);
         assert_abs_diff_eq!(actual.y, 0.145_999, epsilon = 1e-6);
         assert_abs_diff_eq!(actual.z, 0.594_365, epsilon = 1e-6);
+    }
+
+    #[test]
+    fn test_to_ansi16() {
+        // Arrange
+        let color = Color::from_linear_rgb(LinearRgb::from(Rgb::new(0, 255, 0)));
+
+        // Act
+        let actual = color.to_ansi16();
+
+        // Assert
+        assert_eq!(actual.foreground(), 92);
     }
 
     #[test]

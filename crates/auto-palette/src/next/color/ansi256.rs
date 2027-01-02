@@ -1,4 +1,4 @@
-use super::{Color, DeltaE, LinearRgb, Rgb};
+use super::{Rgb, nearest::find_nearest};
 
 /// The first code of the 6×6×6 color cube.
 const FIRST_CUBE_CODE: u8 = 16;
@@ -10,7 +10,7 @@ const FIRST_GRAY_CODE: u8 = 232;
 ///
 /// Never one of the first 16 colors, which depend on the settings of the terminal.
 ///
-/// See [`Color`] for an example.
+/// See [`Color`](super::Color) for an example.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
 pub struct Ansi256 {
@@ -64,16 +64,9 @@ const fn compute_cube_level(step: u8) -> u8 {
 /// Converts to the color of the palette that looks the closest.
 impl From<Rgb> for Ansi256 {
     fn from(rgb: Rgb) -> Self {
-        let color = Color::from_linear_rgb(LinearRgb::from(rgb));
-        let (nearest, _) = (FIRST_CUBE_CODE..=u8::MAX)
-            .map(|code| {
-                let candidate = Self { code };
-                let sample = Color::from_linear_rgb(LinearRgb::from(candidate.to_rgb()));
-                (candidate, DeltaE::Okr2.difference(color, sample))
-            })
-            .min_by(|(_, first), (_, second)| first.total_cmp(second))
-            .expect("the palette has colors");
-        nearest
+        let palette = (FIRST_CUBE_CODE..=u8::MAX).map(|code| (code, Self { code }.to_rgb()));
+        let code = find_nearest(rgb, palette);
+        Self { code }
     }
 }
 
