@@ -52,7 +52,7 @@ impl KMeans {
     /// * `factor` - The factor for the points, finite and not negative.
     ///
     /// # Returns
-    /// K-means with the same options, and the tolerance times `factor` squared.
+    /// K-means with the same options, and the tolerance times `factor`.
     #[inline]
     pub(crate) fn scale_tolerance(self, factor: f64) -> Self {
         Self {
