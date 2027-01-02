@@ -1,7 +1,6 @@
 use crate::next::{
     Error,
     ImageRef,
-    extraction::ExtractedColor,
     extractor::Extractor,
     query::SwatchQuery,
     selection::{SelectionProblem, Strategy},
@@ -32,8 +31,6 @@ use crate::next::{
 pub struct Palette {
     /// The swatches, the largest ratio first, with the ratios adding up to 1.0.
     swatches: Vec<Swatch>,
-    /// How much each swatch stands out, from 0.0 to 1.0, in the same order.
-    saliencies: Vec<f64>,
 }
 
 impl Palette {
@@ -66,28 +63,16 @@ impl Palette {
         Extractor::default()
     }
 
-    /// Creates a palette of the colors extracted from an image.
+    /// Creates a palette of the swatches extracted from an image.
     ///
     /// # Arguments
-    /// * `colors` - The colors extracted from the image.
+    /// * `swatches` - The swatches extracted from the image, with the ratios adding up to 1.0.
     ///
     /// # Returns
-    /// The palette of `colors`, the largest ratio first and in the given order on a tie.
-    pub(crate) fn of_colors(mut colors: Vec<ExtractedColor>) -> Self {
-        colors.sort_by(|first, second| second.weight().total_cmp(&first.weight()));
-        let total: f64 = colors.iter().map(|color| color.weight()).sum();
-        let (swatches, saliencies) = colors
-            .iter()
-            .map(|extracted| {
-                let ratio = extracted.weight() / total;
-                let swatch = Swatch::new(extracted.color(), extracted.position(), ratio);
-                (swatch, extracted.saliency())
-            })
-            .unzip();
-        Self {
-            swatches,
-            saliencies,
-        }
+    /// The palette of `swatches`, the largest ratio first and in the given order on a tie.
+    pub(crate) fn new(mut swatches: Vec<Swatch>) -> Self {
+        swatches.sort_by(|first, second| second.ratio().total_cmp(&first.ratio()));
+        Self { swatches }
     }
 
     /// Returns the number of colors of the image.
@@ -146,15 +131,11 @@ impl Palette {
         }
 
         let mut scored_swatches = Vec::with_capacity(self.len());
-        for (&swatch, &saliency) in self.swatches.iter().zip(&self.saliencies) {
+        for &swatch in &self.swatches {
             let Some(degree) = query.measure(swatch.color()) else {
                 continue;
             };
-            scored_swatches.push(ScoredSwatch {
-                swatch,
-                saliency,
-                degree,
-            });
+            scored_swatches.push(ScoredSwatch { swatch, degree });
         }
 
         let problem = SelectionProblem::of_swatches(&scored_swatches, query.count());
@@ -169,9 +150,11 @@ mod tests {
     use super::*;
     use crate::next::{
         color::{Color, LinearRgb, Rgb},
-        image::Position,
         mood::Mood,
-        testing::color::{BLACK, WHITE},
+        testing::{
+            color::{BLACK, WHITE},
+            palette::swatch,
+        },
     };
 
     /// Creates a color from its sRGB values.
@@ -179,20 +162,17 @@ mod tests {
         Color::from_linear_rgb(LinearRgb::from(Rgb::new(r, g, b)))
     }
 
-    /// Creates black that covers 2 pixels and white that covers 6.
-    fn black_and_white() -> Vec<ExtractedColor> {
-        vec![
-            ExtractedColor::new(BLACK, Position::new(0, 0), 2.0, 0.5),
-            ExtractedColor::new(WHITE, Position::new(1, 0), 6.0, 0.5),
-        ]
+    /// Creates black that covers a quarter of the image and white that covers the rest.
+    fn black_and_white() -> Vec<Swatch> {
+        vec![swatch(BLACK, 0.25), swatch(WHITE, 0.75)]
     }
 
-    /// Creates white that covers 6 pixels, red that covers 3, and blue that covers 1.
-    fn white_red_and_blue() -> Vec<ExtractedColor> {
+    /// Creates white that covers 60% of the image, red that covers 30%, and blue that covers 10%.
+    fn white_red_and_blue() -> Vec<Swatch> {
         vec![
-            ExtractedColor::new(WHITE, Position::new(0, 0), 6.0, 0.5),
-            ExtractedColor::new(rgb(255, 0, 0), Position::new(1, 0), 3.0, 0.5),
-            ExtractedColor::new(rgb(0, 0, 255), Position::new(2, 0), 1.0, 0.5),
+            swatch(WHITE, 0.6),
+            swatch(rgb(255, 0, 0), 0.3),
+            swatch(rgb(0, 0, 255), 0.1),
         ]
     }
 
@@ -224,12 +204,9 @@ mod tests {
     }
 
     #[test]
-    fn test_of_colors_orders_by_ratio() {
-        // Arrange
-        let colors = black_and_white();
-
+    fn test_new_orders_by_ratio() {
         // Act
-        let actual = Palette::of_colors(colors);
+        let actual = Palette::new(black_and_white());
 
         // Assert
         let ratios: Vec<f64> = actual.swatches().iter().map(Swatch::ratio).collect();
@@ -237,21 +214,9 @@ mod tests {
     }
 
     #[test]
-    fn test_of_colors_keeps_position() {
-        // Arrange
-        let colors = vec![ExtractedColor::new(BLACK, Position::new(3, 4), 1.0, 0.5)];
-
-        // Act
-        let actual = Palette::of_colors(colors);
-
-        // Assert
-        assert_eq!(actual.swatches()[0].position(), Position::new(3, 4));
-    }
-
-    #[test]
     fn test_len() {
         // Arrange
-        let palette = Palette::of_colors(black_and_white());
+        let palette = Palette::new(black_and_white());
 
         // Act
         let actual = palette.len();
@@ -263,7 +228,7 @@ mod tests {
     #[test]
     fn test_is_empty() {
         // Arrange
-        let palette = Palette::of_colors(Vec::new());
+        let palette = Palette::new(Vec::new());
 
         // Act
         let actual = palette.is_empty();
@@ -275,7 +240,7 @@ mod tests {
     #[test]
     fn test_select_swatches_takes_count() {
         // Arrange
-        let palette = Palette::of_colors(black_and_white());
+        let palette = Palette::new(black_and_white());
 
         // Act
         let actual = palette.select_swatches(1);
@@ -287,7 +252,7 @@ mod tests {
     #[test]
     fn test_select_swatches_zero_count() {
         // Arrange
-        let palette = Palette::of_colors(black_and_white());
+        let palette = Palette::new(black_and_white());
 
         // Act
         let actual = palette.select_swatches(0);
@@ -299,7 +264,7 @@ mod tests {
     #[test]
     fn test_select_swatches_keeps_matching_colors() {
         // Arrange
-        let palette = Palette::of_colors(black_and_white());
+        let palette = Palette::new(black_and_white());
         let query = SwatchQuery::new(6).mood(Mood::value(0.5..));
 
         // Act
@@ -316,7 +281,7 @@ mod tests {
     #[test]
     fn test_select_swatches_keeps_ratios_of_matching_colors() {
         // Arrange
-        let palette = Palette::of_colors(white_red_and_blue());
+        let palette = Palette::new(white_red_and_blue());
         let query = SwatchQuery::new(6).mood(Mood::VIVID);
 
         // Act
@@ -331,7 +296,7 @@ mod tests {
     #[test]
     fn test_select_swatches_adds_ratios_of_unpicked_matching_colors() {
         // Arrange
-        let palette = Palette::of_colors(white_red_and_blue());
+        let palette = Palette::new(white_red_and_blue());
         let query = SwatchQuery::new(1).mood(Mood::VIVID);
 
         // Act
@@ -346,7 +311,7 @@ mod tests {
     #[test]
     fn test_select_swatches_without_matching_colors() {
         // Arrange
-        let palette = Palette::of_colors(black_and_white());
+        let palette = Palette::new(black_and_white());
         let query = SwatchQuery::new(6).mood(Mood::saturation(0.1..));
 
         // Act
@@ -360,11 +325,10 @@ mod tests {
     fn test_select_swatches_prefers_color_meeting_mood_better() {
         // Arrange
         // The dark red comes first, so a tie would pick it.
-        let colors = vec![
-            ExtractedColor::new(rgb(160, 0, 0), Position::new(0, 0), 1.0, 0.5),
-            ExtractedColor::new(rgb(255, 0, 0), Position::new(1, 0), 1.0, 0.5),
-        ];
-        let palette = Palette::of_colors(colors);
+        let palette = Palette::new(vec![
+            swatch(rgb(160, 0, 0), 0.5),
+            swatch(rgb(255, 0, 0), 0.5),
+        ]);
         let query = SwatchQuery::new(1).mood(Mood::VIVID);
 
         // Act
@@ -382,12 +346,11 @@ mod tests {
     fn test_select_swatches_keeps_distinct_hue_meeting_mood() {
         // Arrange
         // Two similar pinks, and a lavender that covers a quarter but meets the mood less.
-        let colors = vec![
-            ExtractedColor::new(rgb(255, 194, 194), Position::new(0, 0), 18.0, 0.5),
-            ExtractedColor::new(rgb(255, 210, 210), Position::new(1, 0), 18.0, 0.5),
-            ExtractedColor::new(rgb(230, 230, 255), Position::new(2, 0), 12.0, 0.5),
-        ];
-        let palette = Palette::of_colors(colors);
+        let palette = Palette::new(vec![
+            swatch(rgb(255, 194, 194), 0.375),
+            swatch(rgb(255, 210, 210), 0.375),
+            swatch(rgb(230, 230, 255), 0.25),
+        ]);
         let query = SwatchQuery::new(2).mood(Mood::PASTEL);
 
         // Act

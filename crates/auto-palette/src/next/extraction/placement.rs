@@ -66,7 +66,7 @@ impl Placement {
             let group = &groups[group_index];
             let position = size.position_of(index);
             let normalized = position.normalize(size);
-            let distance_squared = normalized.distance_squared(group.centroid());
+            let distance_squared = normalized.distance_squared(group.centroid);
             let candidate = Candidate {
                 position,
                 depth: depths[index],
@@ -115,7 +115,7 @@ impl<'a> Areas<'a> {
         let segment_count = last_index.map_or(0, |index| index + 1);
         let mut group_of_segment = vec![None; segment_count];
         for (group_index, group) in groups.iter().enumerate() {
-            for id in group.segments() {
+            for id in &group.segments {
                 group_of_segment[id.index()] = Some(group_index);
             }
         }
@@ -141,7 +141,7 @@ impl<'a> Areas<'a> {
         let delta_e = tolerance.delta_e();
         let measure_difference = |group_index: usize, pixel: &AlphaColor<Color>| {
             let group = &self.groups[group_index];
-            delta_e.difference(group.color(), pixel.color())
+            delta_e.difference(group.color, pixel.color())
         };
 
         let mut closest = vec![f64::INFINITY; self.groups.len()];
@@ -288,8 +288,13 @@ mod tests {
 
     /// Creates a black group with the centroid at the image center.
     fn black_group(segments: &[u32]) -> SegmentGroup {
-        let segments = segments.iter().copied().map(SegmentId::new).collect();
-        SegmentGroup::new(segments, BLACK, NormalizedPosition::new(0.5, 0.5), 1.0, 0.0)
+        SegmentGroup {
+            segments: segments.iter().copied().map(SegmentId::new).collect(),
+            color: BLACK,
+            centroid: NormalizedPosition::new(0.5, 0.5),
+            weight: 1.0,
+            saliency: 0.0,
+        }
     }
 
     #[test]

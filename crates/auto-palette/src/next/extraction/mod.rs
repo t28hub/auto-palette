@@ -7,15 +7,15 @@
 //! 3. [`Grouping`] joins segments into [`SegmentGroup`](group::SegmentGroup)s.
 //! 4. [`Placement`] finds the position of each group.
 //!
-//! Each group becomes an [`ExtractedColor`]. The stages after the first work in the prepared image,
-//! but measure the area of each segment in original pixels and place each group in the original
-//! image, from the same [`Scaling`].
+//! Each group becomes a [`Swatch`]. The stages after the first work in the prepared image, but
+//! measure the area of each segment in original pixels and place each group in the original image,
+//! from the same [`Scaling`].
 //!
 //! [`Scaling`]: crate::next::image::Scaling
+//! [`Swatch`]: crate::next::Swatch
 
 mod centroid;
 mod clustering;
-mod color;
 mod estimation;
 mod group;
 mod grouping;
@@ -28,7 +28,6 @@ mod segmentation;
 mod tolerance;
 
 pub(crate) use self::{
-    color::ExtractedColor,
     estimation::Estimation,
     grouping::Grouping,
     placement::Placement,

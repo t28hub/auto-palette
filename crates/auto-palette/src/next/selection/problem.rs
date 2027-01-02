@@ -49,7 +49,7 @@ impl SelectionProblem {
         let mut importances: Vec<f64> = scored_swatches
             .iter()
             .map(|scored| {
-                let saliency_factor = Self::SALIENCY_OFFSET + scored.saliency;
+                let saliency_factor = Self::SALIENCY_OFFSET + scored.swatch.saliency;
                 scored.swatch.ratio() * saliency_factor
             })
             .collect();
@@ -170,21 +170,35 @@ impl SelectionProblem {
     /// * `picked` - The picked candidates, as indices into the candidates, at least one.
     ///
     /// # Returns
-    /// The picked swatches, each with the total ratio assigned to it, the largest first.
+    /// The picked swatches, each with the total ratio and the mean saliency of the swatches assigned
+    /// to it, the largest ratio first.
     pub(super) fn assign(&self, picked: &[usize]) -> Vec<Swatch> {
         let mut ratios = vec![0.0; picked.len()];
+        let mut weighted_saliencies = vec![0.0; picked.len()];
         for (swatch, distances) in self.swatches.iter().zip(self.distances()) {
             let nearest = Nearest::find(picked.iter().map(|&pick| distances[pick]));
             ratios[nearest.slot] += swatch.ratio();
+            weighted_saliencies[nearest.slot] += swatch.ratio() * swatch.saliency;
         }
 
         let mut assigned: Vec<Swatch> = picked
             .iter()
-            .zip(&ratios)
-            .map(|(&candidate, &ratio)| {
+            .enumerate()
+            .map(|(slot, &candidate)| {
                 let swatch = self.swatches[self.candidates[candidate]];
-                // Rounding can take the sum of the ratios just above 1.0.
-                Swatch::new(swatch.color(), swatch.position(), ratio.min(1.0))
+                let ratio = ratios[slot];
+                // A pick of the same color as an earlier one has no swatches assigned to it.
+                let saliency = if ratio > 0.0 {
+                    weighted_saliencies[slot] / ratio
+                } else {
+                    swatch.saliency
+                };
+                Swatch {
+                    // Rounding can take the sum of the ratios just above 1.0.
+                    ratio: ratio.min(1.0),
+                    saliency,
+                    ..swatch
+                }
             })
             .collect();
         assigned.sort_by(|first, second| second.ratio().total_cmp(&first.ratio()));
@@ -299,14 +313,10 @@ mod tests {
     #[test]
     fn test_of_swatches_weights_by_saliency() {
         // Arrange
-        let plain = ScoredSwatch {
-            saliency: 0.0,
-            ..scored_swatch(gray(0.5), 0.5)
-        };
-        let salient = ScoredSwatch {
-            saliency: 1.0,
-            ..scored_swatch(gray(0.9), 0.5)
-        };
+        let mut plain = scored_swatch(gray(0.5), 0.5);
+        plain.swatch.saliency = 0.0;
+        let mut salient = scored_swatch(gray(0.9), 0.5);
+        salient.swatch.saliency = 1.0;
 
         // Act
         let actual = SelectionProblem::of_swatches(&[plain, salient], 1);
@@ -464,11 +474,8 @@ mod tests {
     #[test]
     fn test_assign_keeps_position_of_pick() {
         // Arrange
-        let black = ScoredSwatch {
-            swatch: Swatch::new(BLACK, Position::new(3, 4), 1.0),
-            saliency: 0.5,
-            degree: 1.0,
-        };
+        let mut black = scored_swatch(BLACK, 1.0);
+        black.swatch.position = Position::new(3, 4);
         let problem = SelectionProblem::of_swatches(&[black], 1);
 
         // Act
@@ -476,6 +483,36 @@ mod tests {
 
         // Assert
         assert_eq!(actual[0].position(), Position::new(3, 4));
+    }
+
+    #[test]
+    fn test_assign_averages_saliency_by_ratio() {
+        // Arrange
+        // The ratios add up to 0.5, so the mean must divide by their sum.
+        let mut plain = scored_swatch(gray(0.5), 0.375);
+        plain.swatch.saliency = 0.0;
+        let mut salient = scored_swatch(gray(0.9), 0.125);
+        salient.swatch.saliency = 1.0;
+        let problem = SelectionProblem::of_swatches(&[plain, salient], 1);
+
+        // Act
+        let actual = problem.assign(&[0]);
+
+        // Assert
+        assert_eq!(actual[0].saliency, 0.25);
+    }
+
+    #[test]
+    fn test_assign_keeps_saliency_of_pick_without_swatches() {
+        // Arrange
+        // Every swatch goes to the first of two picks of the same color.
+        let problem = SelectionProblem::of_swatches(&[scored_swatch(BLACK, 0.5); 2], 2);
+
+        // Act
+        let actual = problem.assign(&[0, 1]);
+
+        // Assert
+        assert_eq!((actual[1].ratio(), actual[1].saliency), (0.0, 0.5));
     }
 
     #[test]

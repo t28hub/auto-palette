@@ -7,7 +7,6 @@ use crate::next::{
     color::{AlphaColor, Color},
     extraction::{
         Estimation,
-        ExtractedColor,
         Grouping,
         Placement,
         Preprocessor,
@@ -17,6 +16,7 @@ use crate::next::{
     },
     image::{ImageBuf, Scaling},
     palette::Palette,
+    swatch::Swatch,
 };
 
 /// Extracts the [`Palette`] of an image.
@@ -115,8 +115,8 @@ impl Extractor {
         let image = image.try_into()?;
         let scaling = Scaling::fit(image.size(), self.max_pixels);
         let image = self.preprocessor.preprocess(&image, scaling);
-        let colors = self.extract_colors(&image, scaling);
-        Ok(Palette::of_colors(colors))
+        let swatches = self.extract_swatches(&image, scaling);
+        Ok(Palette::new(swatches))
     }
 
     /// Extracts the prominent colors of a prepared image.
@@ -126,12 +126,13 @@ impl Extractor {
     /// * `scaling` - How the original image was scaled down into `image`.
     ///
     /// # Returns
-    /// The colors of `image` in a fixed order, or none if `image` is fully transparent.
-    fn extract_colors(
+    /// The swatches of `image` in a fixed order, with the ratios adding up to 1.0, or none if
+    /// `image` is fully transparent.
+    fn extract_swatches(
         &self,
         image: &ImageBuf<AlphaColor<Color>>,
         scaling: Scaling,
-    ) -> Vec<ExtractedColor> {
+    ) -> Vec<Swatch> {
         if image.pixels().iter().all(AlphaColor::is_transparent) {
             return Vec::new();
         }
@@ -141,11 +142,15 @@ impl Extractor {
         let scores = self.saliency.score(&segments);
         let groups = self.grouping.group(&segments, &scores);
         let positions = self.placement.place(image, scaling, &labels, &groups);
+        let total_weight: f64 = groups.iter().map(|group| group.weight).sum();
         groups
             .iter()
             .zip(positions)
-            .map(|(group, position)| {
-                ExtractedColor::new(group.color(), position, group.weight(), group.saliency())
+            .map(|(group, position)| Swatch {
+                color: group.color,
+                position,
+                ratio: group.weight / total_weight,
+                saliency: group.saliency,
             })
             .collect()
     }
@@ -181,16 +186,16 @@ mod tests {
     /// A red pixel beside a blue one.
     const RED_AND_BLUE: [u8; 8] = [255, 0, 0, 255, 0, 0, 255, 255];
 
-    /// Extracts the colors of an image that was not scaled down.
+    /// Extracts the prominent colors of an image that was not scaled down.
     ///
     /// # Arguments
     /// * `image` - The image, the same size as the original.
     ///
     /// # Returns
-    /// The colors of `image`.
-    fn extract_unscaled(image: &ImageBuf<AlphaColor<Color>>) -> Vec<ExtractedColor> {
+    /// The swatches of `image`.
+    fn extract_unscaled(image: &ImageBuf<AlphaColor<Color>>) -> Vec<Swatch> {
         let scaling = Scaling::new(image.size(), image.size());
-        Extractor::default().extract_colors(image, scaling)
+        Extractor::default().extract_swatches(image, scaling)
     }
 
     #[test]
@@ -265,7 +270,7 @@ mod tests {
     }
 
     #[test]
-    fn test_extract_colors_single_pixel() {
+    fn test_extract_swatches_single_pixel() {
         // Arrange
         let image = image(&[[Some(BLACK)]]);
 
@@ -277,7 +282,7 @@ mod tests {
     }
 
     #[test]
-    fn test_extract_colors_of_two_colors() {
+    fn test_extract_swatches_of_two_colors() {
         // Arrange
         let image = image(&[[Some(BLACK), Some(WHITE)]]);
 
@@ -289,33 +294,34 @@ mod tests {
     }
 
     #[test]
-    fn test_extract_colors_sums_weight() {
+    fn test_extract_swatches_shares_ratio_by_weight() {
         // Arrange
-        let image = image(&[[Some(BLACK), Some(BLACK)]]);
+        let image = image(&[[Some(BLACK), Some(WHITE), Some(WHITE), Some(WHITE)]]);
 
         // Act
         let actual = extract_unscaled(&image);
 
         // Assert
-        assert_eq!(actual[0].weight(), 2.0);
+        let ratios: Vec<f64> = actual.iter().map(Swatch::ratio).collect();
+        assert_eq!(ratios, [0.25, 0.75]);
     }
 
     #[test]
-    fn test_extract_colors_maps_position_to_original() {
+    fn test_extract_swatches_maps_position_to_original() {
         // Arrange
         // 3x1 into 2x1 puts the original pixel 2 in the second pixel.
         let image = image(&[[Some(BLACK), Some(WHITE)]]);
         let scaling = Scaling::new(Size::new(3, 1), image.size());
 
         // Act
-        let actual = Extractor::default().extract_colors(&image, scaling);
+        let actual = Extractor::default().extract_swatches(&image, scaling);
 
         // Assert
         assert_eq!(actual[1].position(), Position::new(2, 0));
     }
 
     #[test]
-    fn test_extract_colors_ignores_transparent_pixels() {
+    fn test_extract_swatches_ignores_transparent_pixels() {
         // Arrange
         let image = image(&[[Some(BLACK), None]]);
 
@@ -327,7 +333,7 @@ mod tests {
     }
 
     #[test]
-    fn test_extract_colors_transparent_image() {
+    fn test_extract_swatches_transparent_image() {
         // Arrange
         let image = image(&[[None, None]]);
 
@@ -339,7 +345,7 @@ mod tests {
     }
 
     #[test]
-    fn test_extract_colors_empty() {
+    fn test_extract_swatches_empty() {
         // Arrange
         let image = ImageBuf::new(Size::new(0, 0), Vec::new());
 

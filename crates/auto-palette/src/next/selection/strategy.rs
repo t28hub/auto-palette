@@ -245,12 +245,9 @@ mod tests {
     use approx::assert_abs_diff_eq;
 
     use super::*;
-    use crate::next::{
-        swatch::ScoredSwatch,
-        testing::{
-            color::{BLACK, WHITE, color, gray},
-            palette::{points_on_line, scored_swatch},
-        },
+    use crate::next::testing::{
+        color::{BLACK, WHITE, color, gray},
+        palette::{points_on_line, scored_swatch},
     };
 
     /// Creates the problem of picking one of three points on a line.
@@ -275,18 +272,12 @@ mod tests {
 
     /// Creates the problem of picking among a large gray, a blue, and a red of the same ratio.
     fn gray_between(blue_saliency: f64, red_saliency: f64, count: usize) -> SelectionProblem {
-        let gray = ScoredSwatch {
-            saliency: 0.0,
-            ..scored_swatch(gray(0.5), 0.6)
-        };
-        let blue = ScoredSwatch {
-            saliency: blue_saliency,
-            ..scored_swatch(color(0.5, 0.0, -0.1), 0.2)
-        };
-        let red = ScoredSwatch {
-            saliency: red_saliency,
-            ..scored_swatch(color(0.5, 0.0, 0.1), 0.2)
-        };
+        let mut gray = scored_swatch(gray(0.5), 0.6);
+        gray.swatch.saliency = 0.0;
+        let mut blue = scored_swatch(color(0.5, 0.0, -0.1), 0.2);
+        blue.swatch.saliency = blue_saliency;
+        let mut red = scored_swatch(color(0.5, 0.0, 0.1), 0.2);
+        red.swatch.saliency = red_saliency;
         SelectionProblem::of_swatches(&[gray, blue, red], count)
     }
 
